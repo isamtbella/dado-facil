@@ -313,6 +313,77 @@ def energia_serie(con: duckdb.DuckDBPyConnection) -> dict:
     return saida
 
 
+def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
+    ultimo = con.execute("select max(mes) from marts.fct_emprego_mensal").fetchone()[0]
+    nomes = dict(con.execute("select uf, nome from ref.estados").fetchall()) | {"BR": "Brasil"}
+    linhas = con.execute(
+        """with m as (
+               select local,
+                      sum(saldo) filter (where mes = ?) as saldo_mes,
+                      sum(admissoes) filter (where mes = ?) as admissoes_mes,
+                      sum(desligamentos) filter (where mes = ?) as desligamentos_mes,
+                      sum(saldo) as saldo_12m, sum(admissoes) as admissoes_12m
+               from marts.fct_emprego_mensal group by local),
+           sal as (
+               select uf as local, sum(salario_soma) / nullif(sum(salario_n), 0) as salario
+               from staging.stg_emprego where mes > ?::date - interval 12 month group by 1
+               union all
+               select 'BR', sum(salario_soma) / nullif(sum(salario_n), 0)
+               from staging.stg_emprego where mes > ?::date - interval 12 month)
+           select m.*, sal.salario from m left join sal using (local)
+           order by local = 'BR' desc, saldo_12m desc""",
+        [ultimo] * 5,
+    ).fetchall()
+    cols = ["local", "saldo_mes", "admissoes_mes", "desligamentos_mes", "saldo_12m", "admissoes_12m", "salario"]
+    locais = []
+    for r in linhas:
+        d = dict(zip(cols, r, strict=True))
+        locais.append(
+            {
+                "local": d["local"],
+                "nome": nomes.get(d["local"], d["local"]),
+                **{k: None if d[k] is None else int(d[k]) for k in cols[1:6]},
+                "salario_medio_admissao": None if d["salario"] is None else int(round(d["salario"], 0)),
+            }
+        )
+    mensal: dict[str, list] = {}
+    for local, mes, adm, desl, saldo in con.execute(
+        "select local, mes, admissoes, desligamentos, saldo from marts.fct_emprego_mensal order by local, mes"
+    ).fetchall():
+        mensal.setdefault(local, []).append([mes.strftime("%Y-%m"), int(adm), int(desl), int(saldo)])
+    setores: dict[str, list] = {}
+    for local, grup, saldo, adm, sal in con.execute(
+        "select local, grupamento, saldo, admissoes, salario_medio_admissao from marts.fct_emprego_setores "
+        "order by local, saldo desc"
+    ).fetchall():
+        setores.setdefault(local, []).append(
+            {
+                "grupamento": grup,
+                "saldo": int(saldo),
+                "admissoes": int(adm),
+                "salario_medio_admissao": None if sal is None else int(sal),
+            }
+        )
+    municipios: dict[str, list] = {}
+    for local, uf, nome, saldo, adm in con.execute(
+        "select local, uf, nome, saldo, admissoes from marts.fct_emprego_municipios order by local, posicao"
+    ).fetchall():
+        municipios.setdefault(local, []).append({"nome": nome, "uf": uf, "saldo": int(saldo), "admissoes": int(adm)})
+    return {
+        "emprego/resumo.json": {
+            "mes_ref": {
+                "ano": ultimo.year,
+                "mes": ultimo.month,
+                "rotulo": f"{MESES[ultimo.month - 1]} de {ultimo.year}",
+            },
+            "locais": locais,
+        },
+        "emprego/mensal.json": mensal,
+        "emprego/setores.json": setores,
+        "emprego/municipios.json": municipios,
+    }
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -353,6 +424,7 @@ def main() -> None:
                 "energia/resumo.json": energia_resumo(con),
                 "energia/serie.json": energia_serie(con),
             },
+            "emprego": lambda: _emprego(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -370,7 +442,7 @@ def main() -> None:
                 modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
             elif modulo == "queimadas":
                 modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
-            elif modulo == "voos":
+            elif modulo in ("voos", "emprego"):
                 modulos[modulo] = {"ano": principal["mes_ref"]["ano"], "mes": principal["mes_ref"]["mes"]}
             else:
                 modulos[modulo] = {"data": principal["data_ref"]}

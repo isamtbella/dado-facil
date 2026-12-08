@@ -1,28 +1,28 @@
-uf,nome,regiao
-AC,Acre,Norte
-AL,Alagoas,Nordeste
-AP,Amapá,Norte
-AM,Amazonas,Norte
-BA,Bahia,Nordeste
-CE,Ceará,Nordeste
-DF,Distrito Federal,Centro-Oeste
-ES,Espírito Santo,Sudeste
-GO,Goiás,Centro-Oeste
-MA,Maranhão,Nordeste
-MT,Mato Grosso,Centro-Oeste
-MS,Mato Grosso do Sul,Centro-Oeste
-MG,Minas Gerais,Sudeste
-PA,Pará,Norte
-PB,Paraíba,Nordeste
-PR,Paraná,Sul
-PE,Pernambuco,Nordeste
-PI,Piauí,Nordeste
-RJ,Rio de Janeiro,Sudeste
-RN,Rio Grande do Norte,Nordeste
-RS,Rio Grande do Sul,Sul
-RO,Rondônia,Norte
-RR,Roraima,Norte
-SC,Santa Catarina,Sul
-SP,São Paulo,Sudeste
-SE,Sergipe,Nordeste
-TO,Tocantins,Norte
+uf,nome,regiao,codigo
+AC,Acre,Norte,12
+AL,Alagoas,Nordeste,27
+AP,Amapá,Norte,16
+AM,Amazonas,Norte,13
+BA,Bahia,Nordeste,29
+CE,Ceará,Nordeste,23
+DF,Distrito Federal,Centro-Oeste,53
+ES,Espírito Santo,Sudeste,32
+GO,Goiás,Centro-Oeste,52
+MA,Maranhão,Nordeste,21
+MT,Mato Grosso,Centro-Oeste,51
+MS,Mato Grosso do Sul,Centro-Oeste,50
+MG,Minas Gerais,Sudeste,31
+PA,Pará,Norte,15
+PB,Paraíba,Nordeste,25
+PR,Paraná,Sul,41
+PE,Pernambuco,Nordeste,26
+PI,Piauí,Nordeste,22
+RJ,Rio de Janeiro,Sudeste,33
+RN,Rio Grande do Norte,Nordeste,24
+RS,Rio Grande do Sul,Sul,43
+RO,Rondônia,Norte,11
+RR,Roraima,Norte,14
+SC,Santa Catarina,Sul,42
+SP,São Paulo,Sudeste,35
+SE,Sergipe,Nordeste,28
+TO,Tocantins,Norte,17

@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas" },
   { href: "/transporte/voos/", rotulo: "Voos" },
   { href: "/energia/reservatorios/", rotulo: "Energia" },
+  { href: "/trabalho/emprego/", rotulo: "Emprego" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

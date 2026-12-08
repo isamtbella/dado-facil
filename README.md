@@ -7,11 +7,12 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 - **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
 - **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
 - **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) e a bandeira tarifária da conta de luz. Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
+- **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
 
 ## Como funciona
 
 ```
-InfoDengue (API) + INPE, ANAC, ONS e ANEEL (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue (API) + INPE, ANAC, ONS, ANEEL (CSV) e Novo Caged (FTP) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/dadofacil/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
@@ -31,11 +32,20 @@ make site       # http://localhost:3000
 make testes     # ruff + pytest + lint + build
 ```
 
-Enquanto os dados forem de amostra, o site exibe uma faixa de "versão de demonstração".
+Enquanto os dados forem de amostra, o site exibe uma faixa de "dados de demonstração".
+
+### Novo Caged a partir do Brasil
+
+O FTP do Ministério do Trabalho costuma recusar acessos de fora do país, e a Action roda nos EUA. Quando isso acontece, ela usa os meses já guardados em `data/cache/emprego/`. Para alimentar esse cache a partir de um computador no Brasil:
+
+```bash
+python -m dadofacil.coletores.novo_caged
+git add data/cache/emprego && git commit -m "cache do Caged" && git push
+```
 
 ## Próximos temas
 
-Energia solar por município (ANEEL), nível dos rios (ANA), emprego formal (Novo Caged).
+Tarifa de energia por distribuidora (ANEEL), energia solar por município (ANEEL), nível dos rios (ANA).
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.

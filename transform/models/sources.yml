@@ -14,5 +14,9 @@ sources:
         description: Energia armazenada nos reservatórios (ONS), por subsistema e dia.
       - name: bandeiras
         description: Bandeira tarifária acionada em cada mês (ANEEL).
+      - name: emprego
+        description: Novo Caged agregado por competência, UF (código IBGE), município e grande setor.
+      - name: municipios
+        description: Nomes dos municípios (IBGE), código de 6 dígitos.
       - name: origem
         description: Origem dos dados de cada módulo (oficial, amostra ou falhou).

@@ -160,3 +160,31 @@ export type SerieEnergia = Record<string, Record<string, (number | null)[]>>;
 
 export const lerResumoEnergia = () => ler<ResumoEnergia>("energia/resumo.json");
 export const lerSerieEnergia = () => ler<SerieEnergia>("energia/serie.json");
+
+// ---- Emprego formal ----
+export type LocalEmprego = {
+  local: string; // "BR" ou sigla da UF
+  nome: string;
+  saldo_mes: number | null;
+  admissoes_mes: number | null;
+  desligamentos_mes: number | null;
+  saldo_12m: number | null;
+  admissoes_12m: number | null;
+  salario_medio_admissao: number | null;
+};
+
+export type ResumoEmprego = {
+  amostra?: boolean;
+  mes_ref: { ano: number; mes: number; rotulo: string };
+  locais: LocalEmprego[];
+};
+
+// {local: [[AAAA-MM, admissões, desligamentos, saldo], ...]}
+export type MensalEmprego = Record<string, [string, number, number, number][]>;
+export type SetorEmprego = { grupamento: string; saldo: number; admissoes: number; salario_medio_admissao: number | null };
+export type MunicipioEmprego = { nome: string; uf: string; saldo: number; admissoes: number };
+
+export const lerResumoEmprego = () => ler<ResumoEmprego>("emprego/resumo.json");
+export const lerMensalEmprego = () => ler<MensalEmprego>("emprego/mensal.json");
+export const lerSetoresEmprego = () => ler<Record<string, SetorEmprego[]>>("emprego/setores.json");
+export const lerMunicipiosEmprego = () => ler<Record<string, MunicipioEmprego[]>>("emprego/municipios.json");

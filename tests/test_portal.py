@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from dadofacil import amostra, config, exportar, pipeline
-from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
+from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, novo_caged, ons_aneel
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -315,3 +315,59 @@ def test_energia_publicada(publicado):
     assert r["bandeira_atual"]["adicional_100kwh"] == 4.46  # 44,63 R$/MWh -> R$ 4,46 a cada 100 kWh
     serie = _ler(publicado, "energia/serie.json")
     assert all(len(v) == 53 for anos in serie.values() for v in anos.values())
+
+
+# ------------------------------------------------------------------------------------------
+# Emprego formal (Novo Caged)
+# ------------------------------------------------------------------------------------------
+
+CAGED_EXEMPLO = (
+    "competênciamov;região;uf;município;seção;subclasse;saldomovimentação;salário;horascontratuais\n"
+    "202610;1;11;110020;G;4711302;1;1800,50;44\n"
+    "202610;1;11;110020;G;4711302;1;100000,00;44\n"
+    "202610;1;11;110020;C;1011201;-1;2500,00;44\n"
+    "202609;1;11;110020;F;4120400;1;2200,00;44\n"
+)
+
+
+def test_caged_agrega_saldo_setor_e_salario():
+    df = novo_caged.agregar_txt(io.StringIO(CAGED_EXEMPLO)).set_index(["competencia", "grupamento"])
+    comercio = df.loc[("202610", "Comércio")]
+    assert (comercio["admissoes"], comercio["saldo"]) == (2, 2)
+    # salário de R$ 100 mil fica fora da média (provável erro de digitação)
+    assert (comercio["salario_soma"], comercio["salario_n"]) == (1800.5, 1)
+    assert df.loc[("202610", "Indústria"), "desligamentos"] == 1
+    assert df.loc[("202609", "Construção"), "saldo"] == 1
+
+
+def test_caged_exclusoes_entram_com_sinal_invertido():
+    df = novo_caged.agregar_txt(io.StringIO(CAGED_EXEMPLO), sinal=-1)
+    assert df["saldo"].sum() == -2  # (+1 +1 -1 +1) invertido
+
+
+def test_caged_usa_cache_quando_ftp_falha(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    (tmp_path / "emprego").mkdir()
+    novo_caged.agregar_txt(io.StringIO(CAGED_EXEMPLO)).to_csv(tmp_path / "emprego" / "202610.csv.gz", index=False)
+    pd.DataFrame({"codigo": ["110020"], "nome": ["Porto Velho"]}).to_csv(
+        tmp_path / "emprego" / "municipios.csv", index=False
+    )
+
+    def sem_ftp(*a, **k):
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(novo_caged, "_conectar", sem_ftp)
+    dados = novo_caged.coletar()
+    assert dados["emprego"]["saldo"].sum() == 2
+    assert dados["municipios"]["nome"].tolist() == ["Porto Velho"]
+
+
+def test_emprego_publicado(publicado):
+    r = _ler(publicado, "emprego/resumo.json")
+    assert r["amostra"] is True and r["locais"][0]["local"] == "BR"
+    assert len(r["locais"]) == 28
+    br = r["locais"][0]
+    assert br["saldo_mes"] == br["admissoes_mes"] - br["desligamentos_mes"]
+    mensal = _ler(publicado, "emprego/mensal.json")
+    assert len(mensal["BR"]) == 12
+    assert _ler(publicado, "emprego/setores.json")["RO"]

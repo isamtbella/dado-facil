@@ -36,8 +36,9 @@ const CATEGORIAS = [
   {
     categoria: "Trabalho",
     titulo: "Emprego formal",
-    texto: "Vagas com carteira assinada criadas e fechadas, por setor e região.",
+    texto: "Vagas com carteira assinada abertas e fechadas, por estado, setor e cidade.",
     icone: Briefcase,
+    href: "/trabalho/emprego/",
   },
 ];
 

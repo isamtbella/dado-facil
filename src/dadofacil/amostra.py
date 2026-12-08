@@ -195,3 +195,49 @@ def gerar_energia(seed: int = 5, hoje: date = HOJE_QUEIMADAS, anos: int = 10) ->
         if m == 13:
             a, m = a + 1, 1
     return {"ear": pd.DataFrame(linhas), "bandeiras": pd.DataFrame(bandeiras)}
+
+
+# ---------------------------------------------------------------------------------------------
+# Emprego formal: movimentações FICTÍCIAS no formato agregado do coletor do Novo Caged
+# ---------------------------------------------------------------------------------------------
+
+UF_CODIGO_EXEMPLO = {"SP": 35, "MG": 31, "RJ": 33, "PR": 41, "RS": 43, "SC": 42, "BA": 29, "GO": 52, "PE": 26, "CE": 23,
+                     "PA": 15, "MT": 51, "ES": 32, "DF": 53, "AM": 13, "MA": 21, "MS": 50, "RN": 24, "PB": 25, "AL": 27,
+                     "PI": 22, "SE": 28, "RO": 11, "TO": 17, "AC": 12, "AP": 16, "RR": 14}  # fmt: skip
+PESO_SETOR = {"Serviços": 0.48, "Comércio": 0.22, "Indústria": 0.17, "Construção": 0.08, "Agropecuária": 0.05}
+SALARIO_SETOR = {"Serviços": 2300, "Comércio": 1900, "Indústria": 2500, "Construção": 2400, "Agropecuária": 2000}
+
+
+def gerar_emprego(seed: int = 3, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    from dadofacil.coletores.anac_vra import _meses
+
+    rnd = random.Random(seed)
+    linhas, municipios = [], []
+    # hoje = nov/2026 -> último mês publicado = out/2026 (o Caged sai com ~1 mês de atraso)
+    meses = _meses(hoje, 13)
+    for uf, cod in UF_CODIGO_EXEMPLO.items():
+        porte = rnd.uniform(0.3, 3) if uf != "SP" else 8
+        for k in range(1, 6):
+            municipios.append({"codigo": f"{cod}{k:04d}", "nome": f"Município Exemplo {k}"})
+        for ano, mes in meses:
+            sazonal = -1.6 if mes == 12 else 1.2 if mes in (2, 3) else 1.0
+            for setor, peso in PESO_SETOR.items():
+                for k in range(1, 6):
+                    fatia = peso * porte * (0.5 / k)
+                    admissoes = int(9000 * fatia * rnd.uniform(0.9, 1.1))
+                    saldo = int(admissoes * rnd.uniform(-0.02, 0.06) * sazonal)
+                    n = int(admissoes * 0.9)
+                    linhas.append(
+                        {
+                            "competencia": f"{ano}{mes:02d}",
+                            "uf": str(cod),
+                            "municipio": f"{cod}{k:04d}",
+                            "grupamento": setor,
+                            "admissoes": admissoes,
+                            "desligamentos": admissoes - saldo,
+                            "saldo": saldo,
+                            "salario_soma": round(n * SALARIO_SETOR[setor] * rnd.uniform(0.85, 1.2), 2),
+                            "salario_n": n,
+                        }
+                    )
+    return {"emprego": pd.DataFrame(linhas), "municipios": pd.DataFrame(municipios)}
