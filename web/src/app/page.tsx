@@ -256,7 +256,7 @@ export default async function Inicio() {
           <AvisoAmostra />
         </div>
       )}
-      <section className="pb-8 pt-6 sm:pb-10 sm:pt-8">
+      <section className="pb-5 pt-6 sm:pb-6 sm:pt-8">
         <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-marca-700">
           Dados oficiais, fáceis de entender
         </p>
@@ -267,7 +267,7 @@ export default async function Inicio() {
           O Dado Fácil reúne informações públicas, organiza por tema e explica o que cada número significa.
           Tudo é atualizado automaticamente.
         </p>
-        <div className="mt-6">
+        <div className="mt-5">
           <SeletorEstado />
         </div>
       </section>
