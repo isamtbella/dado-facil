@@ -16,6 +16,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import duckdb
+import pandas as pd
 
 from dadofacil import config
 
@@ -459,6 +460,80 @@ def tarifas(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
+    """resumo.json (Brasil e estados) + um arquivo por UF com as cidades e os postos mais baratos."""
+    ultimo = con.execute("select max(mes) from marts.fct_combustiveis_precos").fetchone()[0]
+    linhas = con.execute(
+        """select nivel, uf, municipio, mes, produto, postos, preco
+           from marts.fct_combustiveis_precos order by nivel, uf, municipio, produto, mes"""
+    ).fetchall()
+    series: dict[tuple, dict[str, list]] = {}
+    for nivel, uf, municipio, mes, produto, postos, preco in linhas:
+        series.setdefault((nivel, uf, municipio), {}).setdefault(produto, []).append((mes, float(preco), postos))
+
+    mes_ant = (ultimo.replace(day=1) - pd.Timedelta(days=1)).replace(day=1)
+    ano_ant = ultimo.replace(year=ultimo.year - 1)
+
+    def variacao(precos: dict, atual: float, ref) -> float | None:
+        return None if ref not in precos else round(100 * (atual / precos[ref] - 1), 1)
+
+    def produtos(por_produto: dict[str, list]) -> dict:
+        saida = {}
+        for produto, pontos in por_produto.items():
+            precos = {p[0]: p[1] for p in pontos}
+            if ultimo not in precos:
+                continue
+            atual = precos[ultimo]
+            saida[produto] = {
+                "preco": round(atual, 2),
+                "postos": int(next(p[2] for p in pontos if p[0] == ultimo)),
+                "var_mes": variacao(precos, atual, mes_ant),
+                "var_12m": variacao(precos, atual, ano_ant),
+            }
+        return saida
+
+    def serie(por_produto: dict[str, list]) -> dict:
+        return {p: [[m.strftime("%Y-%m"), round(v, 2)] for m, v, _ in pts] for p, pts in por_produto.items()}
+
+    resumo = {
+        "mes_ref": {"ano": ultimo.year, "mes": ultimo.month, "rotulo": f"{MESES[ultimo.month - 1]} de {ultimo.year}"},
+        "brasil": produtos(series[("br", "BR", None)]),
+        "serie_brasil": serie(series[("br", "BR", None)]),
+        "ufs": {uf: produtos(v) for (nivel, uf, _), v in series.items() if nivel == "uf"},
+    }
+    postos: dict[tuple[str, str], dict[str, list]] = {}
+    for uf, municipio, produto, revenda, bandeira, endereco, bairro, data, preco in con.execute(
+        """select "uf", "municipio", "produto", "revenda", "bandeira", "endereco", "bairro", "data",
+                  try_cast("preco" as double)
+           from raw.postos order by "uf", "municipio", "produto", try_cast("preco" as double)"""
+    ).fetchall():
+        postos.setdefault((uf, municipio), {}).setdefault(produto, []).append(
+            {
+                "revenda": nome_proprio(revenda),
+                "bandeira": nome_proprio(bandeira),
+                "endereco": nome_proprio(endereco),
+                "bairro": nome_proprio(bairro),
+                "data": data,
+                "preco": preco,
+            }
+        )
+    arquivos = {"combustiveis/resumo.json": resumo}
+    for (nivel, uf, _), por_produto in series.items():
+        if nivel != "uf":
+            continue
+        cidades = {
+            nome_proprio(m): {
+                "produtos": produtos(v),
+                "serie": serie(v),
+                "postos": postos.get((u, m), {}),
+            }
+            for (n, u, m), v in series.items()
+            if n == "cidade" and u == uf
+        }
+        arquivos[f"combustiveis/uf/{uf}.json"] = {"serie_uf": serie(por_produto), "cidades": cidades}
+    return arquivos
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -503,6 +578,7 @@ def main() -> None:
             "emprego": lambda: _emprego(con),
             "alimentos": lambda: _alimentos(con),
             "tarifas": lambda: {"energia/tarifas.json": tarifas(con)},
+            "combustiveis": lambda: _combustiveis(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -521,7 +597,7 @@ def main() -> None:
                 modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
             elif modulo == "queimadas":
                 modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
-            elif modulo in ("voos", "emprego", "alimentos"):
+            elif modulo in ("voos", "emprego", "alimentos", "combustiveis"):
                 modulos[modulo] = {"ano": principal["mes_ref"]["ano"], "mes": principal["mes_ref"]["mes"]}
             else:
                 modulos[modulo] = {"data": principal["data_ref"]}

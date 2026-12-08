@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   lerMetadados,
   lerResumoAlimentos,
+  lerResumoCombustiveis,
   lerResumoEmprego,
   lerResumoEnergia,
   lerResumoQueimadas,
@@ -29,7 +30,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas] = await Promise.all([
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis] = await Promise.all([
     lerMetadados(),
     lerSituacao(),
     lerResumoQueimadas(),
@@ -38,6 +39,7 @@ export default async function Sobre() {
     lerResumoEmprego(),
     lerResumoAlimentos(),
     lerTarifas(),
+    lerResumoCombustiveis(),
   ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -97,6 +99,14 @@ export default async function Sobre() {
       ritmo: "mensal",
       dados: alimentos.mes_ref.rotulo,
       modulo: "alimentos",
+    },
+    {
+      tema: "Combustíveis e gás",
+      href: "/combustiveis/precos/",
+      fonte: "Levantamento de Preços (ANP)",
+      ritmo: "mensal, algumas semanas de atraso",
+      dados: combustiveis.mes_ref.rotulo,
+      modulo: "combustiveis",
     },
   ];
 

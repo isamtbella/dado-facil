@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/energia/reservatorios/", rotulo: "Energia" },
   { href: "/trabalho/emprego/", rotulo: "Emprego" },
   { href: "/alimentacao/precos/", rotulo: "Alimentos" },
+  { href: "/combustiveis/precos/", rotulo: "Combustíveis" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

@@ -19,7 +19,16 @@ import duckdb
 import pandas as pd
 
 from dadofacil import amostra, config
-from dadofacil.coletores import anac_vra, aneel_tarifas, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
+from dadofacil.coletores import (
+    anac_vra,
+    aneel_tarifas,
+    anp_combustiveis,
+    ibge_ipca,
+    infodengue,
+    inpe_queimadas,
+    novo_caged,
+    ons_aneel,
+)
 
 log = logging.getLogger("pipeline")
 
@@ -71,6 +80,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"tarifas": aneel_tarifas.COLUNAS},
         _uma("tarifas", aneel_tarifas.coletar),
         _uma("tarifas", amostra.gerar_tarifas),
+    ),
+    "combustiveis": (
+        {"combustiveis": anp_combustiveis.COLUNAS, "postos": anp_combustiveis.COLUNAS_POSTOS},
+        anp_combustiveis.coletar,
+        amostra.gerar_combustiveis,
     ),
 }
 

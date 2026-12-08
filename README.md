@@ -9,6 +9,7 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 - **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) a bandeira tarifária e a tarifa residencial de cada distribuidora (com simulador de consumo). Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
 - **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
+- **Combustíveis e gás**: preço médio da gasolina, etanol, diesel S10 e botijão de gás por cidade e estado, se compensa o etanol e os postos com menor preço na pesquisa. Fonte: [Levantamento de Preços da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
 
 ## Como funciona
 

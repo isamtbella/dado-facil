@@ -27,7 +27,7 @@ jobs:
           cache: pip
       - run: pip install -e .
 
-      - name: Coletar (InfoDengue, INPE, ANAC, ONS, ANEEL, Caged e IBGE)
+      - name: Coletar (InfoDengue, INPE, ANAC, ONS, ANEEL, Caged, IBGE e ANP)
         run: python -m dadofacil.pipeline
 
       - name: Transformar e testar (dbt)

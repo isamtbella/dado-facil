@@ -3,6 +3,7 @@ import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas"
 import { SeletorEstado } from "@/components/SeletorEstado";
 import {
   lerResumoAlimentos,
+  lerResumoCombustiveis,
   lerResumoEmprego,
   lerResumoEnergia,
   lerResumoQueimadas,
@@ -11,6 +12,7 @@ import {
   lerTarifas,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
+import type { Produtos } from "@/lib/dados";
 import { dataBR, numero } from "@/lib/formato";
 
 const pct = (v: number | null | undefined, casas = 1) =>
@@ -24,8 +26,21 @@ const SITUACAO_MEDIA = {
 } as const;
 const TENDENCIA = { alta: "casos em alta", queda: "casos em queda", estavel: "casos estáveis", sem_base: "" } as const;
 
+function resumoCombustivel(onde: string, p: Produtos): Resumo {
+  const g = p.gasolina?.preco;
+  const e = p.etanol?.preco;
+  return {
+    onde,
+    destaque: g ? `Gasolina a R$ ${numero(g, 2)}` : "—",
+    detalhe:
+      g && e
+        ? `Etanol a R$ ${numero(e, 2)}: ${e / g <= 0.7 ? "compensa" : "não compensa"} · gás R$ ${numero(p.glp?.preco, 0)}`
+        : undefined,
+  };
+}
+
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas] = await Promise.all([
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis] = await Promise.all([
     lerSituacao(),
     lerResumoQueimadas(),
     lerResumoVoos(),
@@ -33,6 +48,7 @@ export default async function Inicio() {
     lerResumoEmprego(),
     lerResumoAlimentos(),
     lerTarifas(),
+    lerResumoCombustiveis(),
   ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -155,6 +171,17 @@ export default async function Inicio() {
       }),
     },
     {
+      href: "/combustiveis/precos/",
+      categoria: "Combustíveis e gás",
+      titulo: "Gasolina, etanol e gás",
+      icone: "combustiveis",
+      dataDados: combustiveis.mes_ref.rotulo,
+      brasil: resumoCombustivel("Brasil", combustiveis.brasil),
+      porUf: porUf((uf) =>
+        combustiveis.ufs[uf] ? resumoCombustivel(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, combustiveis.ufs[uf]) : null,
+      ),
+    },
+    {
       href: "/alimentacao/precos/",
       categoria: "Alimentação",
       titulo: "Preço dos alimentos",
@@ -182,7 +209,9 @@ export default async function Inicio() {
     },
   ];
 
-  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos, tarifas].some((r) => r.amostra);
+  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis].some(
+    (r) => r.amostra,
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-5">

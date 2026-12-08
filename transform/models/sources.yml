@@ -22,5 +22,9 @@ sources:
         description: IPCA (SIDRA, tabela 7060) por local, variável (mes ou 12m), período e categoria.
       - name: tarifas
         description: Tarifa residencial B1 em vigor por distribuidora (ANEEL), com UF e tipo de outorga (PDD).
+      - name: combustiveis
+        description: Preço médio por mês, UF, cidade e produto (ANP, levantamento de preços).
+      - name: postos
+        description: Postos e revendas com menor preço no mês mais recente, por cidade e produto.
       - name: origem
         description: Origem dos dados de cada módulo (oficial, amostra ou falhou).

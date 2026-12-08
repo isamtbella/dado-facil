@@ -175,3 +175,12 @@ models:
       - name: tarifa_kwh
         data_tests:
           - not_null
+
+  - name: fct_combustiveis_precos
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [nivel, uf, municipio, mes, produto]
+    columns:
+      - name: preco
+        data_tests: [not_null]

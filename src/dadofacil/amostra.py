@@ -310,3 +310,54 @@ def gerar_tarifas(seed: int = 13) -> pd.DataFrame:
                 }
             )
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Combustíveis e gás: preços FICTÍCIOS no formato do coletor da ANP
+# ---------------------------------------------------------------------------------------------
+
+PRECO_BASE = {"gasolina": 6.2, "etanol": 4.3, "diesel": 6.3, "glp": 110.0}
+
+
+def gerar_combustiveis(seed: int = 17, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    from dadofacil.coletores.anac_vra import _meses
+
+    rnd = random.Random(seed)
+    cidades = [(c["uf"], c["capital"].upper()) for c in capitais()]
+    cidades += [(uf, f"CIDADE EXEMPLO {k}") for uf, _ in cidades[:27] for k in (1, 2)]
+    fator_uf = {uf: rnd.uniform(0.92, 1.12) for uf, _ in cidades}
+    meses = _meses(hoje, 14)[1:]  # outubro/2026 é o último mês completo no exemplo
+    precos, postos = [], []
+    for i, (ano, mes) in enumerate(meses):
+        tendencia = 1 + 0.004 * i
+        for uf, cidade in cidades:
+            for produto, base in PRECO_BASE.items():
+                medio = base * fator_uf[uf] * tendencia * rnd.uniform(0.97, 1.03)
+                precos.append(
+                    {
+                        "mes": f"{ano}-{mes:02d}",
+                        "uf": uf,
+                        "municipio": cidade,
+                        "produto": produto,
+                        "postos": rnd.randint(4, 40),
+                        "preco_medio": round(medio, 3),
+                        "preco_min": round(medio * 0.93, 2),
+                    }
+                )
+                if i == len(meses) - 1:
+                    for k in range(1, 4):
+                        postos.append(
+                            {
+                                "mes": f"{ano}-{mes:02d}",
+                                "uf": uf,
+                                "municipio": cidade,
+                                "produto": produto,
+                                "revenda": f"POSTO EXEMPLO {k}",
+                                "bandeira": "BRANCA",
+                                "endereco": f"RUA EXEMPLO, {k * 100}",
+                                "bairro": "CENTRO",
+                                "data": f"{ano}-{mes:02d}-0{k + 2}",
+                                "preco": round(medio * (0.92 + 0.02 * k), 2),
+                            }
+                        )
+    return {"combustiveis": pd.DataFrame(precos), "postos": pd.DataFrame(postos)}

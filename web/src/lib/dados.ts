@@ -228,3 +228,22 @@ export type Tarifas = {
   distribuidoras: Distribuidora[];
 };
 export const lerTarifas = () => ler<Tarifas>("energia/tarifas.json");
+
+// ---- Combustíveis e gás ----
+export type ChaveCombustivel = "gasolina" | "etanol" | "diesel" | "glp";
+export type PrecoCombustivel = { preco: number; postos: number; var_mes: number | null; var_12m: number | null };
+export type Produtos = Partial<Record<ChaveCombustivel, PrecoCombustivel>>;
+export type SerieCombustiveis = Partial<Record<ChaveCombustivel, [string, number][]>>;
+export type Posto = { revenda: string; bandeira: string; endereco: string; bairro: string; data: string; preco: number };
+export type ResumoCombustiveis = {
+  amostra?: boolean;
+  mes_ref: { ano: number; mes: number; rotulo: string };
+  brasil: Produtos;
+  serie_brasil: SerieCombustiveis;
+  ufs: Record<string, Produtos>;
+};
+export type CombustiveisUf = {
+  serie_uf: SerieCombustiveis;
+  cidades: Record<string, { produtos: Produtos; serie: SerieCombustiveis; postos: Partial<Record<ChaveCombustivel, Posto[]>> }>;
+};
+export const lerResumoCombustiveis = () => ler<ResumoCombustiveis>("combustiveis/resumo.json");

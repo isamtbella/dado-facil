@@ -11,7 +11,16 @@ import pandas as pd
 import pytest
 
 from dadofacil import amostra, config, exportar, pipeline
-from dadofacil.coletores import anac_vra, aneel_tarifas, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
+from dadofacil.coletores import (
+    anac_vra,
+    aneel_tarifas,
+    anp_combustiveis,
+    ibge_ipca,
+    infodengue,
+    inpe_queimadas,
+    novo_caged,
+    ons_aneel,
+)
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -466,3 +475,52 @@ def test_ipca_usa_cache_quando_sidra_falha(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ibge_ipca, "_baixar", fora_do_ar)
     assert len(ibge_ipca.coletar()) == len(df)  # depois, sem API, usa o cache
+
+
+# ------------------------------------------------------------------------------------------
+# Combustíveis e gás (ANP)
+# ------------------------------------------------------------------------------------------
+
+ANP_HTML = (
+    '<a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/'
+    '02-cados-abertos-preco-gasolina-etanol.csv/view">a</a>'
+    '<a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/'
+    '06-dados-abertos-precos-2026-06-glp.csv/view">b</a>'
+    '<a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/'
+    '04-dados-abertos-precos-diesel-gnv/view">c</a>'
+    '<a href="https://www.gov.br/anp/pt-br/outra-pasta/07-precos-glp.csv">fora da pasta</a>'
+)
+
+ANP_CSV = (
+    "Regiao - Sigla;Estado - Sigla;Municipio;Revenda;CNPJ da Revenda;Nome da Rua;Numero Rua;Complemento;Bairro;Cep;"
+    "Produto;Data da Coleta;Valor de Venda;Valor de Compra;Unidade de Medida;Bandeira\n"
+    "N;RO;PORTO VELHO;POSTO A;1;AV SETE DE SETEMBRO;100;;CENTRO;76800;GASOLINA;03/11/2026;6,89;;R$ / litro;IPIRANGA\n"
+    "N;RO;PORTO VELHO;POSTO B;2;RUA X;5;;CENTRO;76800;GASOLINA;04/11/2026;6,59;;R$ / litro;BRANCA\n"
+    "N;RO;PORTO VELHO;REV C;3;RUA Y;7;;CENTRO;76800;GLP;03/11/2026;125,00;;R$ / 13 kg;ULTRAGAZ\n"
+    "N;RO;PORTO VELHO;POSTO D;4;RUA Z;9;;CENTRO;76800;GASOLINA ADITIVADA;03/11/2026;7,10;;R$ / litro;BR\n"
+    "N;RO;PORTO VELHO;POSTO E;5;RUA W;1;;CENTRO;76800;GASOLINA;03/11/2026;69,90;;R$ / litro;BR\n"
+)
+
+
+def test_anp_descobre_arquivos_pelo_nome():
+    achados = anp_combustiveis.listar_arquivos(ANP_HTML, 2026)
+    assert set(achados) == {(2, "gasolina"), (6, "glp"), (4, "diesel")}
+    assert not achados[(2, "gasolina")].endswith("/view")
+
+
+def test_anp_agrega_e_descarta_preco_absurdo():
+    coletas = anp_combustiveis.preparar(anp_combustiveis.ler(ANP_CSV.encode("latin-1")))
+    df = anp_combustiveis.agregar(coletas, "2026-11").set_index("produto")
+    # gasolina aditivada fica de fora; R$ 69,90 por litro é erro de digitação
+    assert set(df.index) == {"gasolina", "glp"}
+    assert df.loc["gasolina", "postos"] == 2 and df.loc["gasolina", "preco_medio"] == 6.74
+    baratos = anp_combustiveis.mais_baratos(coletas, "2026-11")
+    assert baratos[baratos["produto"] == "gasolina"].iloc[0]["revenda"] == "POSTO B"
+
+
+def test_combustiveis_publicados(publicado):
+    r = _ler(publicado, "combustiveis/resumo.json")
+    assert r["amostra"] is True and r["brasil"]["gasolina"]["preco"] > 0
+    ro = _ler(publicado, "combustiveis/uf/RO.json")
+    assert "Porto Velho" in ro["cidades"]
+    assert ro["cidades"]["Porto Velho"]["postos"]["gasolina"][0]["preco"] > 0
