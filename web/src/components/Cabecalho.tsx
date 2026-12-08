@@ -1,4 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 
 const LINKS = [
@@ -12,31 +17,64 @@ const LINKS = [
 ];
 
 export function Cabecalho() {
+  const [aberto, setAberto] = useState(false);
+  const caminho = usePathname();
+
+  const itens = (classeLink: string) =>
+    LINKS.map((l) => {
+      const ativo = caminho?.startsWith(l.href.replace(/\/$/, ""));
+      return (
+        <li key={l.href}>
+          <Link
+            href={l.href}
+            onClick={() => setAberto(false)}
+            aria-current={ativo ? "page" : undefined}
+            className={`${classeLink} ${ativo ? "bg-marca-50 text-marca-800" : "text-suave"}`}
+          >
+            {l.rotulo}
+          </Link>
+        </li>
+      );
+    });
+
   return (
     <header className="border-b border-borda bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <Link href="/" className="flex items-center gap-3 no-underline">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+        <Link href="/" className="flex items-center gap-3 no-underline" onClick={() => setAberto(false)}>
           <Logo />
           <span className="text-xl leading-tight">
             <strong className="font-bold text-marca-700">Dado</strong>{" "}
             <span className="font-normal text-texto">Fácil</span>
           </span>
         </Link>
-        <nav aria-label="Principal">
-          <ul className="flex flex-wrap gap-1 text-[0.95rem]">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="rounded-lg px-3 py-2 font-medium text-suave hover:bg-marca-50 hover:text-marca-800"
-                >
-                  {l.rotulo}
-                </Link>
-              </li>
-            ))}
+
+        {/* Computador: menu em linha */}
+        <nav aria-label="Principal" className="hidden lg:block">
+          <ul className="flex gap-1 text-[0.95rem]">
+            {itens("rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800")}
           </ul>
         </nav>
+
+        {/* Celular: botão de menu */}
+        <button
+          type="button"
+          onClick={() => setAberto((a) => !a)}
+          aria-expanded={aberto}
+          aria-controls="menu-celular"
+          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto lg:hidden"
+        >
+          {aberto ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          Menu
+        </button>
       </div>
+
+      {aberto && (
+        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda lg:hidden">
+          <ul className="mx-auto grid max-w-6xl gap-1 px-5 py-3 text-lg">
+            {itens("block rounded-lg px-3 py-3 font-medium hover:bg-marca-50")}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { ArrowRight, Bug, Briefcase, Flame, Plane, ShoppingBasket, Zap } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
-import { lerResumoQueimadas, lerResumoVoos, lerSituacao } from "@/lib/dados";
-import { numero, periodoSemana } from "@/lib/formato";
+import { SeletorEstado } from "@/components/SeletorEstado";
+import {
+  lerResumoAlimentos,
+  lerResumoEmprego,
+  lerResumoEnergia,
+  lerResumoQueimadas,
+  lerResumoVoos,
+  lerSituacao,
+} from "@/lib/dados";
+import { dataBR, numero, periodoSemana } from "@/lib/formato";
 
 const CATEGORIAS = [
   {
@@ -50,7 +58,24 @@ const CATEGORIAS = [
 ];
 
 export default async function Inicio() {
-  const [situacao, queimadas, voos] = await Promise.all([lerSituacao(), lerResumoQueimadas(), lerResumoVoos()]);
+  const [situacao, queimadas, voos, energia, emprego, alimentos] = await Promise.all([
+    lerSituacao(),
+    lerResumoQueimadas(),
+    lerResumoVoos(),
+    lerResumoEnergia(),
+    lerResumoEmprego(),
+    lerResumoAlimentos(),
+  ]);
+  // Até quando vai o dado de cada tema (cada fonte tem o seu ritmo)
+  const DATA_TEMA: Record<string, string> = {
+    "/saude/arboviroses/": `semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`,
+    "/meio-ambiente/queimadas/": queimadas.periodo.rotulo,
+    "/transporte/voos/": voos.mes_ref.rotulo,
+    "/energia/reservatorios/": dataBR(energia.data_ref),
+    "/trabalho/emprego/": emprego.mes_ref.rotulo,
+    "/alimentacao/precos/": `até ${alimentos.mes_ref.rotulo}`,
+  };
+  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos].some((r) => r.amostra);
   const voosBrasil = voos.locais.find((l) => l.local === "BR");
   const brasil = queimadas.locais.find((l) => l.uf === "BR");
   const SITUACAO_TEXTO = {
@@ -66,7 +91,7 @@ export default async function Inicio() {
 
   return (
     <div className="mx-auto max-w-6xl px-5">
-      {(situacao.amostra || queimadas.amostra || voos.amostra) && (
+      {algumaAmostra && (
         <div className="pt-6">
           <AvisoAmostra />
         </div>
@@ -80,6 +105,9 @@ export default async function Inicio() {
           O Dado Fácil reúne informações públicas, organiza por tema e explica o que cada número significa.
           Tudo é atualizado automaticamente.
         </p>
+        <div className="mt-6">
+          <SeletorEstado />
+        </div>
       </section>
 
       <section aria-labelledby="destaque" className="mb-10">
@@ -167,6 +195,9 @@ export default async function Inicio() {
                 <p className="text-sm font-medium text-suave">{categoria}</p>
                 <h3 className="mt-1 text-xl font-semibold">{titulo}</h3>
                 <p className="mt-2 text-base text-suave">{texto}</p>
+                {href && DATA_TEMA[href] && (
+                  <p className="mt-3 text-sm font-medium text-marca-800">Dados: {DATA_TEMA[href]}</p>
+                )}
               </>
             );
             return (

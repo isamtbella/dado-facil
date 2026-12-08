@@ -1,25 +1,152 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  lerMetadados,
+  lerResumoAlimentos,
+  lerResumoEmprego,
+  lerResumoEnergia,
+  lerResumoQueimadas,
+  lerResumoVoos,
+  lerSituacao,
+} from "@/lib/dados";
+import { dataBR } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Sobre" };
 
-export default function Sobre() {
+type Modulo = { amostra?: boolean; coletado_em?: string; falhou_em?: string };
+
+function Situacao({ m }: { m: Modulo | undefined }) {
+  if (!m) return <span className="text-suave">—</span>;
+  if (m.amostra) return <span className="font-medium text-amber-800">Demonstração</span>;
+  if (m.falhou_em && (!m.coletado_em || m.falhou_em > m.coletado_em))
+    return (
+      <span className="font-medium text-red-700">
+        Última coleta falhou em {dataBR(m.falhou_em)}; mostrando a anterior
+      </span>
+    );
+  return <span className="font-medium text-green-700">Em dia</span>;
+}
+
+export default async function Sobre() {
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos] = await Promise.all([
+    lerMetadados(),
+    lerSituacao(),
+    lerResumoQueimadas(),
+    lerResumoVoos(),
+    lerResumoEnergia(),
+    lerResumoEmprego(),
+    lerResumoAlimentos(),
+  ]);
+  const modulos = meta.modulos as Record<string, Modulo>;
+
+  const fontes = [
+    {
+      tema: "Dengue e chikungunya",
+      href: "/saude/arboviroses/",
+      fonte: "InfoDengue (Fiocruz e FGV)",
+      ritmo: "semanal",
+      dados: `semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`,
+      modulo: "arboviroses",
+    },
+    {
+      tema: "Queimadas",
+      href: "/meio-ambiente/queimadas/",
+      fonte: "Programa Queimadas (INPE)",
+      ritmo: "diário",
+      dados: queimadas.periodo.rotulo,
+      modulo: "queimadas",
+    },
+    {
+      tema: "Voos",
+      href: "/transporte/voos/",
+      fonte: "VRA (ANAC)",
+      ritmo: "mensal, ~2 meses de atraso",
+      dados: voos.mes_ref.rotulo,
+      modulo: "voos",
+    },
+    {
+      tema: "Reservatórios e conta de luz",
+      href: "/energia/reservatorios/",
+      fonte: "ONS e ANEEL",
+      ritmo: "diário e mensal",
+      dados: dataBR(energia.data_ref),
+      modulo: "energia",
+    },
+    {
+      tema: "Emprego formal",
+      href: "/trabalho/emprego/",
+      fonte: "Novo Caged (Ministério do Trabalho)",
+      ritmo: "mensal, ~1 mês de atraso",
+      dados: emprego.mes_ref.rotulo,
+      modulo: "emprego",
+    },
+    {
+      tema: "Preço dos alimentos",
+      href: "/alimentacao/precos/",
+      fonte: "IPCA (IBGE)",
+      ritmo: "mensal",
+      dados: alimentos.mes_ref.rotulo,
+      modulo: "alimentos",
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-3xl px-5 py-8">
+    <div className="mx-auto max-w-5xl px-5 py-8">
       <h1 className="text-4xl font-bold tracking-tight">Sobre o Dado Fácil</h1>
-      <div className="mt-6 space-y-5 text-lg">
+      <div className="mt-6 max-w-3xl space-y-5 text-lg">
         <p>
-          O Dado Fácil transforma dados públicos em informação fácil de entender. Cada tema traz o dado
-          oficial, a explicação do que ele significa e o link para a fonte original.
+          O Dado Fácil reúne informações públicas úteis no dia a dia e explica o que cada número significa. Cada
+          tema traz o dado oficial, uma explicação simples e o link para a fonte original.
         </p>
         <p>
           Os dados são coletados automaticamente das fontes oficiais, tratados e testados antes de serem
-          publicados. A data de atualização no rodapé só muda quando os dados de fato mudam.
+          publicados. Se uma fonte sair do ar, o tema continua mostrando a última versão boa, e os outros temas
+          seguem atualizados.
         </p>
         <p>
-          É um projeto independente, sem vínculo com órgãos públicos. Encontrou algum problema ou tem uma
-          sugestão de tema? Ela é bem-vinda.
+          É um projeto independente, sem vínculo com órgãos públicos. Encontrou algum problema ou tem uma sugestão
+          de tema? Ela é bem-vinda.
         </p>
       </div>
+
+      <section aria-labelledby="fontes" className="mt-10 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="fontes" className="text-2xl font-semibold">
+          Fontes e situação dos dados
+        </h2>
+        <p className="mt-1 text-base text-suave">
+          Cada fonte publica num ritmo diferente. Última verificação automática: {dataBR(meta.atualizado_em)}.
+        </p>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-left text-base">
+            <thead className="border-b border-borda text-sm text-suave">
+              <tr>
+                <th className="py-2 pr-4 font-medium">Tema</th>
+                <th className="py-2 pr-4 font-medium">Fonte</th>
+                <th className="py-2 pr-4 font-medium">Publicação</th>
+                <th className="py-2 pr-4 font-medium">Dados até</th>
+                <th className="py-2 font-medium">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fontes.map((f) => (
+                <tr key={f.modulo} className="border-b border-borda/70 align-top">
+                  <td className="py-3 pr-4">
+                    <Link href={f.href} className="font-medium text-marca-700 hover:underline">
+                      {f.tema}
+                    </Link>
+                  </td>
+                  <td className="py-3 pr-4">{f.fonte}</td>
+                  <td className="py-3 pr-4 text-suave">{f.ritmo}</td>
+                  <td className="py-3 pr-4">{f.dados}</td>
+                  <td className="py-3">
+                    <Situacao m={modulos[f.modulo]} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

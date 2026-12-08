@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from "lucide-react";
 import type { Nivel, Series, Situacao, SituacaoCapital, Tendencia } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { GraficoSemanal } from "./GraficoSemanal";
 
@@ -56,7 +57,16 @@ export function PainelArboviroses({
   niveis: Nivel[];
 }) {
   const [doenca, setDoenca] = useState("dengue");
-  const [geocode, setGeocode] = useState("1100205"); // Porto Velho, primeira capital da lista
+  // Sem estado salvo, abre na capital em situação mais grave
+  const [geocode, setGeocode] = useState(() => {
+    const lista = situacao.doencas["dengue"] ?? [];
+    return [...lista].sort((a, b) => b.nivel - a.nivel || (b.incidencia_100mil ?? 0) - (a.incidencia_100mil ?? 0))[0]
+      ?.geocode;
+  });
+  const salvar = useUfPreferida((u) => {
+    const capital = (situacao.doencas["dengue"] ?? []).find((c) => c.uf === u);
+    if (capital) setGeocode(capital.geocode);
+  });
   const detalheRef = useRef<HTMLElement>(null);
 
   const capitais = useMemo(() => situacao.doencas[doenca] ?? [], [situacao, doenca]);
@@ -77,6 +87,7 @@ export function PainelArboviroses({
 
   const escolher = (g: string) => {
     setGeocode(g);
+    salvar(capitais.find((c) => c.geocode === g)?.uf ?? null);
     detalheRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -131,7 +142,10 @@ export function PainelArboviroses({
             <select
               id="capital"
               value={sel?.geocode}
-              onChange={(e) => setGeocode(e.target.value)}
+              onChange={(e) => {
+                setGeocode(e.target.value);
+                salvar(capitais.find((c) => c.geocode === e.target.value)?.uf ?? null);
+              }}
               className="mt-1 rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
             >
               {alfabetica.map((c) => (

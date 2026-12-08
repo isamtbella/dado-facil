@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { ItemAlimento, PontoAlimentos, ResumoAlimentos } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_COMIDA, COR_GERAL, GraficoInflacao } from "./GraficoInflacao";
 
@@ -66,6 +67,11 @@ export function PainelAlimentos({
   serie: Record<string, PontoAlimentos[]>;
 }) {
   const [local, setLocal] = useState("BR");
+  // O IPCA só cobre algumas áreas: usa a do estado salvo, se houver
+  const salvar = useUfPreferida((u) => {
+    const area = resumo.locais.find((l) => l.nome.endsWith(`- ${u}`));
+    if (area) setLocal(area.local);
+  });
   const sel = resumo.locais.find((l) => l.local === local) ?? resumo.locais[0];
   const lista = useMemo(() => itens[local] ?? [], [itens, local]);
   const subitens = lista.filter((i) => i[2] === "subitem" && i[3] != null);
@@ -86,7 +92,11 @@ export function PainelAlimentos({
         <select
           id="local"
           value={local}
-          onChange={(e) => setLocal(e.target.value)}
+          onChange={(e) => {
+            setLocal(e.target.value);
+            const uf = resumo.locais.find((l) => l.local === e.target.value)?.nome.match(/- ([A-Z]{2})$/)?.[1];
+            salvar(uf ?? null);
+          }}
           className="mt-1 rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
         >
           {resumo.locais.map((l) => (

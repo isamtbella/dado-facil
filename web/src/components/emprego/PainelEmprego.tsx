@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { MensalEmprego, MunicipioEmprego, ResumoEmprego, SetorEmprego } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO, GraficoSaldo } from "./GraficoSaldo";
 
@@ -29,6 +30,9 @@ export function PainelEmprego({
   municipios: Record<string, MunicipioEmprego[]>;
 }) {
   const [local, setLocal] = useState("BR");
+  const salvar = useUfPreferida((u) => {
+    if (resumo.locais.some((l) => l.local === u)) setLocal(u);
+  });
   const sel = resumo.locais.find((l) => l.local === local) ?? resumo.locais[0];
   const estados = resumo.locais.filter((l) => l.local !== "BR");
   const alfabetica = useMemo(() => [...estados].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), [estados]);
@@ -47,7 +51,10 @@ export function PainelEmprego({
         <select
           id="uf"
           value={local}
-          onChange={(e) => setLocal(e.target.value)}
+          onChange={(e) => {
+            setLocal(e.target.value);
+            salvar(e.target.value === "BR" ? null : e.target.value);
+          }}
           className="mt-1 rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
         >
           <option value="BR">Brasil (todos os estados)</option>

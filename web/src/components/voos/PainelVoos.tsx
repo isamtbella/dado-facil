@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import type { CompanhiasVoos, LocalVoos, MensalVoos, ResumoVoos } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { GraficoPontualidade } from "./GraficoPontualidade";
 
@@ -34,6 +35,11 @@ export function PainelVoos({
   companhias: CompanhiasVoos;
 }) {
   const [local, setLocal] = useState("BR");
+  // Com estado salvo, abre no aeroporto com mais voos desse estado
+  const salvar = useUfPreferida((u) => {
+    const principal = resumo.locais.filter((l) => l.uf === u).sort((a, b) => b.voos - a.voos)[0];
+    if (principal) setLocal(principal.local);
+  });
   const detalheRef = useRef<HTMLElement>(null);
   const { mes_ref, tolerancia_min } = resumo;
 
@@ -70,7 +76,11 @@ export function PainelVoos({
         <select
           id="aeroporto"
           value={local}
-          onChange={(e) => setLocal(e.target.value)}
+          onChange={(e) => {
+            setLocal(e.target.value);
+            const a = resumo.locais.find((l) => l.local === e.target.value);
+            salvar(a?.uf ?? null);
+          }}
           className="mt-1 w-full max-w-xl rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
         >
           <option value="BR">Todos os aeroportos do Brasil</option>

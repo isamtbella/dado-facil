@@ -455,6 +455,7 @@ def main() -> None:
     anterior = json.loads(arquivo_meta.read_text(encoding="utf-8")) if arquivo_meta.exists() else {}
     modulos = dict(anterior.get("modulos", {}))
 
+    hoje = datetime.now(UTC).astimezone(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
     with duckdb.connect(str(config.DUCKDB_PATH), read_only=True) as con:
         origem = _origem(con)
         exportadores = {
@@ -480,6 +481,7 @@ def main() -> None:
             fonte = origem.get(modulo, "oficial")
             if fonte == "falhou":
                 print(f"{modulo}: coleta falhou, mantida a versão publicada anterior.")
+                modulos.setdefault(modulo, {})["falhou_em"] = hoje
                 continue
             dados = exportar_modulo()
             principal = next(iter(dados.values()))
@@ -497,13 +499,14 @@ def main() -> None:
             else:
                 modulos[modulo] = {"data": principal["data_ref"]}
             modulos[modulo]["amostra"] = fonte == "amostra"
+            modulos[modulo]["coletado_em"] = hoje  # última coleta que deu certo
 
     assinatura = _assinatura(destino)
     if anterior.get("assinatura") == assinatura and anterior.get("atualizado_em"):
         atualizado_em = anterior["atualizado_em"]
         print(f"Dados sem mudança desde {atualizado_em}: data mantida.")
     else:
-        atualizado_em = datetime.now(UTC).astimezone(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
+        atualizado_em = hoje
         print(f"Dados mudaram: atualizado em {atualizado_em}.")
 
     _json(

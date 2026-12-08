@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { MensalQueimadas, MunicipiosQueimadas, ResumoQueimadas, SituacaoMedia } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_ANTERIOR, COR_ATUAL, COR_MEDIA, GraficoMensal, type LinhaMes } from "./GraficoMensal";
 
@@ -46,6 +47,9 @@ export function PainelQueimadas({
   municipios: MunicipiosQueimadas;
 }) {
   const [uf, setUf] = useState("BR");
+  const salvar = useUfPreferida((u) => {
+    if (resumo.locais.some((l) => l.uf === u)) setUf(u);
+  });
   const detalheRef = useRef<HTMLElement>(null);
   const { ano, mes_fim } = resumo.periodo;
   const andamento = resumo.mes_andamento;
@@ -95,7 +99,10 @@ export function PainelQueimadas({
         <select
           id="local"
           value={uf}
-          onChange={(e) => setUf(e.target.value)}
+          onChange={(e) => {
+            setUf(e.target.value);
+            salvar(e.target.value === "BR" ? null : e.target.value);
+          }}
           className="mt-1 rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
         >
           <option value="BR">Brasil (todos os estados)</option>
