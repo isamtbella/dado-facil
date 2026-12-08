@@ -7,6 +7,9 @@
 
 Fica a tarifa residencial comum: subgrupo B1, classe e subclasse residencial (sem baixa renda),
 modalidade convencional, "Tarifa de Aplicação", sem detalhe nem posto tarifário.
+
+O resultado fica em data/cache/tarifas/tarifas.csv.gz. Se a ANEEL não responder (o arquivo é grande e
+o servidor às vezes recusa ou corta o download no GitHub Actions), vale a última versão do cache.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from datetime import date
 
 import pandas as pd
 
+from dadofacil import config
 from dadofacil.coletores.ons_aneel import _get, _ler_csv, _normalizar, _numero
 
 log = logging.getLogger(__name__)
@@ -117,7 +121,26 @@ def ler_pdd(conteudo: bytes) -> pd.DataFrame:
     return pdd.groupby("cnpj").agg(uf=("uf", lambda s: s.mode().iat[0]), outorga=("outorga", "first")).reset_index()
 
 
+def _caminho_cache():
+    pasta = config.CACHE_DIR / "tarifas"
+    pasta.mkdir(parents=True, exist_ok=True)
+    return pasta / "tarifas.csv.gz"
+
+
 def coletar(hoje: date | None = None) -> pd.DataFrame:
+    cache = _caminho_cache()
+    try:
+        df = _coletar_aneel(hoje)
+    except Exception as e:  # noqa: BLE001 - qualquer falha na ANEEL cai para o cache
+        if not cache.exists():
+            raise
+        log.warning("Tarifas da ANEEL indisponíveis (%s); usando o cache de %s.", e, cache)
+        return pd.read_csv(cache, dtype={"cnpj": str})[COLUNAS]
+    df.to_csv(cache, index=False, compression="gzip")
+    return df
+
+
+def _coletar_aneel(hoje: date | None = None) -> pd.DataFrame:
     hoje = hoje or date.today()
     conteudo = _get(URL_TARIFAS)
     if conteudo is None:
@@ -135,5 +158,7 @@ def coletar(hoje: date | None = None) -> pd.DataFrame:
 if __name__ == "__main__":
     # Diagnóstico local: python -m dadofacil.coletores.aneel_tarifas
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    df = coletar()
+    df = _coletar_aneel()
+    df.to_csv(_caminho_cache(), index=False, compression="gzip")
     print(df.sort_values("tarifa_mwh").to_string(max_rows=20))
+    print(f"Cache salvo em {_caminho_cache()}")

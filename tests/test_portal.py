@@ -605,3 +605,17 @@ def test_nome_proprio_tolera_vazio():
     assert exportar.nome_proprio(None) == ""
     assert exportar.nome_proprio(float("nan")) == ""
     assert exportar.nome_proprio("SÃO FÉLIX DO XINGU") == "São Félix do Xingu"
+
+
+def test_tarifas_usa_cache_quando_aneel_falha(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    linha = {c: "x" for c in aneel_tarifas.COLUNAS} | {"cnpj": "00123", "tarifa_mwh": 800.0}
+    monkeypatch.setattr(aneel_tarifas, "_coletar_aneel", lambda hoje=None: pd.DataFrame([linha]))
+    assert len(aneel_tarifas.coletar()) == 1
+
+    def fora_do_ar(hoje=None):
+        raise OSError("timeout")
+
+    monkeypatch.setattr(aneel_tarifas, "_coletar_aneel", fora_do_ar)
+    df = aneel_tarifas.coletar()
+    assert df["cnpj"].iat[0] == "00123" and df["tarifa_mwh"].iat[0] == 800.0
