@@ -368,6 +368,8 @@ def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
     for local, uf, nome, saldo, adm in con.execute(
         "select local, uf, nome, saldo, admissoes from marts.fct_emprego_municipios order by local, posicao"
     ).fetchall():
+        if str(nome).isdigit():  # sem o nome do IBGE: melhor dizer que é um código do que mostrar só números
+            nome = f"Município (código IBGE {nome})"
         municipios.setdefault(local, []).append({"nome": nome, "uf": uf, "saldo": int(saldo), "admissoes": int(adm)})
     return {
         "emprego/resumo.json": {

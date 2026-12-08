@@ -76,7 +76,28 @@ def ler_resposta(dados: list[dict], variavel: str) -> pd.DataFrame:
     )
 
 
+def _cache():
+    pasta = config.CACHE_DIR / "ipca"
+    pasta.mkdir(parents=True, exist_ok=True)
+    return pasta / "ipca.csv.gz"
+
+
 def coletar() -> pd.DataFrame:
+    """Baixa da API do SIDRA; se ela não responder (às vezes recusa acessos de fora do Brasil),
+    usa a última coleta guardada em data/cache/ipca/."""
+    try:
+        df = _baixar()
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        if not _cache().exists():
+            raise
+        log.warning("API do SIDRA indisponível (%s); usando o cache", e)
+        print(f"::warning::API do IBGE (SIDRA) indisponível: usando a última coleta guardada. Detalhe: {e}")
+        return pd.read_csv(_cache(), dtype={"local": str, "periodo": str})
+    df.to_csv(_cache(), index=False, compression="gzip")
+    return df
+
+
+def _baixar() -> pd.DataFrame:
     partes = []
     for nivel in NIVEIS:
         for variavel in VARIAVEIS:
@@ -91,3 +112,11 @@ def coletar() -> pd.DataFrame:
         raise RuntimeError("API do SIDRA não devolveu dados do IPCA")
     log.info("IPCA: %d valores, %d locais, até %s", len(df), df["local"].nunique(), df["periodo"].max())
     return df[COLUNAS]
+
+
+if __name__ == "__main__":
+    # Rodar no computador (no Brasil) para alimentar o cache: python -m dadofacil.coletores.ibge_ipca
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    df = _baixar()
+    df.to_csv(_cache(), index=False, compression="gzip")
+    print(f"IPCA salvo em {_cache()}: {len(df)} valores até {df['periodo'].max()}")

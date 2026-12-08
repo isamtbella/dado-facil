@@ -152,8 +152,9 @@ def municipios() -> pd.DataFrame:
         req = urllib.request.Request(URL_MUNICIPIOS, headers={"User-Agent": config.USER_AGENT})
         with urllib.request.urlopen(req, timeout=60) as r:
             dados = json.load(r)
-    except OSError as e:
+    except (OSError, ValueError) as e:
         log.warning("Sem nomes de municípios do IBGE: %s", e)
+        print(f"::warning::API de municípios do IBGE indisponível: cidades aparecem pelo código. Detalhe: {e}")
         return pd.DataFrame(columns=["codigo", "nome"])
     df = pd.DataFrame({"codigo": [str(m["id"])[:6] for m in dados], "nome": [m["nome"] for m in dados]})
     df.to_csv(cache, index=False)
@@ -203,3 +204,4 @@ def coletar() -> dict[str, pd.DataFrame]:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     print("Meses novos no cache:", atualizar_cache() or "nenhum")
+    print("Nomes de municípios:", len(municipios()), "no cache")

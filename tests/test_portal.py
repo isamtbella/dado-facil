@@ -453,3 +453,16 @@ def test_tarifas_publicadas(publicado):
     t = _ler(publicado, "energia/tarifas.json")
     assert t["amostra"] is True and t["media_concessionarias_kwh"] > 0
     assert all(d["tarifa_kwh"] > 0 for d in t["distribuidoras"])
+
+
+def test_ipca_usa_cache_quando_sidra_falha(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    df = amostra.gerar_alimentos()
+    monkeypatch.setattr(ibge_ipca, "_baixar", lambda: df)
+    assert len(ibge_ipca.coletar()) == len(df)  # primeira coleta grava o cache
+
+    def fora_do_ar():
+        raise OSError("timed out")
+
+    monkeypatch.setattr(ibge_ipca, "_baixar", fora_do_ar)
+    assert len(ibge_ipca.coletar()) == len(df)  # depois, sem API, usa o cache
