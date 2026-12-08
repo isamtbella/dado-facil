@@ -36,7 +36,7 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
       </p>
 
       <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-4">
-        <div>
+        <div className="w-full min-w-0 sm:w-auto">
           <label htmlFor="distribuidora" className="block text-sm font-medium text-suave">
             Sua distribuidora
           </label>
@@ -47,7 +47,7 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
               setSigla(e.target.value);
               salvar(lista.find((d) => d.sigla === e.target.value)?.uf ?? null);
             }}
-            className="mt-1 max-w-full rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold"
+            className="mt-1 w-full max-w-full rounded-lg sm:w-auto border border-borda bg-white px-3 py-2 text-lg font-semibold"
           >
             <option value="">Média das concessionárias do país</option>
             {ordenadas.map((d) => (
@@ -77,17 +77,17 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-borda py-6 md:grid-cols-4">
         <div>
           <dt className="text-sm text-suave">Preço do kWh</dt>
-          <dd className="text-3xl font-bold tabular-nums">{reais(tarifa, 3)}</dd>
+          <dd className="whitespace-nowrap text-2xl font-bold tabular-nums sm:text-3xl">{reais(tarifa, 3)}</dd>
           <dd className="text-sm text-suave">sem impostos e sem bandeira</dd>
         </div>
         <div>
           <dt className="text-sm text-suave">Energia de {numero(consumo)} kWh</dt>
-          <dd className="text-3xl font-bold tabular-nums">{reais(consumo * tarifa)}</dd>
+          <dd className="whitespace-nowrap text-2xl font-bold tabular-nums sm:text-3xl">{reais(consumo * tarifa)}</dd>
           <dd className="text-sm text-suave">sem impostos</dd>
         </div>
         <div>
           <dt className="text-sm text-suave">Com a bandeira {bandeira ? bandeira.nome.toLowerCase() : ""}</dt>
-          <dd className="text-3xl font-bold tabular-nums">{reais(consumo * (tarifa + adicional))}</dd>
+          <dd className="whitespace-nowrap text-2xl font-bold tabular-nums sm:text-3xl">{reais(consumo * (tarifa + adicional))}</dd>
           <dd className="text-sm text-suave">
             {adicional > 0 ? `+ ${reais(consumo * adicional)} de bandeira` : "sem acréscimo de bandeira"}
           </dd>
@@ -96,7 +96,7 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
           <dt className="text-sm text-suave">Último reajuste</dt>
           {sel ? (
             <>
-              <dd className="text-3xl font-bold tabular-nums">
+              <dd className="whitespace-nowrap text-2xl font-bold tabular-nums sm:text-3xl">
                 {sel.reajuste_pct == null ? "—" : `${sel.reajuste_pct > 0 ? "+" : ""}${numero(sel.reajuste_pct, 1)}%`}
               </dd>
               <dd className="text-sm text-suave">em vigor desde {dataBR(sel.inicio)}</dd>
