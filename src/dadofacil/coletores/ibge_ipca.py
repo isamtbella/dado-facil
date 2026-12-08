@@ -18,6 +18,7 @@ import urllib.request
 import pandas as pd
 
 from dadofacil import config
+from dadofacil.http import abrir
 
 log = logging.getLogger(__name__)
 
@@ -29,11 +30,9 @@ COLUNAS = ["local", "local_nome", "variavel", "periodo", "categoria", "valor"]
 
 
 def _get_json(url: str) -> list[dict]:
-    req = urllib.request.Request(url, headers={"User-Agent": config.USER_AGENT})
     for tentativa in range(1, 4):
         try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return json.load(r)
+            return json.loads(abrir(url, timeout=180))
         except urllib.error.HTTPError as e:
             if e.code < 500 or tentativa == 3:
                 raise

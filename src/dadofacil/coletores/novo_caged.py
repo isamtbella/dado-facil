@@ -24,12 +24,12 @@ import logging
 import shutil
 import tempfile
 import unicodedata
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
 from dadofacil import config
+from dadofacil.http import abrir
 
 log = logging.getLogger(__name__)
 
@@ -149,9 +149,7 @@ def municipios() -> pd.DataFrame:
     if cache.exists():
         return pd.read_csv(cache, dtype=str)
     try:
-        req = urllib.request.Request(URL_MUNICIPIOS, headers={"User-Agent": config.USER_AGENT})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            dados = json.load(r)
+        dados = json.loads(abrir(URL_MUNICIPIOS, timeout=60))
     except (OSError, ValueError) as e:
         log.warning("Sem nomes de municípios do IBGE: %s", e)
         print(f"::warning::API de municípios do IBGE indisponível: cidades aparecem pelo código. Detalhe: {e}")
