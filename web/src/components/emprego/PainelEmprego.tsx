@@ -42,7 +42,7 @@ export function PainelEmprego({
   const maxSetor = Math.max(1, ...listaSetores.map((s) => Math.abs(s.saldo)));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Passo 1: estado e números do mês */}
       <section aria-labelledby="detalhe" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <label htmlFor="uf" className="block text-sm font-medium text-suave">

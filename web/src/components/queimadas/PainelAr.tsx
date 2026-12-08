@@ -107,7 +107,7 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div>
           <h3 className="text-lg font-semibold">Capitais com mais dias de ar ruim nos últimos 30 dias</h3>
           <ol className="mt-3 space-y-2">

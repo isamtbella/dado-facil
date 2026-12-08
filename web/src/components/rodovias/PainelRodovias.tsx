@@ -52,7 +52,7 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
   const totalMortosPeriodo = b.periodos.reduce((s, p) => s + p.mortos, 0) || 1;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section aria-labelledby="numeros" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <div>
           <label htmlFor="uf-rodovias" className="block text-sm font-medium text-suave">
@@ -168,7 +168,7 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
         </ol>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="causas" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
           <h2 id="causas" className="text-2xl font-semibold">
             Por que acontecem

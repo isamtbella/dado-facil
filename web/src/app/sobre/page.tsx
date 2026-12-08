@@ -153,7 +153,7 @@ export default async function Sobre() {
         </p>
       </div>
 
-      <section aria-labelledby="fontes" className="mt-10 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+      <section aria-labelledby="fontes" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <h2 id="fontes" className="text-2xl font-semibold">
           Fontes e situação dos dados
         </h2>

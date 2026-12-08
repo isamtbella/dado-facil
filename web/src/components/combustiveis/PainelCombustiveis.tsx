@@ -74,7 +74,7 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
   const razao = gasolina && etanol ? etanol / gasolina : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section aria-labelledby="detalhe" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <div className="flex flex-wrap gap-x-6 gap-y-4">
           <div>

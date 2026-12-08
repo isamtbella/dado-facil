@@ -84,7 +84,7 @@ export function PainelAlimentos({
   const noLocal = local === "BR" ? "no Brasil" : `em ${sel.nome}`;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section aria-labelledby="detalhe" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <label htmlFor="local" className="block text-sm font-medium text-suave">
           Escolha o local

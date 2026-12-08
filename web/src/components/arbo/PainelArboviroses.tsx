@@ -92,7 +92,7 @@ export function PainelArboviroses({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Passo 1: doença */}
       <div role="radiogroup" aria-label="Doença" className="inline-flex rounded-xl border border-borda bg-white p-1">
         {DOENCAS.map((d) => (

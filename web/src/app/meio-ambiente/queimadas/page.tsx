@@ -32,11 +32,11 @@ export default async function PaginaQueimadas() {
 
       <PainelAr ar={ar} />
 
-      <div className="mt-8">
+      <div className="mt-6">
         <PainelQueimadas resumo={resumo} mensal={mensal} municipios={municipios} />
       </div>
 
-      <section className="mt-10 grid gap-6 lg:grid-cols-2">
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">Como agir</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-base">

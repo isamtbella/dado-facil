@@ -52,7 +52,7 @@ export function PainelEnergia({ resumo, serie }: { resumo: ResumoEnergia; serie:
   }, [serie, local, ano]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Passo 1: bandeira do mês */}
       <section aria-labelledby="bandeira" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <h2 id="bandeira" className="text-2xl font-semibold">

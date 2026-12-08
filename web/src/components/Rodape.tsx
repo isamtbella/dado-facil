@@ -3,7 +3,7 @@ import { dataBR } from "@/lib/formato";
 
 export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
   return (
-    <footer className="mt-12 border-t border-borda bg-white">
+    <footer className="mt-8 border-t border-borda bg-white">
       <div className="mx-auto max-w-6xl space-y-2 px-5 py-8 text-[0.9rem] text-suave">
         {atualizadoEm && (
           <p>
