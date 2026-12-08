@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: infodengue
+        description: Resposta da API do InfoDengue (uma linha por município, doença e semana epidemiológica).

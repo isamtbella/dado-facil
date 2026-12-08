@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# Dados locais (o que vai para o site fica em web/public/dados)
+data/*.duckdb
+data/*.duckdb.wal
+data/raw/
+
+# dbt
+transform/target/
+transform/logs/
+transform/dbt_packages/
+logs/
+
+# Site
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+
+.DS_Store
+.env

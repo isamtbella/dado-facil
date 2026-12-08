@@ -1,0 +1,5 @@
+nivel,rotulo,cor,descricao
+1,Verde,#16A34A,Baixo risco: clima pouco favorável ao mosquito e transmissão baixa.
+2,Amarelo,#CA8A04,Atenção: clima favorável ao mosquito; a transmissão pode aumentar.
+3,Laranja,#EA580C,Transmissão sustentada: os casos estão crescendo de forma contínua.
+4,Vermelho,#DC2626,Epidemia: incidência acima do limite esperado para a época.

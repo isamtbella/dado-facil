@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_arboviroses
+    columns:
+      - name: geocode
+        data_tests: [not_null]
+      - name: se
+        data_tests: [not_null]
+      - name: nivel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+              config:
+                severity: warn
+
+  - name: fct_arbo_series
+    description: Série semanal por capital e doença.
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [geocode, doenca, se]
+
+  - name: fct_arbo_situacao
+    description: Situação mais recente por capital e doença, com tendência.
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [geocode, doenca]
+    columns:
+      - name: tendencia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [alta, queda, estavel, sem_base]

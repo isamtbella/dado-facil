@@ -1,0 +1,32 @@
+name: monitora
+version: "0.1.0"
+config-version: 2
+profile: monitora
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Quantas semanas de série histórica vão para o site
+  semanas_serie: 104
+  # Variação (%) entre as últimas 4 semanas e as 4 anteriores para considerar alta/queda
+  limiar_tendencia: 15
+
+models:
+  monitora:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  monitora:
+    +schema: ref
+    capitais:
+      +column_types:
+        geocode: varchar
