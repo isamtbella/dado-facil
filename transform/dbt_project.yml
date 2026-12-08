@@ -14,6 +14,9 @@ vars:
   semanas_serie: 104
   # Variação (%) entre as últimas 4 semanas e as 4 anteriores para considerar alta/queda
   limiar_tendencia: 15
+  # Queimadas: diferença (%) em relação à média histórica para dizer "acima" ou "abaixo" da média
+  limiar_media: 20
+  top_municipios: 10
 
 models:
   monitora:

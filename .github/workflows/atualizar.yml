@@ -1,6 +1,7 @@
 name: Atualizar dados
 
 # Toda terça de manhã (o InfoDengue publica a semana anterior no início da semana).
+# A primeira execução com queimadas demora mais: baixa o histórico do INPE e guarda em cache.
 # Também pode ser disparado à mão em Actions > Atualizar dados > Run workflow.
 on:
   schedule:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   atualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +27,7 @@ jobs:
           cache: pip
       - run: pip install -e .
 
-      - name: Coletar (InfoDengue)
+      - name: Coletar (InfoDengue e INPE)
         run: python -m monitora.pipeline
 
       - name: Transformar e testar (dbt)
@@ -40,7 +41,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/public/dados
+          # dados do site + cache dos meses fechados de queimadas (evita baixar tudo de novo)
+          git add web/public/dados data/cache
           if git diff --cached --quiet; then
             echo "Nada mudou."
           else

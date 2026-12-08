@@ -3,7 +3,8 @@ import { Logo } from "./Logo";
 
 const LINKS = [
   { href: "/", rotulo: "Início" },
-  { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya" },
+  { href: "/saude/arboviroses/", rotulo: "Dengue" },
+  { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

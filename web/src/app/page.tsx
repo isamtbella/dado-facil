@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Bug, Briefcase, Flame, Plane, Zap } from "lucide-react";
-import { lerSituacao } from "@/lib/dados";
+import { AvisoAmostra } from "@/components/AvisoAmostra";
+import { lerResumoQueimadas, lerSituacao } from "@/lib/dados";
 import { numero, periodoSemana } from "@/lib/formato";
 
 const CATEGORIAS = [
@@ -14,8 +15,9 @@ const CATEGORIAS = [
   {
     categoria: "Meio ambiente",
     titulo: "Queimadas",
-    texto: "Focos de calor por estado e município, e como mudam ao longo do ano.",
+    texto: "Focos por estado e município, comparados com o ano anterior e com a média histórica.",
     icone: Flame,
+    href: "/meio-ambiente/queimadas/",
   },
   {
     categoria: "Transporte",
@@ -38,7 +40,14 @@ const CATEGORIAS = [
 ];
 
 export default async function Inicio() {
-  const situacao = await lerSituacao();
+  const [situacao, queimadas] = await Promise.all([lerSituacao(), lerResumoQueimadas()]);
+  const brasil = queimadas.locais.find((l) => l.uf === "BR");
+  const SITUACAO_TEXTO = {
+    acima: "acima da média histórica",
+    abaixo: "abaixo da média histórica",
+    proximo: "próximo da média histórica",
+    sem_base: "",
+  } as const;
   const dengue = situacao.doencas["dengue"] ?? [];
   const emAlerta = dengue.filter((c) => c.nivel >= 3);
   const emAlta = dengue.filter((c) => c.tendencia === "alta");
@@ -46,6 +55,11 @@ export default async function Inicio() {
 
   return (
     <div className="mx-auto max-w-6xl px-5">
+      {(situacao.amostra || queimadas.amostra) && (
+        <div className="pt-8">
+          <AvisoAmostra />
+        </div>
+      )}
       <section className="py-12 sm:py-16">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-marca-700">Dados abertos, sem jargão</p>
         <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-texto sm:text-5xl">
@@ -59,16 +73,17 @@ export default async function Inicio() {
 
       <section aria-labelledby="destaque" className="mb-14">
         <h2 id="destaque" className="mb-4 text-sm font-semibold uppercase tracking-wider text-suave">
-          Destaque da semana
+          Destaques
         </h2>
+        <div className="grid gap-5 lg:grid-cols-2">
         <Link
           href="/saude/arboviroses/"
-          className="group block rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+          className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
         >
           <p className="text-base text-suave">
             Dengue nas capitais · semana {ref.semana} de {ref.ano} ({periodoSemana(ref.inicio)})
           </p>
-          <p className="mt-3 text-2xl font-semibold leading-snug sm:text-3xl">
+          <p className="mt-3 text-2xl font-semibold leading-snug">
             {emAlerta.length === 0
               ? "Nenhuma capital em alerta laranja ou vermelho"
               : `${emAlerta.length} ${emAlerta.length === 1 ? "capital está" : "capitais estão"} em alerta laranja ou vermelho`}
@@ -83,6 +98,24 @@ export default async function Inicio() {
             Ver a situação da sua capital <ArrowRight size={20} aria-hidden="true" />
           </span>
         </Link>
+        {brasil && (
+          <Link
+            href="/meio-ambiente/queimadas/"
+            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+          >
+            <p className="text-base text-suave">Queimadas no Brasil · {queimadas.periodo.rotulo}</p>
+            <p className="mt-3 text-2xl font-semibold leading-snug">
+              {numero(brasil.focos_periodo)} focos detectados
+              {brasil.situacao !== "sem_base" && (
+                <span className="text-suave"> · {SITUACAO_TEXTO[brasil.situacao]}</span>
+              )}
+            </p>
+            <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
+              Ver a situação do seu estado <ArrowRight size={20} aria-hidden="true" />
+            </span>
+          </Link>
+        )}
+        </div>
       </section>
 
       <section aria-labelledby="temas">

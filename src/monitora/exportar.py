@@ -85,24 +85,152 @@ def niveis() -> list[dict]:
         return [{**r, "nivel": int(r["nivel"])} for r in csv.DictReader(f)]
 
 
+MESES = [
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+]  # fmt: skip
+PARTICULAS = {"de", "da", "do", "das", "dos", "e", "d"}
+
+
+def nome_proprio(texto: str) -> str:
+    """SÃO FÉLIX DO XINGU -> São Félix do Xingu; ALTA FLORESTA D'OESTE -> Alta Floresta D'Oeste"""
+    palavras = []
+    for i, p in enumerate(texto.lower().split()):
+        if i > 0 and p in PARTICULAS:
+            palavras.append(p)
+        else:
+            palavras.append("'".join(parte.capitalize() for parte in p.split("'")))
+    return " ".join(palavras)
+
+
+def queimadas_resumo(con: duckdb.DuckDBPyConnection) -> dict:
+    cols = [
+        "uf", "nome", "regiao", "ano_ref", "mes_fim", "focos_periodo", "focos_ano_anterior", "media_historica",
+        "focos_mes_andamento", "var_ano_anterior_pct", "var_media_pct", "situacao",
+    ]  # fmt: skip
+    linhas = [
+        dict(zip(cols, r, strict=True))
+        for r in con.execute(
+            f"select {', '.join(cols)} from marts.fct_queimadas_resumo order by uf = 'BR' desc, focos_periodo desc"
+        ).fetchall()
+    ]
+    ano, mes_fim = linhas[0]["ano_ref"], linhas[0]["mes_fim"]
+    andamento = con.execute(
+        "select max(mes) from marts.fct_queimadas_mensal where not fechado and uf = 'BR'"
+    ).fetchone()[0]
+    inteiro = lambda v: None if v is None else int(v)  # noqa: E731
+    return {
+        "periodo": {
+            "ano": ano,
+            "mes_fim": mes_fim,
+            "rotulo": f"janeiro a {MESES[mes_fim - 1]} de {ano}" if mes_fim > 1 else f"janeiro de {ano}",
+        },
+        "mes_andamento": (
+            {
+                "ano": andamento.year,
+                "mes": andamento.month,
+                "rotulo": f"{MESES[andamento.month - 1]} de {andamento.year}",
+            }
+            if andamento
+            else None
+        ),
+        "locais": [
+            {
+                **{k: d[k] for k in ("uf", "nome", "regiao", "situacao")},
+                **{
+                    k: inteiro(d[k])
+                    for k in ("focos_periodo", "focos_ano_anterior", "media_historica", "focos_mes_andamento")
+                },
+                "var_ano_anterior_pct": _arred(d["var_ano_anterior_pct"]),
+                "var_media_pct": _arred(d["var_media_pct"]),
+            }
+            for d in linhas
+        ],
+    }
+
+
+def queimadas_mensal(con: duckdb.DuckDBPyConnection) -> dict:
+    """{uf: {ano: [focos de jan..dez, null nos meses ainda sem dado]}}"""
+    saida: dict[str, dict[str, list]] = {}
+    for uf, ano, mes, focos in con.execute(
+        "select uf, ano, mes_num, focos from marts.fct_queimadas_mensal order by uf, ano, mes_num"
+    ).fetchall():
+        saida.setdefault(uf, {}).setdefault(str(ano), [None] * 12)[mes - 1] = int(focos)
+    return saida
+
+
+def queimadas_municipios(con: duckdb.DuckDBPyConnection) -> dict:
+    saida: dict[str, list] = {}
+    for local, uf, municipio, focos, anterior in con.execute(
+        """select local, uf, municipio, focos, focos_ano_anterior
+           from marts.fct_queimadas_municipios order by local, posicao"""
+    ).fetchall():
+        saida.setdefault(local, []).append(
+            {
+                "municipio": nome_proprio(municipio),
+                "uf": uf,
+                "focos": int(focos),
+                "focos_ano_anterior": None if anterior is None else int(anterior),
+            }
+        )
+    return saida
+
+
+def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
+    try:
+        return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
+    except duckdb.Error:
+        return {}
+
+
+def _assinatura(destino: Path) -> str:
+    h = hashlib.sha256()
+    for arq in sorted(destino.rglob("*.json")):
+        if arq.name != "metadados.json":
+            h.update(arq.relative_to(destino).as_posix().encode())
+            h.update(arq.read_bytes())
+    return h.hexdigest()
+
+
 def main() -> None:
     destino = config.PUBLICADO_DIR
     arquivo_meta = destino / "metadados.json"
     anterior = json.loads(arquivo_meta.read_text(encoding="utf-8")) if arquivo_meta.exists() else {}
+    modulos = dict(anterior.get("modulos", {}))
 
     with duckdb.connect(str(config.DUCKDB_PATH), read_only=True) as con:
-        dados = {
-            "arboviroses/situacao.json": situacao(con),
-            "arboviroses/series.json": series(con),
-            "arboviroses/niveis.json": niveis(),
+        origem = _origem(con)
+        exportadores = {
+            "arboviroses": lambda: {
+                "arboviroses/situacao.json": situacao(con),
+                "arboviroses/series.json": series(con),
+                "arboviroses/niveis.json": niveis(),
+            },
+            "queimadas": lambda: {
+                "queimadas/resumo.json": queimadas_resumo(con),
+                "queimadas/mensal.json": queimadas_mensal(con),
+                "queimadas/municipios.json": queimadas_municipios(con),
+            },
         }
-        origem = con.execute("select fonte from raw.origem").fetchall()
-    amostra = bool(origem) and origem[0][0] == "amostra"
-    for nome, conteudo in dados.items():
-        _json(destino / nome, conteudo)
-        print(f"{nome}: {(destino / nome).stat().st_size / 1024:.0f} KB")
+        for modulo, exportar_modulo in exportadores.items():
+            fonte = origem.get(modulo, "oficial")
+            if fonte == "falhou":
+                print(f"{modulo}: coleta falhou, mantida a versão publicada anterior.")
+                continue
+            dados = exportar_modulo()
+            principal = next(iter(dados.values()))
+            principal["amostra"] = fonte == "amostra"
+            for nome, conteudo in dados.items():
+                _json(destino / nome, conteudo)
+                print(f"{nome}: {(destino / nome).stat().st_size / 1024:.0f} KB")
+            if modulo == "arboviroses":
+                ref = principal["semana_referencia"]
+                modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
+            else:
+                modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
+            modulos[modulo]["amostra"] = fonte == "amostra"
 
-    assinatura = hashlib.sha256(json.dumps(dados, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    assinatura = _assinatura(destino)
     if anterior.get("assinatura") == assinatura and anterior.get("atualizado_em"):
         atualizado_em = anterior["atualizado_em"]
         print(f"Dados sem mudança desde {atualizado_em}: data mantida.")
@@ -110,14 +238,14 @@ def main() -> None:
         atualizado_em = datetime.now(UTC).astimezone(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
         print(f"Dados mudaram: atualizado em {atualizado_em}.")
 
-    ref = dados["arboviroses/situacao.json"]["semana_referencia"]
     _json(
         arquivo_meta,
         {
             "atualizado_em": atualizado_em,
             "assinatura": assinatura,
-            "amostra": amostra,
-            "modulos": {"arboviroses": {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}},
+            # true só quando todo o site está com dados de exemplo (faixa de demonstração no topo)
+            "amostra": bool(modulos) and all(m.get("amostra") for m in modulos.values()),
+            "modulos": modulos,
         },
     )
 

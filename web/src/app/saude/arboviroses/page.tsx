@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
+import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelArboviroses } from "@/components/arbo/PainelArboviroses";
 import { lerNiveis, lerSeries, lerSituacao } from "@/lib/dados";
 import { periodoSemana } from "@/lib/formato";
@@ -15,6 +16,7 @@ export default async function PaginaArboviroses() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
+      {situacao.amostra && <AvisoAmostra />}
       <header className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Saúde</p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">Dengue e chikungunya nas capitais</h1>

@@ -267,6 +267,11 @@ export function PainelArboviroses({
             </li>
           ))}
         </ul>
+        <p className="mt-6 border-t border-borda pt-5 text-base text-suave">
+          O nível não depende só do número de casos: o InfoDengue também considera o clima. Por isso uma capital
+          com poucos casos pode estar em amarelo, porque o tempo está favorável ao mosquito, enquanto outra com
+          mais casos, mas em queda e com clima desfavorável, fica em verde.
+        </p>
       </section>
     </div>
   );

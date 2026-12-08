@@ -60,3 +60,46 @@ def gerar(seed: int = 42) -> pd.DataFrame:
                     }
                 )
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Queimadas: focos FICTÍCIOS por mês, UF e município, no formato que o coletor do INPE produz
+# ---------------------------------------------------------------------------------------------
+
+HOJE_QUEIMADAS = date(2026, 11, 20)  # "hoje" do exemplo: outubro fechado, novembro em andamento
+
+# peso relativo de cada UF no exemplo (maior no arco do desmatamento e no Cerrado)
+PESO_UF = {
+    "PA": 9, "MT": 9, "AM": 6, "MA": 6, "TO": 5, "RO": 5, "AC": 3, "PI": 3, "BA": 3, "MS": 3,
+    "RR": 2, "GO": 2, "MG": 2, "AP": 1, "CE": 1, "SP": 1, "PR": 1, "RS": 1, "SC": 0.5, "PE": 0.5,
+    "PB": 0.3, "RN": 0.3, "AL": 0.2, "SE": 0.2, "ES": 0.2, "RJ": 0.2, "DF": 0.1,
+}  # fmt: skip
+# sazonalidade: quase nada no início do ano, pico em agosto/setembro
+SAZONAL = [0.02, 0.02, 0.02, 0.03, 0.05, 0.08, 0.2, 0.55, 0.75, 0.4, 0.12, 0.04]
+
+
+def gerar_queimadas(seed: int = 7, hoje: date = HOJE_QUEIMADAS, anos: int = 10) -> pd.DataFrame:
+    rnd = random.Random(seed)
+    linhas = []
+    for ano in range(hoje.year - anos, hoje.year + 1):
+        fator_ano = rnd.uniform(0.6, 1.5)
+        ultimo_mes = 12 if ano < hoje.year else hoje.month
+        for mes in range(1, ultimo_mes + 1):
+            parcial = ano == hoje.year and mes == hoje.month
+            for uf, peso in PESO_UF.items():
+                total = peso * 900 * SAZONAL[mes - 1] * fator_ano * rnd.uniform(0.7, 1.3)
+                if parcial:
+                    total *= hoje.day / 30
+                for k in range(1, 13):  # 12 municípios fictícios por UF, com pesos decrescentes
+                    focos = int(total * (0.35 / k) * rnd.uniform(0.6, 1.4))
+                    if focos > 0:
+                        linhas.append(
+                            {
+                                "mes": f"{ano}-{mes:02d}",
+                                "uf": uf,
+                                "municipio": f"MUNICÍPIO EXEMPLO {k}",
+                                "focos": focos,
+                                "fechado": not parcial,
+                            }
+                        )
+    return pd.DataFrame(linhas)

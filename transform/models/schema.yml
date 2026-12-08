@@ -35,3 +35,40 @@ models:
           - accepted_values:
               arguments:
                 values: [alta, queda, estavel, sem_base]
+
+  - name: stg_queimadas
+    columns:
+      - name: uf
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('estados')
+                field: uf
+      - name: focos
+        data_tests: [not_null]
+
+  - name: fct_queimadas_mensal
+    description: Focos por mês, para cada UF e para o Brasil (BR).
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [uf, mes]
+
+  - name: fct_queimadas_resumo
+    description: Focos de janeiro até o último mês fechado, contra o ano anterior e a média histórica.
+    columns:
+      - name: uf
+        data_tests: [unique, not_null]
+      - name: situacao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [acima, abaixo, proximo, sem_base]
+
+  - name: fct_queimadas_municipios
+    description: Municípios com mais focos no período, por UF e no Brasil.
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, uf, municipio]

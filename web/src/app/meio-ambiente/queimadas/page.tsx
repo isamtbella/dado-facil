@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import { ExternalLink } from "lucide-react";
+import { AvisoAmostra } from "@/components/AvisoAmostra";
+import { PainelQueimadas } from "@/components/queimadas/PainelQueimadas";
+import { lerMensalQueimadas, lerMunicipiosQueimadas, lerResumoQueimadas } from "@/lib/dados";
+
+export const metadata: Metadata = {
+  title: "Queimadas no Brasil",
+  description: "Focos de queimadas por estado e município, comparados com o ano anterior e com a média histórica.",
+};
+
+export default async function PaginaQueimadas() {
+  const [resumo, mensal, municipios] = await Promise.all([
+    lerResumoQueimadas(),
+    lerMensalQueimadas(),
+    lerMunicipiosQueimadas(),
+  ]);
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-10">
+      {resumo.amostra && <AvisoAmostra />}
+      <header className="mb-8">
+        <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Meio ambiente</p>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Queimadas no Brasil</h1>
+        <p className="mt-3 max-w-3xl text-lg text-suave">
+          Focos de queimadas detectados por satélite de {resumo.periodo.rotulo}. Escolha um estado para ver
+          como este ano se compara com o anterior e com a média, e quais municípios concentram os focos.
+        </p>
+      </header>
+
+      <PainelQueimadas resumo={resumo} mensal={mensal} municipios={municipios} />
+
+      <section className="mt-12 grid gap-6 lg:grid-cols-2">
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Como agir</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
+            <li>Não queime lixo, folhas ou restos de vegetação: no tempo seco, o fogo foge do controle.</li>
+            <li>Viu fogo em mata, pasto ou terreno? Ligue 193 (Corpo de Bombeiros).</li>
+            <li>
+              Em dias de muita fumaça, evite exercícios ao ar livre, beba bastante água e mantenha a casa
+              fechada nos horários mais críticos.
+            </li>
+            <li>Crianças, idosos e pessoas com asma ou outras doenças respiratórias merecem atenção redobrada.</li>
+          </ul>
+          <p className="mt-4 text-sm text-suave">
+            Orientações gerais. Com falta de ar ou piora de sintomas, procure um serviço de saúde.
+          </p>
+        </article>
+
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Sobre os dados</h2>
+          <div className="mt-4 space-y-3 text-base">
+            <p>
+              Os dados são do <strong>Programa Queimadas do INPE</strong> (Instituto Nacional de Pesquisas
+              Espaciais).
+            </p>
+            <p>
+              Um <strong>foco</strong> é um ponto de calor detectado por satélite. Não é o mesmo que um incêndio:
+              um incêndio grande gera vários focos, e fogo pequeno, sob nuvens ou sob a copa das árvores pode
+              não ser detectado.
+            </p>
+            <p>
+              A contagem usa só o <strong>satélite de referência</strong> do INPE, que passa sempre no mesmo
+              horário. Por isso os totais são menores do que somando todos os satélites, mas dá para comparar
+              um ano com outro.
+            </p>
+            <p>
+              A <strong>média histórica</strong> é a dos últimos anos no mesmo período. Acima ou abaixo da média
+              quer dizer uma diferença de mais de 20%.
+            </p>
+          </div>
+          <a
+            href="https://data.inpe.br/queimadas/situacao-atual"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+          >
+            Ver no site do INPE <ExternalLink size={18} aria-hidden="true" />
+          </a>
+        </article>
+      </section>
+    </div>
+  );
+}

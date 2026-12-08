@@ -1,15 +1,17 @@
 """Testes do pipeline do portal: amostra -> raw -> dbt -> JSON publicado."""
 
+import io
 import json
 import os
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from monitora import amostra, config, exportar, pipeline
-from monitora.coletores import infodengue
+from monitora.coletores import infodengue, inpe_queimadas
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -114,3 +116,89 @@ def test_coleta_tolera_falha_isolada_mas_nao_coleta_quebrada(monkeypatch):
     monkeypatch.setattr(infodengue, "coletar_municipio", tudo_falha)
     with pytest.raises(RuntimeError):
         infodengue.coletar()
+
+
+# ------------------------------------------------------------------------------------------
+# Queimadas
+# ------------------------------------------------------------------------------------------
+
+
+def test_queimadas_resumo_tem_brasil_e_27_estados(publicado):
+    r = _ler(publicado, "queimadas/resumo.json")
+    assert r["amostra"] is True
+    assert r["locais"][0]["uf"] == "BR"
+    assert len(r["locais"]) == 28
+    estados = r["locais"][1:]
+    assert sum(e["focos_periodo"] for e in estados) == r["locais"][0]["focos_periodo"]
+    assert r["periodo"] == {"ano": 2026, "mes_fim": 10, "rotulo": "janeiro a outubro de 2026"}
+    assert r["mes_andamento"]["mes"] == 11
+
+
+def test_queimadas_mensal_e_municipios(publicado):
+    mensal = _ler(publicado, "queimadas/mensal.json")
+    assert len(mensal) == 28
+    assert all(len(meses) == 12 for anos in mensal.values() for meses in anos.values())
+    assert mensal["BR"]["2026"][11] is None  # dezembro ainda não aconteceu
+    municipios = _ler(publicado, "queimadas/municipios.json")
+    assert all(len(lista) <= 10 for lista in municipios.values())
+    focos = [m["focos"] for m in municipios["BR"]]
+    assert focos == sorted(focos, reverse=True)
+
+
+def test_nome_proprio():
+    assert exportar.nome_proprio("SÃO FÉLIX DO XINGU") == "São Félix do Xingu"
+    assert exportar.nome_proprio("ALTA FLORESTA D'OESTE") == "Alta Floresta D'Oeste"
+
+
+def _csv_mensal(linhas: list[tuple[str, str, str, str]]) -> io.StringIO:
+    texto = "id,lat,lon,data_hora_gmt,satelite,municipio,estado,pais\n" + "\n".join(
+        f"{i},0,0,{data},{sat},{mun},{est},Brasil" for i, (data, sat, mun, est) in enumerate(linhas)
+    )
+    return io.StringIO(texto)
+
+
+def test_agregar_filtra_satelite_de_referencia_e_mapeia_uf():
+    ufs = inpe_queimadas.mapa_uf()
+    linhas = [
+        ("2026-09-01 17:10:00", "AQUA_M-T", "PORTO VELHO", "RONDÔNIA"),
+        ("2026-09-02 17:10:00", "AQUA_M-T", "PORTO VELHO", "RONDONIA"),
+        ("2026-09-02 04:00:00", "NPP-375", "PORTO VELHO", "RONDÔNIA"),  # outro satélite: fora
+    ]
+    df = inpe_queimadas.agregar(inpe_queimadas._partes_csv(_csv_mensal(linhas)), ufs, satelite="AQUA_M-T")
+    assert df.to_dict("records") == [{"mes": "2026-09", "uf": "RO", "municipio": "PORTO VELHO", "focos": 2}]
+
+
+def test_agregar_avisa_se_satelite_de_referencia_sumir():
+    ufs = inpe_queimadas.mapa_uf()
+    linhas = [("2026-09-01 04:00:00", "NPP-375", "PORTO VELHO", "RONDÔNIA")] * 3000
+    with pytest.raises(RuntimeError, match="satélite"):
+        inpe_queimadas.agregar(inpe_queimadas._partes_csv(_csv_mensal(linhas)), ufs, satelite="AQUA_M-T")
+
+
+def test_coleta_queimadas_usa_cache_dos_meses_fechados(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(config, "QUEIMADAS_ANOS_HISTORICO", 1)
+    chamadas = []
+
+    def falso_anual(ano, ufs):
+        chamadas.append(("anual", ano))
+        return pd.DataFrame(
+            [{"mes": f"{ano}-{m:02d}", "uf": "RO", "municipio": "PORTO VELHO", "focos": m} for m in range(1, 13)]
+        )
+
+    def falso_mensal(ano, mes, ufs):
+        chamadas.append(("mensal", ano, mes))
+        return pd.DataFrame([{"mes": f"{ano}-{mes:02d}", "uf": "RO", "municipio": "PORTO VELHO", "focos": 5}])
+
+    monkeypatch.setattr(inpe_queimadas, "_ano_referencia", falso_anual)
+    monkeypatch.setattr(inpe_queimadas, "_mes_todos_satelites", falso_mensal)
+
+    hoje = date(2026, 3, 15)
+    df = inpe_queimadas.coletar(hoje)
+    # 2025 inteiro pelo arquivo anual; jan e fev/2026 pelo mensal; março (em andamento) pelo mensal
+    assert chamadas == [("anual", 2025), ("mensal", 2026, 1), ("mensal", 2026, 2), ("mensal", 2026, 3)]
+    assert len(df) == 15 and df["fechado"].sum() == 14
+
+    chamadas.clear()
+    inpe_queimadas.coletar(hoje)
+    assert chamadas == [("mensal", 2026, 3)]  # só o mês em andamento é baixado de novo

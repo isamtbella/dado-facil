@@ -29,6 +29,7 @@ export type SituacaoCapital = {
 };
 
 export type Situacao = {
+  amostra?: boolean;
   semana_referencia: { se: number; ano: number; semana: number; inicio: string };
   doencas: Record<string, SituacaoCapital[]>;
 };
@@ -42,10 +43,43 @@ export type Nivel = { nivel: number; rotulo: string; cor: string; descricao: str
 export type Metadados = {
   atualizado_em: string;
   amostra?: boolean;
-  modulos: { arboviroses: { semana_epidemiologica: number; inicio_semana: string } };
+  modulos: Record<string, { amostra?: boolean }>;
 };
+
+// ---- Queimadas ----
+export type SituacaoMedia = "acima" | "abaixo" | "proximo" | "sem_base";
+
+export type LocalQueimadas = {
+  uf: string; // "BR" para o Brasil
+  nome: string;
+  regiao: string | null;
+  situacao: SituacaoMedia;
+  focos_periodo: number;
+  focos_ano_anterior: number | null;
+  media_historica: number | null;
+  focos_mes_andamento: number | null;
+  var_ano_anterior_pct: number | null;
+  var_media_pct: number | null;
+};
+
+export type ResumoQueimadas = {
+  amostra?: boolean;
+  periodo: { ano: number; mes_fim: number; rotulo: string };
+  mes_andamento: { ano: number; mes: number; rotulo: string } | null;
+  locais: LocalQueimadas[];
+};
+
+// {uf: {ano: [jan..dez]}}, null nos meses sem dado
+export type MensalQueimadas = Record<string, Record<string, (number | null)[]>>;
+
+export type MunicipioQueimadas = { municipio: string; uf: string; focos: number; focos_ano_anterior: number | null };
+export type MunicipiosQueimadas = Record<string, MunicipioQueimadas[]>;
 
 export const lerSituacao = () => ler<Situacao>("arboviroses/situacao.json");
 export const lerSeries = () => ler<Series>("arboviroses/series.json");
 export const lerNiveis = () => ler<Nivel[]>("arboviroses/niveis.json");
 export const lerMetadados = () => ler<Metadados>("metadados.json");
+
+export const lerResumoQueimadas = () => ler<ResumoQueimadas>("queimadas/resumo.json");
+export const lerMensalQueimadas = () => ler<MensalQueimadas>("queimadas/mensal.json");
+export const lerMunicipiosQueimadas = () => ler<MunicipiosQueimadas>("queimadas/municipios.json");

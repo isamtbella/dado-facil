@@ -2,16 +2,20 @@
 
 Portal de dados públicos de utilidade pública, explicados para qualquer pessoa entender.
 
-**Primeiro tema:** dengue e chikungunya nas 27 capitais (nível de alerta, tendência e casos estimados, semana a semana), com dados do [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
+**Temas no ar**
+- **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
+- **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
 
 ## Como funciona
 
 ```
-InfoDengue (API) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue (API) + INPE (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/monitora/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
-- **Transformação** (`transform/`): dbt calcula a situação da semana, a tendência (últimas 4 semanas contra as 4 anteriores, limiar de 15%) e a série histórica, com 11 testes de qualidade.
+- **Queimadas**: só o satélite de referência do INPE (comparável entre anos). Meses fechados ficam em cache em `data/cache/queimadas/` e não são baixados de novo.
+- **Transformação** (`transform/`): dbt calcula a situação de cada tema (tendência, comparação com a média etc.), com testes de qualidade.
+- **Falha isolada**: se a fonte de um tema cair, os outros temas são atualizados normalmente e o site mantém a última versão do tema com problema.
 - **Publicação** (`web/public/dados/`): JSON lido pelo site no build. A data "atualizado em" só muda quando os dados mudam.
 - **Site** (`web/`): Next.js com exportação estática, Tailwind, Recharts e ícones Lucide.
 - **Automação**: toda terça o GitHub Actions coleta, testa e faz o commit dos dados, e a Vercel publica sozinha.
@@ -29,7 +33,7 @@ Enquanto os dados forem de amostra, o site exibe uma faixa de "versão de demons
 
 ## Próximos temas
 
-Queimadas (INPE), voos e atrasos (ANAC), emprego formal (Novo Caged), energia solar (ANEEL).
+Voos e atrasos (ANAC), emprego formal (Novo Caged), energia solar (ANEEL).
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.
