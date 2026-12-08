@@ -16,8 +16,8 @@ export function Cabecalho() {
         <Link href="/" className="flex items-center gap-3 no-underline">
           <Logo />
           <span className="text-xl leading-tight">
-            <strong className="font-bold text-marca-700">Monitora</strong>{" "}
-            <span className="font-normal text-texto">Cidadão</span>
+            <strong className="font-bold text-marca-700">Dado</strong>{" "}
+            <span className="font-normal text-texto">Fácil</span>
           </span>
         </Link>
         <nav aria-label="Principal">

@@ -5,10 +5,10 @@ export const metadata: Metadata = { title: "Sobre" };
 export default function Sobre() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-12">
-      <h1 className="text-4xl font-bold tracking-tight">Sobre o Monitora Cidadão</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Sobre o Dado Fácil</h1>
       <div className="mt-6 space-y-5 text-lg">
         <p>
-          O Monitora Cidadão transforma dados públicos em informação fácil de entender. Cada tema traz o dado
+          O Dado Fácil transforma dados públicos em informação fácil de entender. Cada tema traz o dado
           oficial, a explicação do que ele significa e o link para a fonte original.
         </p>
         <p>

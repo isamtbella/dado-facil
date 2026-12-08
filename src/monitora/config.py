@@ -25,4 +25,4 @@ VOOS_MESES_HISTORICO = int(os.getenv("VOOS_MESES_HISTORICO", "13"))
 VOOS_TOLERANCIA_MIN = int(os.getenv("VOOS_TOLERANCIA_MIN", "15"))
 CACHE_DIR = Path(os.getenv("CACHE_DIR", ROOT / "data" / "cache"))
 
-USER_AGENT = "monitora-cidadao/0.1 (portal de dados públicos; projeto de estudo)"
+USER_AGENT = "dado-facil/0.1 (portal de dados públicos; projeto de estudo)"

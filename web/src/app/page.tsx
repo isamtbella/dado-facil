@@ -68,7 +68,7 @@ export default async function Inicio() {
           Informação pública do dia a dia, explicada para qualquer pessoa
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-suave">
-          O Monitora Cidadão reúne dados oficiais e abertos, organiza por tema e explica o que cada número
+          O Dado Fácil reúne dados oficiais e abertos, organiza por tema e explica o que cada número
           significa. Os dados são atualizados automaticamente.
         </p>
       </section>

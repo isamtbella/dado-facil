@@ -11,7 +11,7 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
           </p>
         )}
         <p>
-          Monitora Cidadão é um projeto independente de dados abertos, sem vínculo com órgãos públicos. As
+          Dado Fácil é um projeto independente de dados abertos, sem vínculo com órgãos públicos. As
           informações vêm de fontes públicas, citadas em cada página.
         </p>
       </div>

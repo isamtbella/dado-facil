@@ -6,7 +6,7 @@ import { Rodape } from "@/components/Rodape";
 import { lerMetadados } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: { default: "Monitora Cidadão", template: "%s · Monitora Cidadão" },
+  title: { default: "Dado Fácil", template: "%s · Dado Fácil" },
   description: "Dados públicos do dia a dia, explicados para qualquer pessoa entender e acompanhar.",
 };
 

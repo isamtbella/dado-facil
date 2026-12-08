@@ -1,7 +1,7 @@
 [project]
-name = "monitora-cidadao"
+name = "dado-facil"
 version = "0.1.0"
-description = "Monitora Cidadão: portal de dados públicos de utilidade pública, explicados para o cidadão"
+description = "Dado Fácil: portal de dados públicos de utilidade pública, explicados para o cidadão"
 requires-python = ">=3.11"
 dependencies = [
     "duckdb>=1.1",
