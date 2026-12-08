@@ -67,9 +67,5 @@ Depois, rode a Action **Atualizar dados** pelo botão *Run workflow* (o *Re-run*
 - **Alimentos**: o IPCA cobre 16 áreas do país. Nos estados fora da pesquisa (Rondônia, por exemplo) o site mostra o número do Brasil e avisa.
 - **Rodovias**: vale só para as BRs atendidas pela PRF; os links dos arquivos (no Google Drive) são lidos da página da PRF a cada coleta.
 
-## Próximos temas
-
-Energia solar por município (ANEEL), nível dos rios (ANA; aguarda credenciais do HidroWebService, que serão guardadas como *secrets* do GitHub). Sugestões chegam pelo formulário da página de contato.
-
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.
