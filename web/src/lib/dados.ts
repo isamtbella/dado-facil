@@ -211,3 +211,20 @@ export type PontoAlimentos = [string, number | null, number | null];
 export const lerResumoAlimentos = () => ler<ResumoAlimentos>("alimentos/resumo.json");
 export const lerItensAlimentos = () => ler<Record<string, ItemAlimento[]>>("alimentos/itens.json");
 export const lerSerieAlimentos = () => ler<Record<string, PontoAlimentos[]>>("alimentos/serie.json");
+
+// ---- Tarifas por distribuidora ----
+export type Distribuidora = {
+  sigla: string;
+  uf: string | null;
+  concessionaria: boolean;
+  inicio: string;
+  tarifa_kwh: number;
+  reajuste_pct: number | null;
+};
+export type Tarifas = {
+  amostra?: boolean;
+  data_ref: string;
+  media_concessionarias_kwh: number | null;
+  distribuidoras: Distribuidora[];
+};
+export const lerTarifas = () => ler<Tarifas>("energia/tarifas.json");

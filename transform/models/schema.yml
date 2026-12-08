@@ -167,3 +167,11 @@ models:
     columns:
       - name: nivel
         data_tests: [not_null]
+
+  - name: fct_tarifas_residenciais
+    columns:
+      - name: cnpj
+        data_tests: [not_null]
+      - name: tarifa_kwh
+        data_tests:
+          - not_null

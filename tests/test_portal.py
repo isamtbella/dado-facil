@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from dadofacil import amostra, config, exportar, pipeline
-from dadofacil.coletores import anac_vra, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
+from dadofacil.coletores import anac_vra, aneel_tarifas, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -413,3 +413,43 @@ def test_alimentos_publicados(publicado):
     v12 = [i[3] for i in itens]
     assert v12 == sorted(v12, reverse=True)
     assert len(_ler(publicado, "alimentos/serie.json")["BR"]) == 13
+
+
+# ------------------------------------------------------------------------------------------
+# Tarifas por distribuidora (ANEEL)
+# ------------------------------------------------------------------------------------------
+
+TARIFAS_EXEMPLO = (
+    "DatGeracaoConjuntoDados;DscREH;SigAgente;NumCNPJDistribuidora;DatInicioVigencia;DatFimVigencia;DscBaseTarifa;"
+    "DscSubGrupo;DscModalidadeTarifaria;DscClasse;DscSubClasse;DscDetalhe;NomPostoTarifario;DscUnidadeTerciaria;"
+    "SigAgenteAcessante;VlrTUSD;VlrTE\n"
+    "2026-11-01;REH 1;ENERGISA RO;05.914.650/0001-66;2025-12-13;2026-12-12;Tarifa de Aplicação;B1;Convencional;"
+    "Residencial;Residencial;Não se aplica;Não se aplica;R$/MWh;Não se aplica;400,00;300,00\n"
+    "2026-11-01;REH 0;ENERGISA RO;05.914.650/0001-66;2024-12-13;2025-12-12;Tarifa de Aplicação;B1;Convencional;"
+    "Residencial;Residencial;Não se aplica;Não se aplica;R$/MWh;Não se aplica;380,00;270,00\n"
+    "2026-11-01;REH 1;ENERGISA RO;05.914.650/0001-66;2025-12-13;2026-12-12;Tarifa de Aplicação;B1;Convencional;"
+    "Residencial;Baixa Renda;Não se aplica;Não se aplica;R$/MWh;Não se aplica;100,00;100,00\n"
+    "2026-11-01;REH 1;ENERGISA RO;05.914.650/0001-66;2025-12-13;2026-12-12;Base Econômica;B1;Convencional;"
+    "Residencial;Residencial;Não se aplica;Não se aplica;R$/MWh;Não se aplica;1,00;1,00\n"
+)
+
+
+def test_tarifa_residencial_vigente_e_reajuste():
+    df = ons_aneel._ler_csv(TARIFAS_EXEMPLO.encode("utf-8"))
+    vig = aneel_tarifas.tarifa_vigente(aneel_tarifas.filtrar_residencial(df), date(2026, 6, 1))
+    assert vig.to_dict("records") == [
+        {
+            "sigla": "ENERGISA RO",
+            "cnpj": "05914650000166",
+            "inicio": "2025-12-13",
+            "tarifa_mwh": 700.0,
+            "inicio_anterior": "2024-12-13",
+            "tarifa_anterior_mwh": 650.0,
+        }
+    ]
+
+
+def test_tarifas_publicadas(publicado):
+    t = _ler(publicado, "energia/tarifas.json")
+    assert t["amostra"] is True and t["media_concessionarias_kwh"] > 0
+    assert all(d["tarifa_kwh"] > 0 for d in t["distribuidoras"])

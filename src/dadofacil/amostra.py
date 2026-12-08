@@ -281,3 +281,32 @@ def gerar_alimentos(seed: int = 9, hoje: date = HOJE_QUEIMADAS) -> pd.DataFrame:
                         }
                     )
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Tarifas residenciais FICTÍCIAS por distribuidora (formato do coletor da ANEEL)
+# ---------------------------------------------------------------------------------------------
+
+
+def gerar_tarifas(seed: int = 13) -> pd.DataFrame:
+    rnd = random.Random(seed)
+    linhas = []
+    for i, uf in enumerate(sorted(UF_CODIGO_EXEMPLO)):
+        for k, outorga in ((1, "Concessão"), (2, "Permissão")):
+            if k == 2 and i % 3:
+                continue  # só alguns estados com cooperativa no exemplo
+            tarifa = rnd.uniform(620, 980)
+            reajuste = rnd.uniform(-0.04, 0.12)
+            linhas.append(
+                {
+                    "sigla": f"DISTRIBUIDORA {uf}{'' if k == 1 else ' COOP'}",
+                    "cnpj": f"{i:02d}{k:012d}",
+                    "uf": uf,
+                    "outorga": outorga,
+                    "inicio": f"2026-{rnd.randint(1, 11):02d}-01",
+                    "tarifa_mwh": round(tarifa, 2),
+                    "inicio_anterior": "2025-06-01",
+                    "tarifa_anterior_mwh": round(tarifa / (1 + reajuste), 2),
+                }
+            )
+    return pd.DataFrame(linhas)

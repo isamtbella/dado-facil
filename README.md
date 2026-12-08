@@ -6,7 +6,7 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 - **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
 - **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
 - **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
-- **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) e a bandeira tarifária da conta de luz. Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
+- **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) a bandeira tarifária e a tarifa residencial de cada distribuidora (com simulador de consumo). Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
 - **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
 
@@ -46,7 +46,7 @@ git add data/cache/emprego && git commit -m "cache do Caged" && git push
 
 ## Próximos temas
 
-Tarifa de energia por distribuidora (ANEEL), energia solar por município (ANEEL), nível dos rios (ANA).
+Energia solar por município (ANEEL), nível dos rios (ANA).
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.

@@ -8,6 +8,7 @@ import {
   lerResumoQueimadas,
   lerResumoVoos,
   lerSituacao,
+  lerTarifas,
 } from "@/lib/dados";
 import { dataBR } from "@/lib/formato";
 
@@ -28,7 +29,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos] = await Promise.all([
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas] = await Promise.all([
     lerMetadados(),
     lerSituacao(),
     lerResumoQueimadas(),
@@ -36,6 +37,7 @@ export default async function Sobre() {
     lerResumoEnergia(),
     lerResumoEmprego(),
     lerResumoAlimentos(),
+    lerTarifas(),
   ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -71,6 +73,14 @@ export default async function Sobre() {
       ritmo: "diário e mensal",
       dados: dataBR(energia.data_ref),
       modulo: "energia",
+    },
+    {
+      tema: "Tarifa por distribuidora",
+      href: "/energia/reservatorios/",
+      fonte: "Tarifas homologadas (ANEEL)",
+      ritmo: "anual, no reajuste de cada empresa",
+      dados: `reajuste mais recente em ${dataBR(tarifas.data_ref)}`,
+      modulo: "tarifas",
     },
     {
       tema: "Emprego formal",

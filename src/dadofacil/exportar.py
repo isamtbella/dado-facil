@@ -433,6 +433,30 @@ def _alimentos(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+def tarifas(con: duckdb.DuckDBPyConnection) -> dict:
+    linhas = con.execute(
+        """select sigla, uf, outorga, inicio, tarifa_kwh, reajuste_pct
+           from marts.fct_tarifas_residenciais order by tarifa_kwh desc"""
+    ).fetchall()
+    distribuidoras = [
+        {
+            "sigla": sigla,
+            "uf": uf,
+            "concessionaria": (outorga or "").lower().startswith("conc"),
+            "inicio": inicio.isoformat(),
+            "tarifa_kwh": round(float(tarifa), 4),
+            "reajuste_pct": _arred(reajuste),
+        }
+        for sigla, uf, outorga, inicio, tarifa, reajuste in linhas
+    ]
+    conc = [d["tarifa_kwh"] for d in distribuidoras if d["concessionaria"]]
+    return {
+        "data_ref": max(d["inicio"] for d in distribuidoras),
+        "media_concessionarias_kwh": round(sum(conc) / len(conc), 4) if conc else None,
+        "distribuidoras": distribuidoras,
+    }
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -476,6 +500,7 @@ def main() -> None:
             },
             "emprego": lambda: _emprego(con),
             "alimentos": lambda: _alimentos(con),
+            "tarifas": lambda: {"energia/tarifas.json": tarifas(con)},
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")

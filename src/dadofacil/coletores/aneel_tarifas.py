@@ -1,0 +1,122 @@
+"""Coletor das tarifas residenciais de energia por distribuidora (ANEEL).
+
+- "Tarifas de aplicação das distribuidoras de energia elétrica": TUSD + TE homologadas pela ANEEL
+  (R$/MWh, sem impostos e sem bandeira). Arquivo grande (~90 MB).
+- PDD (Plano de Desenvolvimento da Distribuição): liga o CNPJ de cada distribuidora à UF e ao tipo
+  de outorga (concessionária ou permissionária, em geral cooperativas rurais).
+
+Fica a tarifa residencial comum: subgrupo B1, classe e subclasse residencial (sem baixa renda),
+modalidade convencional, "Tarifa de Aplicação", sem detalhe nem posto tarifário.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date
+
+import pandas as pd
+
+from dadofacil.coletores.ons_aneel import _get, _ler_csv, _normalizar, _numero
+
+log = logging.getLogger(__name__)
+
+URL_TARIFAS = (
+    "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/"
+    "fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv"
+)
+URL_PDD = (
+    "https://dadosabertos.aneel.gov.br/dataset/6838f13d-7ea5-4482-a2b9-1515fa56ef42/resource/"
+    "30b8fbb7-4d7a-49d1-8985-97e9bb7d65e0/download/pdd-distribuicao-aneel.csv"
+)
+COLUNAS = ["sigla", "cnpj", "uf", "outorga", "inicio", "tarifa_mwh", "inicio_anterior", "tarifa_anterior_mwh"]
+NAO_SE_APLICA = {"nao se aplica", "", "nan"}
+
+
+def _so_digitos(s: pd.Series) -> pd.Series:
+    return s.astype(str).str.replace(r"\D", "", regex=True).str.zfill(14)
+
+
+def filtrar_residencial(df: pd.DataFrame) -> pd.DataFrame:
+    """Linhas da tarifa residencial comum (B1 convencional), com TUSD + TE em R$/MWh."""
+    n = {c: df[c].astype(str).map(_normalizar) for c in df.columns if c.startswith("dsc") or c.startswith("nom")}
+    # o nome da coluna de unidade já apareceu como DscUnidade e DscUnidadeTerciaria
+    unidade = next(c for c in n if c.startswith("dscunidade"))
+    filtro = (
+        n["dscbasetarifa"].eq("tarifa_de_aplicacao")
+        & n["dscsubgrupo"].eq("b1")
+        & n["dscmodalidadetarifaria"].eq("convencional")
+        & n["dscclasse"].eq("residencial")
+        & n["dscsubclasse"].eq("residencial")
+        & n[unidade].str.contains("mwh")
+    )
+    for coluna in ("dscdetalhe", "nompostotarifario"):
+        if coluna in n:
+            filtro &= n[coluna].str.replace("_", " ").isin(NAO_SE_APLICA)
+    if "sigagenteacessante" in df.columns:
+        filtro &= df["sigagenteacessante"].astype(str).map(_normalizar).str.replace("_", " ").isin(NAO_SE_APLICA)
+    r = df[filtro]
+    return pd.DataFrame(
+        {
+            "sigla": r["sigagente"].str.strip(),
+            "cnpj": _so_digitos(r["numcnpjdistribuidora"]),
+            "inicio": pd.to_datetime(r["datiniciovigencia"].str.slice(0, 10), errors="coerce"),
+            "fim": pd.to_datetime(r["datfimvigencia"].str.slice(0, 10), errors="coerce"),
+            "tarifa_mwh": _numero(r["vlrtusd"]).fillna(0) + _numero(r["vlrte"]).fillna(0),
+        }
+    ).dropna(subset=["inicio"])
+
+
+def tarifa_vigente(res: pd.DataFrame, hoje: date) -> pd.DataFrame:
+    """Para cada distribuidora: a tarifa em vigor hoje e a anterior a ela."""
+    hoje_ts = pd.Timestamp(hoje)
+    linhas = []
+    for (sigla, cnpj), g in res.groupby(["sigla", "cnpj"]):
+        # mesma data de início em duas resoluções: média dos valores
+        g = g.groupby("inicio", as_index=False)["tarifa_mwh"].mean().sort_values("inicio")
+        g = g[g["inicio"] <= hoje_ts]
+        if g.empty:
+            continue
+        atual = g.iloc[-1]
+        anterior = g.iloc[-2] if len(g) > 1 else None
+        if atual["inicio"] < hoje_ts - pd.DateOffset(years=2):
+            continue  # distribuidora sem reajuste há mais de 2 anos: provavelmente extinta ou incorporada
+        linhas.append(
+            {
+                "sigla": sigla,
+                "cnpj": cnpj,
+                "inicio": atual["inicio"].date().isoformat(),
+                "tarifa_mwh": round(float(atual["tarifa_mwh"]), 2),
+                "inicio_anterior": None if anterior is None else anterior["inicio"].date().isoformat(),
+                "tarifa_anterior_mwh": None if anterior is None else round(float(anterior["tarifa_mwh"]), 2),
+            }
+        )
+    return pd.DataFrame(linhas)
+
+
+def ler_pdd(conteudo: bytes) -> pd.DataFrame:
+    df = _ler_csv(conteudo)
+    col_cnpj = next(c for c in df.columns if "cnpj" in c)
+    pdd = pd.DataFrame(
+        {
+            "cnpj": _so_digitos(df[col_cnpj]),
+            "uf": df["siguf"].str.strip().str.upper(),
+            "outorga": df["dsctipooutorga"].str.strip(),
+        }
+    )
+    # a UF mais frequente de cada CNPJ
+    return pdd.groupby("cnpj").agg(uf=("uf", lambda s: s.mode().iat[0]), outorga=("outorga", "first")).reset_index()
+
+
+def coletar(hoje: date | None = None) -> pd.DataFrame:
+    hoje = hoje or date.today()
+    conteudo = _get(URL_TARIFAS)
+    if conteudo is None:
+        raise RuntimeError("Arquivo de tarifas da ANEEL não encontrado")
+    vigentes = tarifa_vigente(filtrar_residencial(_ler_csv(conteudo)), hoje)
+    if vigentes.empty:
+        raise RuntimeError("Nenhuma tarifa residencial B1 encontrada: o formato do arquivo pode ter mudado")
+    pdd_bruto = _get(URL_PDD)
+    pdd = ler_pdd(pdd_bruto) if pdd_bruto else pd.DataFrame(columns=["cnpj", "uf", "outorga"])
+    df = vigentes.merge(pdd, on="cnpj", how="left")
+    log.info("Tarifas: %d distribuidoras (%d sem UF)", len(df), df["uf"].isna().sum())
+    return df[COLUNAS]

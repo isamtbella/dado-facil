@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelEnergia } from "@/components/energia/PainelEnergia";
-import { lerResumoEnergia, lerSerieEnergia } from "@/lib/dados";
+import { PainelTarifas } from "@/components/energia/PainelTarifas";
+import { lerResumoEnergia, lerSerieEnergia, lerTarifas } from "@/lib/dados";
 
 export const metadata: Metadata = {
   title: "Reservatórios e conta de luz",
@@ -10,11 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaEnergia() {
-  const [resumo, serie] = await Promise.all([lerResumoEnergia(), lerSerieEnergia()]);
+  const [resumo, serie, tarifas] = await Promise.all([lerResumoEnergia(), lerSerieEnergia(), lerTarifas()]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
-      {resumo.amostra && <AvisoAmostra />}
+      {(resumo.amostra || tarifas.amostra) && <AvisoAmostra />}
       <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Água e energia</p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">Reservatórios e conta de luz</h1>
@@ -25,6 +26,10 @@ export default async function PaginaEnergia() {
       </header>
 
       <PainelEnergia resumo={resumo} serie={serie} />
+
+      <div className="mt-8">
+        <PainelTarifas tarifas={tarifas} bandeira={resumo.bandeira_atual} />
+      </div>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
@@ -57,6 +62,10 @@ export default async function PaginaEnergia() {
               para quem é atendido pelo sistema interligado, ou seja, quase todo o país. O acréscimo aparece na
               conta junto com os impostos da sua distribuidora.
             </p>
+            <p>
+              A <strong>tarifa de cada distribuidora</strong> é a residencial comum (sem tarifa social), homologada
+              pela ANEEL. Ela muda uma vez por ano, no reajuste de cada empresa.
+            </p>
           </div>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
             <a
@@ -68,12 +77,12 @@ export default async function PaginaEnergia() {
               Dados do ONS <ExternalLink size={18} aria-hidden="true" />
             </a>
             <a
-              href="https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias"
+              href="https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
             >
-              Bandeiras na ANEEL <ExternalLink size={18} aria-hidden="true" />
+              Bandeiras e tarifas na ANEEL <ExternalLink size={18} aria-hidden="true" />
             </a>
           </div>
         </article>
