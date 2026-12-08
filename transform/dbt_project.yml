@@ -17,6 +17,8 @@ vars:
   # Queimadas: diferença (%) em relação à média histórica para dizer "acima" ou "abaixo" da média
   limiar_media: 20
   top_municipios: 10
+  # Qualidade do ar: limite diário de PM2.5 recomendado pela OMS (diretrizes de 2021), em µg/m³
+  limite_pm25_oms: 15
 
 models:
   dadofacil:

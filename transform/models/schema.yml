@@ -184,3 +184,12 @@ models:
     columns:
       - name: preco
         data_tests: [not_null]
+
+  - name: fct_ar_diario
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [geocode, data]
+    columns:
+      - name: pm25
+        data_tests: [not_null]

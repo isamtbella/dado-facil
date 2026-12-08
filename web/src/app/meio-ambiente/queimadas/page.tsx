@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
+import { PainelAr } from "@/components/queimadas/PainelAr";
 import { PainelQueimadas } from "@/components/queimadas/PainelQueimadas";
-import { lerMensalQueimadas, lerMunicipiosQueimadas, lerResumoQueimadas } from "@/lib/dados";
+import { lerMensalQueimadas, lerMunicipiosQueimadas, lerQualidadeAr, lerResumoQueimadas } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: "Queimadas no Brasil",
+  title: "Queimadas e fumaça",
   description: "Focos de queimadas por estado e município, comparados com o ano anterior e com a média histórica.",
 };
 
 export default async function PaginaQueimadas() {
-  const [resumo, mensal, municipios] = await Promise.all([
+  const [resumo, mensal, municipios, ar] = await Promise.all([
     lerResumoQueimadas(),
     lerMensalQueimadas(),
     lerMunicipiosQueimadas(),
+    lerQualidadeAr(),
   ]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
-      {resumo.amostra && <AvisoAmostra />}
+      {(resumo.amostra || ar.amostra) && <AvisoAmostra />}
       <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Meio ambiente</p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">Queimadas no Brasil</h1>
@@ -29,6 +31,10 @@ export default async function PaginaQueimadas() {
       </header>
 
       <PainelQueimadas resumo={resumo} mensal={mensal} municipios={municipios} />
+
+      <div className="mt-8">
+        <PainelAr ar={ar} />
+      </div>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">

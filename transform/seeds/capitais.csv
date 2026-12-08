@@ -1,28 +1,28 @@
-geocode,capital,uf,regiao
-1100205,Porto Velho,RO,Norte
-1200401,Rio Branco,AC,Norte
-1302603,Manaus,AM,Norte
-1400100,Boa Vista,RR,Norte
-1501402,Belém,PA,Norte
-1600303,Macapá,AP,Norte
-1721000,Palmas,TO,Norte
-2111300,São Luís,MA,Nordeste
-2211001,Teresina,PI,Nordeste
-2304400,Fortaleza,CE,Nordeste
-2408102,Natal,RN,Nordeste
-2507507,João Pessoa,PB,Nordeste
-2611606,Recife,PE,Nordeste
-2704302,Maceió,AL,Nordeste
-2800308,Aracaju,SE,Nordeste
-2927408,Salvador,BA,Nordeste
-3106200,Belo Horizonte,MG,Sudeste
-3205309,Vitória,ES,Sudeste
-3304557,Rio de Janeiro,RJ,Sudeste
-3550308,São Paulo,SP,Sudeste
-4106902,Curitiba,PR,Sul
-4205407,Florianópolis,SC,Sul
-4314902,Porto Alegre,RS,Sul
-5002704,Campo Grande,MS,Centro-Oeste
-5103403,Cuiabá,MT,Centro-Oeste
-5208707,Goiânia,GO,Centro-Oeste
-5300108,Brasília,DF,Centro-Oeste
+geocode,capital,uf,regiao,lat,lon
+1100205,Porto Velho,RO,Norte,-8.76,-63.9
+1200401,Rio Branco,AC,Norte,-9.97,-67.81
+1302603,Manaus,AM,Norte,-3.12,-60.02
+1400100,Boa Vista,RR,Norte,2.82,-60.67
+1501402,Belém,PA,Norte,-1.46,-48.5
+1600303,Macapá,AP,Norte,0.03,-51.07
+1721000,Palmas,TO,Norte,-10.18,-48.33
+2111300,São Luís,MA,Nordeste,-2.53,-44.3
+2211001,Teresina,PI,Nordeste,-5.09,-42.8
+2304400,Fortaleza,CE,Nordeste,-3.73,-38.53
+2408102,Natal,RN,Nordeste,-5.79,-35.21
+2507507,João Pessoa,PB,Nordeste,-7.12,-34.86
+2611606,Recife,PE,Nordeste,-8.05,-34.88
+2704302,Maceió,AL,Nordeste,-9.67,-35.74
+2800308,Aracaju,SE,Nordeste,-10.91,-37.07
+2927408,Salvador,BA,Nordeste,-12.97,-38.5
+3106200,Belo Horizonte,MG,Sudeste,-19.92,-43.94
+3205309,Vitória,ES,Sudeste,-20.32,-40.34
+3304557,Rio de Janeiro,RJ,Sudeste,-22.91,-43.17
+3550308,São Paulo,SP,Sudeste,-23.55,-46.63
+4106902,Curitiba,PR,Sul,-25.43,-49.27
+4205407,Florianópolis,SC,Sul,-27.6,-48.55
+4314902,Porto Alegre,RS,Sul,-30.03,-51.23
+5002704,Campo Grande,MS,Centro-Oeste,-20.47,-54.62
+5103403,Cuiabá,MT,Centro-Oeste,-15.6,-56.1
+5208707,Goiânia,GO,Centro-Oeste,-16.68,-49.25
+5300108,Brasília,DF,Centro-Oeste,-15.79,-47.88

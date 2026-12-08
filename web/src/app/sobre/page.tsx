@@ -8,6 +8,7 @@ import {
   lerResumoEnergia,
   lerResumoQueimadas,
   lerResumoVoos,
+  lerQualidadeAr,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
@@ -30,7 +31,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis] = await Promise.all([
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar] = await Promise.all([
     lerMetadados(),
     lerSituacao(),
     lerResumoQueimadas(),
@@ -40,6 +41,7 @@ export default async function Sobre() {
     lerResumoAlimentos(),
     lerTarifas(),
     lerResumoCombustiveis(),
+    lerQualidadeAr(),
   ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -59,6 +61,14 @@ export default async function Sobre() {
       ritmo: "diário",
       dados: queimadas.periodo.rotulo,
       modulo: "queimadas",
+    },
+    {
+      tema: "Fumaça e qualidade do ar",
+      href: "/meio-ambiente/queimadas/",
+      fonte: "CAMS (Copernicus), via Open-Meteo",
+      ritmo: "diário",
+      dados: dataBR(ar.data_ref),
+      modulo: "ar",
     },
     {
       tema: "Voos",

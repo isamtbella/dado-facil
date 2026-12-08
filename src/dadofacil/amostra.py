@@ -361,3 +361,22 @@ def gerar_combustiveis(seed: int = 17, hoje: date = HOJE_QUEIMADAS) -> dict[str,
                             }
                         )
     return {"combustiveis": pd.DataFrame(precos), "postos": pd.DataFrame(postos)}
+
+
+# ---------------------------------------------------------------------------------------------
+# Qualidade do ar: PM2.5 diário FICTÍCIO nas capitais (fumaça maior de agosto a outubro no Norte e
+# no Centro-Oeste)
+# ---------------------------------------------------------------------------------------------
+
+
+def gerar_ar(seed: int = 21, hoje: date = HOJE_QUEIMADAS, dias: int = 400) -> pd.DataFrame:
+    rnd = random.Random(seed)
+    linhas = []
+    for cap in capitais():
+        fumaca = 45 if cap["regiao"] in ("Norte", "Centro-Oeste") else 10
+        for i in range(dias, 0, -1):
+            d = hoje - timedelta(days=i)
+            pico = math.exp(-(((d.timetuple().tm_yday - 255) / 30) ** 2))  # pico em meados de setembro
+            pm = 6 + fumaca * pico * rnd.uniform(0.5, 1.5) + rnd.uniform(0, 6)
+            linhas.append({"geocode": cap["geocode"], "data": d.isoformat(), "pm25": round(pm, 1)})
+    return pd.DataFrame(linhas)

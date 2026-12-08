@@ -534,6 +534,46 @@ def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
     return arquivos
 
 
+LIMITE_PM25_OMS = 15  # µg/m³, média de 24 horas (diretrizes da OMS de 2021)
+
+
+def qualidade_ar(con: duckdb.DuckDBPyConnection) -> dict:
+    ultimo = con.execute("select max(data) from marts.fct_ar_diario").fetchone()[0]
+    resumo = con.execute(
+        """select geocode, capital, uf,
+                  round(avg(pm25) filter (where data > ?::date - 7), 1),
+                  round(max(pm25) filter (where data > ?::date - 7), 1),
+                  count(*) filter (where data > ?::date - 30 and pm25 > ?),
+                  count(*) filter (where data > ?::date - 365 and pm25 > ?)
+           from marts.fct_ar_diario group by 1, 2, 3 order by capital""",
+        [ultimo, ultimo, ultimo, LIMITE_PM25_OMS, ultimo, LIMITE_PM25_OMS],
+    ).fetchall()
+    meses: dict[str, list] = {}
+    for geocode, mes, acima, dias, media in con.execute(
+        """select geocode, date_trunc('month', data), count(*) filter (where pm25 > ?), count(*), round(avg(pm25), 1)
+           from marts.fct_ar_diario where data > ?::date - 395 group by 1, 2 order by 1, 2""",
+        [LIMITE_PM25_OMS, ultimo],
+    ).fetchall():
+        meses.setdefault(geocode, []).append([mes.strftime("%Y-%m"), int(acima), int(dias), float(media)])
+    return {
+        "data_ref": ultimo.isoformat(),
+        "limite": LIMITE_PM25_OMS,
+        "capitais": [
+            {
+                "geocode": g,
+                "capital": c,
+                "uf": uf,
+                "media_7d": m7,
+                "max_7d": x7,
+                "dias_acima_30d": int(d30),
+                "dias_acima_12m": int(d365),
+                "meses": meses.get(g, []),
+            }
+            for g, c, uf, m7, x7, d30, d365 in resumo
+        ],
+    }
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -579,6 +619,7 @@ def main() -> None:
             "alimentos": lambda: _alimentos(con),
             "tarifas": lambda: {"energia/tarifas.json": tarifas(con)},
             "combustiveis": lambda: _combustiveis(con),
+            "ar": lambda: {"queimadas/ar.json": qualidade_ar(con)},
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")

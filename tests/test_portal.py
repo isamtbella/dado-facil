@@ -20,6 +20,7 @@ from dadofacil.coletores import (
     inpe_queimadas,
     novo_caged,
     ons_aneel,
+    qualidade_ar,
 )
 
 TRANSFORM = config.ROOT / "transform"
@@ -524,3 +525,23 @@ def test_combustiveis_publicados(publicado):
     ro = _ler(publicado, "combustiveis/uf/RO.json")
     assert "Porto Velho" in ro["cidades"]
     assert ro["cidades"]["Porto Velho"]["postos"]["gasolina"][0]["preco"] > 0
+
+
+# ------------------------------------------------------------------------------------------
+# Qualidade do ar
+# ------------------------------------------------------------------------------------------
+
+
+def test_ar_media_diaria_ignora_dias_incompletos():
+    horas = [f"2026-09-01T{h:02d}:00" for h in range(24)] + ["2026-09-02T00:00", "2026-09-02T01:00"]
+    valores = [20.0] * 12 + [40.0] * 12 + [10.0, None]
+    df = qualidade_ar.medias_diarias({"hourly": {"time": horas, "pm2_5": valores}})
+    assert df.to_dict("records") == [{"data": "2026-09-01", "pm25": 30.0}]
+
+
+def test_ar_publicado(publicado):
+    a = _ler(publicado, "queimadas/ar.json")
+    assert a["amostra"] is True and a["limite"] == 15
+    assert len(a["capitais"]) == 27
+    pvh = next(c for c in a["capitais"] if c["uf"] == "RO")
+    assert pvh["dias_acima_12m"] >= pvh["dias_acima_30d"]

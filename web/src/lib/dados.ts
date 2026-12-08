@@ -247,3 +247,17 @@ export type CombustiveisUf = {
   cidades: Record<string, { produtos: Produtos; serie: SerieCombustiveis; postos: Partial<Record<ChaveCombustivel, Posto[]>> }>;
 };
 export const lerResumoCombustiveis = () => ler<ResumoCombustiveis>("combustiveis/resumo.json");
+
+// ---- Qualidade do ar (fumaça) ----
+export type CapitalAr = {
+  geocode: string;
+  capital: string;
+  uf: string;
+  media_7d: number | null;
+  max_7d: number | null;
+  dias_acima_30d: number;
+  dias_acima_12m: number;
+  meses: [string, number, number, number][]; // [AAAA-MM, dias acima do limite, dias com dado, média]
+};
+export type QualidadeAr = { amostra?: boolean; data_ref: string; limite: number; capitais: CapitalAr[] };
+export const lerQualidadeAr = () => ler<QualidadeAr>("queimadas/ar.json");

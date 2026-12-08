@@ -28,6 +28,7 @@ from dadofacil.coletores import (
     inpe_queimadas,
     novo_caged,
     ons_aneel,
+    qualidade_ar,
 )
 
 log = logging.getLogger("pipeline")
@@ -85,6 +86,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"combustiveis": anp_combustiveis.COLUNAS, "postos": anp_combustiveis.COLUNAS_POSTOS},
         anp_combustiveis.coletar,
         amostra.gerar_combustiveis,
+    ),
+    "ar": (
+        {"ar": qualidade_ar.COLUNAS},
+        _uma("ar", qualidade_ar.coletar),
+        _uma("ar", amostra.gerar_ar),
     ),
 }
 
