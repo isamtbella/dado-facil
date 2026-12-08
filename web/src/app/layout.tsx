@@ -7,7 +7,7 @@ import { lerMetadados } from "@/lib/dados";
 
 export const metadata: Metadata = {
   title: { default: "Dado Fácil", template: "%s · Dado Fácil" },
-  description: "Dados públicos do dia a dia, explicados para qualquer pessoa entender e acompanhar.",
+  description: "Dados públicos do dia a dia, em linguagem simples: fáceis de entender e de acompanhar.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

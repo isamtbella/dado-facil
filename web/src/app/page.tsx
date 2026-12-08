@@ -261,7 +261,7 @@ export default async function Inicio() {
           Dados oficiais, fáceis de entender
         </p>
         <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-texto sm:text-5xl">
-          Informação pública do dia a dia, explicada para qualquer pessoa
+          Informação pública do dia a dia, em linguagem simples
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-suave">
           O Dado Fácil reúne informações públicas, organiza por tema e explica o que cada número significa.

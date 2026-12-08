@@ -1,6 +1,6 @@
 # Dado Fácil
 
-Portal de dados públicos de utilidade pública, explicados para qualquer pessoa entender. No ar em **[dado-facil.vercel.app](https://dado-facil.vercel.app)**.
+Portal de dados públicos de utilidade pública, em linguagem simples. No ar em **[dado-facil.vercel.app](https://dado-facil.vercel.app)**.
 
 A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inicial mostra um card por tema com o resumo de lá; cada página abre direto no estado escolhido.
 
