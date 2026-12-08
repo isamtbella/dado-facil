@@ -16,6 +16,7 @@ const PRODUTOS: { chave: ChaveCombustivel; nome: string; unidade: string }[] = [
 ];
 const NOMES_UF = Object.fromEntries(ESTADOS);
 const LIMITE_ETANOL = 0.7;
+const MARGEM_EMPATE = 0.015; // até 1,5 ponto do limite: diferença pequena demais para recomendar um dos dois
 
 function Variacao({ v, rotulo }: { v: number | null | undefined; rotulo: string }) {
   if (v == null) return null;
@@ -145,15 +146,23 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
           })}
         </ul>
 
-        {razao != null && (
+        {razao != null && gasolina != null && etanol != null && (
           <div className="mt-6 rounded-xl bg-slate-50 p-5">
             <p className="text-lg font-semibold">
-              {razao <= LIMITE_ETANOL ? "Etanol compensa" : "Gasolina compensa"}: o etanol custa{" "}
-              {numero(100 * razao, 0)}% do preço da gasolina.
+              {Math.abs(razao - LIMITE_ETANOL) <= MARGEM_EMPATE
+                ? "Tanto faz: etanol e gasolina saem quase pelo mesmo custo"
+                : razao < LIMITE_ETANOL
+                  ? "Compensa abastecer com etanol"
+                  : "Compensa abastecer com gasolina"}
             </p>
-            <p className="mt-1 text-base text-suave">
-              Regra prática: com carro flex, o etanol vale a pena quando custa até cerca de 70% da gasolina, porque
-              rende menos por litro. O consumo exato varia de carro para carro.
+            <p className="mt-1 text-base">
+              Aqui, o etanol custa {numero(100 * razao, 0)}% do preço da gasolina. O etanol rende menos por litro,
+              então só compensa se custar até 70% da gasolina: com a gasolina a R$ {numero(gasolina, 2)}, o etanol
+              precisa sair por até R$ {numero(gasolina * LIMITE_ETANOL, 2)}, e está R$ {numero(etanol, 2)}.
+            </p>
+            <p className="mt-2 text-sm text-suave">
+              Os 70% são uma regra prática para carro flex. O rendimento exato varia de carro para carro: o manual ou o
+              computador de bordo mostram o do seu.
             </p>
           </div>
         )}
