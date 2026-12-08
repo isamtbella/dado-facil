@@ -36,32 +36,42 @@ def _so_digitos(s: pd.Series) -> pd.Series:
     return s.astype(str).str.replace(r"\D", "", regex=True).str.zfill(14)
 
 
+def _coluna(df: pd.DataFrame, *prefixos: str) -> str:
+    """Acha a coluna pelo começo do nome (a ANEEL já mudou nomes como DscBaseTarifa/DscBaseTarifaria)."""
+    for prefixo in prefixos:
+        achada = prefixo if prefixo in df.columns else next((c for c in df.columns if c.startswith(prefixo)), None)
+        if achada:
+            return achada
+    raise RuntimeError(f"Formato das tarifas mudou: sem coluna {prefixos}; colunas: {list(df.columns)}")
+
+
 def filtrar_residencial(df: pd.DataFrame) -> pd.DataFrame:
     """Linhas da tarifa residencial comum (B1 convencional), com TUSD + TE em R$/MWh."""
-    n = {c: df[c].astype(str).map(_normalizar) for c in df.columns if c.startswith("dsc") or c.startswith("nom")}
-    # o nome da coluna de unidade já apareceu como DscUnidade e DscUnidadeTerciaria
-    unidade = next(c for c in n if c.startswith("dscunidade"))
+
+    def valor(*prefixos: str) -> pd.Series:
+        return df[_coluna(df, *prefixos)].astype(str).map(_normalizar)
+
     filtro = (
-        n["dscbasetarifa"].eq("tarifa_de_aplicacao")
-        & n["dscsubgrupo"].eq("b1")
-        & n["dscmodalidadetarifaria"].eq("convencional")
-        & n["dscclasse"].eq("residencial")
-        & n["dscsubclasse"].eq("residencial")
-        & n[unidade].str.contains("mwh")
+        valor("dscbasetarif").eq("tarifa_de_aplicacao")
+        & valor("dscsubgrupo").eq("b1")
+        & valor("dscmodalidade").eq("convencional")
+        & valor("dscclasse").eq("residencial")
+        & valor("dscsubclasse").eq("residencial")
+        & valor("dscunidade").str.contains("mwh")
     )
-    for coluna in ("dscdetalhe", "nompostotarifario"):
-        if coluna in n:
-            filtro &= n[coluna].str.replace("_", " ").isin(NAO_SE_APLICA)
-    if "sigagenteacessante" in df.columns:
-        filtro &= df["sigagenteacessante"].astype(str).map(_normalizar).str.replace("_", " ").isin(NAO_SE_APLICA)
+    for prefixo in ("dscdetalhe", "nomposto", "sigagenteacessante"):
+        if any(c.startswith(prefixo) for c in df.columns):
+            filtro &= valor(prefixo).str.replace("_", " ").isin(NAO_SE_APLICA)
     r = df[filtro]
+    if r.empty:
+        exemplos = {c: sorted(df[c].astype(str).unique())[:8] for c in df.columns if c.startswith("dsc")}
+        raise RuntimeError(f"Nenhuma tarifa B1 residencial convencional. Valores encontrados: {exemplos}")
     return pd.DataFrame(
         {
-            "sigla": r["sigagente"].str.strip(),
-            "cnpj": _so_digitos(r["numcnpjdistribuidora"]),
-            "inicio": pd.to_datetime(r["datiniciovigencia"].str.slice(0, 10), errors="coerce"),
-            "fim": pd.to_datetime(r["datfimvigencia"].str.slice(0, 10), errors="coerce"),
-            "tarifa_mwh": _numero(r["vlrtusd"]).fillna(0) + _numero(r["vlrte"]).fillna(0),
+            "sigla": r[_coluna(df, "sigagente")].str.strip(),
+            "cnpj": _so_digitos(r[_coluna(df, "numcnpj")]),
+            "inicio": pd.to_datetime(r[_coluna(df, "datinicio")].str.slice(0, 10), errors="coerce"),
+            "tarifa_mwh": _numero(r[_coluna(df, "vlrtusd")]).fillna(0) + _numero(r[_coluna(df, "vlrte")]).fillna(0),
         }
     ).dropna(subset=["inicio"])
 
@@ -120,3 +130,10 @@ def coletar(hoje: date | None = None) -> pd.DataFrame:
     df = vigentes.merge(pdd, on="cnpj", how="left")
     log.info("Tarifas: %d distribuidoras (%d sem UF)", len(df), df["uf"].isna().sum())
     return df[COLUNAS]
+
+
+if __name__ == "__main__":
+    # Diagnóstico local: python -m dadofacil.coletores.aneel_tarifas
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    df = coletar()
+    print(df.sort_values("tarifa_mwh").to_string(max_rows=20))
