@@ -51,9 +51,7 @@ export default function PaginaImpostos() {
         </p>
       </header>
 
-      <PainelImpostos />
-
-      <section aria-labelledby="quem-cobra" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+      <section aria-labelledby="quem-cobra" className="mb-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <h2 id="quem-cobra" className="text-2xl font-semibold">
           Quem cobra o quê
         </h2>
@@ -73,6 +71,8 @@ export default function PaginaImpostos() {
           ))}
         </div>
       </section>
+
+      <PainelImpostos />
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
