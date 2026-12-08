@@ -1,6 +1,18 @@
 "use client";
 
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  LabelList,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import { numero } from "@/lib/formato";
 
 export type LinhaMes = {
@@ -16,12 +28,25 @@ export const COR_ANTERIOR = "#64748b";
 export const COR_MEDIA = "#1e293b";
 
 export function GraficoMensal({ dados, ano }: { dados: LinhaMes[]; ano: number }) {
+  const marcados = pontosParaRotular(
+    dados.map((d) => d.atual),
+    true,
+  );
   return (
-    <div className="mt-4 h-80 w-full" role="img" aria-label={`Focos por mês em ${ano}, no ano anterior e na média histórica`}>
+    <div
+      className="mt-4 h-80 w-full"
+      role="img"
+      aria-label={`Focos por mês em ${ano}, no ano anterior e na média histórica`}
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={dados} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
+        <ComposedChart data={dados} margin={{ top: 28, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
-          <XAxis dataKey="mes" tick={{ fill: "#475569", fontSize: 14 }} axisLine={{ stroke: "#cbd5e1" }} tickLine={false} />
+          <XAxis
+            dataKey="mes"
+            tick={{ fill: "#475569", fontSize: 14 }}
+            axisLine={{ stroke: "#cbd5e1" }}
+            tickLine={false}
+          />
           <YAxis
             tickFormatter={(v: number) => numero(v)}
             width={60}
@@ -69,6 +94,10 @@ export function GraficoMensal({ dados, ano }: { dados: LinhaMes[]; ano: number }
             dot={false}
             isAnimationActive={false}
           />
+          {/* linha invisível só para os rótulos das barras ficarem por cima das outras linhas */}
+          <Line dataKey="atual" stroke="none" dot={false} activeDot={false} legendType="none" isAnimationActive={false}>
+            <LabelList dataKey="atual" content={rotulos(marcados, (v) => numero(v), { centro: true })} />
+          </Line>
         </ComposedChart>
       </ResponsiveContainer>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import type { Nivel, PontoSerie } from "@/lib/dados";
 import { dataBR, mesAno, numero } from "@/lib/formato";
 
@@ -8,12 +9,16 @@ type Linha = { data: string; casos: number | null; inc: number | null; nivel: nu
 
 export function GraficoSemanal({ pontos, niveis }: { pontos: PontoSerie[]; niveis: Nivel[] }) {
   const dados: Linha[] = pontos.map(([data, casos, inc, nivel]) => ({ data, casos, inc, nivel }));
+  const marcados = pontosParaRotular(
+    dados.map((d) => d.casos),
+    true,
+  );
   if (dados.length === 0) return <p className="mt-4 text-suave">Sem dados para esta capital.</p>;
 
   return (
     <div className="mt-4 h-72 w-full" role="img" aria-label="Gráfico de casos estimados por semana">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={dados} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <AreaChart data={dados} margin={{ top: 28, right: 12, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="preenchimento" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0f766e" stopOpacity={0.25} />
@@ -65,7 +70,9 @@ export function GraficoSemanal({ pontos, niveis }: { pontos: PontoSerie[]; nivei
             fill="url(#preenchimento)"
             activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
             isAnimationActive={false}
-          />
+          >
+            <LabelList dataKey="casos" content={rotulos(marcados, (v) => numero(v))} />
+          </Area>
         </AreaChart>
       </ResponsiveContainer>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import type { BlocoRodovias, ResumoRodovias, RodoviasUf } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
@@ -48,6 +49,10 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
     acidentes,
     mortos,
   }));
+  const marcados = pontosParaRotular(
+    dados.map((d) => d.mortos),
+    true,
+  );
   const maxCausa = Math.max(1, ...b.causas.map((c) => c.pct));
   const totalMortosPeriodo = b.periodos.reduce((s, p) => s + p.mortos, 0) || 1;
 
@@ -100,7 +105,7 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
         <h3 className="mt-6 text-lg font-semibold">Mortes por mês</h3>
         <div className="mt-4 h-60 w-full" role="img" aria-label={`Mortes por mês nas rodovias federais, ${onde}`}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={dados} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%">
+            <BarChart data={dados} margin={{ top: 28, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%">
               <CartesianGrid vertical={false} stroke="#e2e8f0" />
               <XAxis
                 dataKey="mes"
@@ -131,7 +136,9 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
                   );
                 }}
               />
-              <Bar dataKey="mortos" fill={COR} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="mortos" fill={COR} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                <LabelList dataKey="mortos" content={rotulos(marcados, (v) => numero(v))} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

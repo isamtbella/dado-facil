@@ -1,6 +1,7 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import { numero } from "@/lib/formato";
 
 export type PontoReservatorio = {
@@ -23,7 +24,7 @@ export function GraficoReservatorios({ dados, ano }: { dados: PontoReservatorio[
   return (
     <div className="mt-4 h-72 w-full" role="img" aria-label={`Nível dos reservatórios ao longo de ${ano}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={dados} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={dados} margin={{ top: 28, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
           <XAxis
             dataKey="semana"
@@ -63,7 +64,14 @@ export function GraficoReservatorios({ dados, ano }: { dados: PontoReservatorio[
               );
             }}
           />
-          <Line dataKey="media" stroke={COR_MEDIA} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
+          <Line
+            dataKey="media"
+            stroke={COR_MEDIA}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            dot={false}
+            isAnimationActive={false}
+          />
           <Line dataKey="anterior" stroke={COR_ANTERIOR} strokeWidth={2} dot={false} isAnimationActive={false} />
           <Line
             dataKey="atual"
@@ -73,7 +81,12 @@ export function GraficoReservatorios({ dados, ano }: { dados: PontoReservatorio[
             activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
             connectNulls={false}
             isAnimationActive={false}
-          />
+          >
+            <LabelList
+              dataKey="atual"
+              content={rotulos(pontosParaRotular(dados.map((d) => d.atual)), (v) => `${numero(v, 1)}%`)}
+            />
+          </Line>
         </LineChart>
       </ResponsiveContainer>
     </div>

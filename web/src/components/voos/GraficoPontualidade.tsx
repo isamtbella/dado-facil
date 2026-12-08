@@ -1,6 +1,7 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import { mesAno, numero } from "@/lib/formato";
 
 type Ponto = { mes: string; voos: number; ok: number | null; canc: number | null };
@@ -13,7 +14,7 @@ export function GraficoPontualidade({ pontos }: { pontos: [string, number, numbe
   return (
     <div className="mt-4 h-64 w-full" role="img" aria-label="Percentual de voos no horário por mês">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={dados} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={dados} margin={{ top: 28, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
           <XAxis
             dataKey="mes"
@@ -53,7 +54,12 @@ export function GraficoPontualidade({ pontos }: { pontos: [string, number, numbe
             dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }}
             activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
             isAnimationActive={false}
-          />
+          >
+            <LabelList
+              dataKey="ok"
+              content={rotulos(pontosParaRotular(dados.map((d) => d.ok)), (v) => `${numero(v, 1)}%`)}
+            />
+          </Line>
         </LineChart>
       </ResponsiveContainer>
     </div>

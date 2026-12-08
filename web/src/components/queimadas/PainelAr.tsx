@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
 import type { QualidadeAr } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { dataBR, mesAno, numero } from "@/lib/formato";
@@ -19,6 +20,10 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
   const sel = ar.capitais.find((c) => c.geocode === geocode) ?? lista[0];
   const ranking = [...ar.capitais].sort((a, b) => b.dias_acima_30d - a.dias_acima_30d).slice(0, 5);
   const dados = (sel?.meses ?? []).map(([mes, acima, dias, media]) => ({ mes, acima, dias, media }));
+  const marcados = pontosParaRotular(
+    dados.map((d) => d.acima),
+    true,
+  );
   if (!sel) return null;
 
   return (
@@ -73,9 +78,13 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
       </dl>
 
       <h3 className="mt-6 text-lg font-semibold">Dias com ar acima do limite, por mês</h3>
-      <div className="mt-4 h-56 w-full" role="img" aria-label={`Dias com PM2.5 acima do limite da OMS por mês em ${sel.capital}`}>
+      <div
+        className="mt-4 h-56 w-full"
+        role="img"
+        aria-label={`Dias com PM2.5 acima do limite da OMS por mês em ${sel.capital}`}
+      >
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={dados} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
+          <BarChart data={dados} margin={{ top: 28, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
             <CartesianGrid vertical={false} stroke="#e2e8f0" />
             <XAxis
               dataKey="mes"
@@ -85,7 +94,13 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
               axisLine={false}
               tickLine={false}
             />
-            <YAxis allowDecimals={false} width={36} tick={{ fill: "#475569", fontSize: 14 }} axisLine={false} tickLine={false} />
+            <YAxis
+              allowDecimals={false}
+              width={36}
+              tick={{ fill: "#475569", fontSize: 14 }}
+              axisLine={false}
+              tickLine={false}
+            />
             <Tooltip
               cursor={{ fill: "#f1f5f9" }}
               content={({ active, payload }) => {
@@ -102,7 +117,9 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
                 );
               }}
             />
-            <Bar dataKey="acima" fill={COR} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="acima" fill={COR} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+              <LabelList dataKey="acima" content={rotulos(marcados, (v) => `${v} ${v === 1 ? "dia" : "dias"}`)} />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -125,8 +142,8 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
         <div className="rounded-xl bg-slate-50 p-5">
           <h3 className="text-lg font-semibold">Como está o ar agora?</h3>
           <p className="mt-1 text-base text-suave">
-            Os números acima são atualizados uma vez por semana. Para a previsão de hoje, por município, use o
-            sistema do INPE.
+            Os números acima são atualizados uma vez por semana. Para a previsão de hoje, por município, use o sistema
+            do INPE.
           </p>
           <a
             href="https://data.inpe.br/queimadas/sisam/"
