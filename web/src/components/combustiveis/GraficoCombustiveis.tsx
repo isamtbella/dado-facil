@@ -26,7 +26,7 @@ export function GraficoCombustiveis({ serie }: { serie: SerieCombustiveis }) {
             dataKey="mes"
             tickFormatter={(m: string) => mesAno(`${m}-01`)}
             minTickGap={16}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />
@@ -34,7 +34,7 @@ export function GraficoCombustiveis({ serie }: { serie: SerieCombustiveis }) {
             domain={["auto", "auto"]}
             tickFormatter={(v: number) => `R$ ${numero(v, 2)}`}
             width={72}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

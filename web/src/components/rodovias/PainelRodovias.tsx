@@ -111,14 +111,14 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
                 dataKey="mes"
                 tickFormatter={(m: string) => mesAno(`${m}-01`)}
                 minTickGap={16}
-                tick={{ fill: "#475569", fontSize: 14 }}
+                tick={{ fill: "#334155", fontSize: 14 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
                 width={44}
-                tick={{ fill: "#475569", fontSize: 14 }}
+                tick={{ fill: "#334155", fontSize: 14 }}
                 axisLine={false}
                 tickLine={false}
               />

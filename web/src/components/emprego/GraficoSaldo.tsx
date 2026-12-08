@@ -36,14 +36,14 @@ export function GraficoSaldo({ pontos }: { pontos: [string, number, number, numb
             dataKey="mes"
             tickFormatter={(m: string) => mesAno(`${m}-01`)}
             minTickGap={16}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => numero(v)}
             width={70}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

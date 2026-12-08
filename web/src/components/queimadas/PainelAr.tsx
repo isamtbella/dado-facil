@@ -90,14 +90,14 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
               dataKey="mes"
               tickFormatter={(m: string) => mesAno(`${m}-01`)}
               minTickGap={12}
-              tick={{ fill: "#475569", fontSize: 14 }}
+              tick={{ fill: "#334155", fontSize: 14 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
               allowDecimals={false}
               width={36}
-              tick={{ fill: "#475569", fontSize: 14 }}
+              tick={{ fill: "#334155", fontSize: 14 }}
               axisLine={false}
               tickLine={false}
             />

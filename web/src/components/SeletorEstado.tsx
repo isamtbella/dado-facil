@@ -35,7 +35,7 @@ export function SeletorEstado() {
           </option>
         ))}
       </select>
-      <span className="text-sm text-suave">As páginas passam a abrir direto no seu estado. Fica salvo só neste aparelho.</span>
+      <span className="text-left text-sm text-suave">As páginas passam a abrir direto no seu estado. Fica salvo só neste aparelho.</span>
     </div>
   );
 }

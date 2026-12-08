@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { ExternalLink } from "lucide-react";
+import { FormularioTally } from "@/components/contato/FormularioTally";
 
 const FORMULARIO = "zEqd10";
 
@@ -22,15 +22,7 @@ export default function PaginaContato() {
       </header>
 
       <section className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
-        <iframe
-          data-tally-src={`https://tally.so/embed/${FORMULARIO}?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1`}
-          src={`https://tally.so/embed/${FORMULARIO}?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1`}
-          loading="lazy"
-          width="100%"
-          height="560"
-          title="Formulário de contato do Dado Fácil"
-          className="w-full border-0"
-        />
+        <FormularioTally id={FORMULARIO} />
         <p className="mt-4 text-sm text-suave">
           O formulário não carregou?{" "}
           <a
@@ -48,7 +40,6 @@ export default function PaginaContato() {
         O formulário é do Tally, serviço usado para receber as mensagens. O contato é opcional e serve só para
         responder você.
       </p>
-      <Script src="https://tally.so/widgets/embed.js" strategy="lazyOnload" />
     </div>
   );
 }

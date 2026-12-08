@@ -32,7 +32,7 @@ export function GraficoReservatorios({ dados, ano }: { dados: PontoReservatorio[
             domain={[0, 52]}
             ticks={INICIO_MES}
             tickFormatter={(s: number) => MESES[INICIO_MES.indexOf(s)] ?? ""}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={{ stroke: "#cbd5e1" }}
             tickLine={false}
           />
@@ -41,7 +41,7 @@ export function GraficoReservatorios({ dados, ano }: { dados: PontoReservatorio[
             ticks={[0, 25, 50, 75, 100]}
             tickFormatter={(v: number) => `${v}%`}
             width={52}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

@@ -30,14 +30,14 @@ export function GraficoSemanal({ pontos, niveis }: { pontos: PontoSerie[]; nivei
             dataKey="data"
             tickFormatter={mesAno}
             minTickGap={40}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={{ stroke: "#cbd5e1" }}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => numero(v)}
             width={56}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

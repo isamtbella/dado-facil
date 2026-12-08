@@ -48,7 +48,7 @@ export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Rec
             <li key={c.href}>
               <Link
                 href={c.href}
-                className="group flex h-full flex-col rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
+                className="group flex h-full flex-col text-left rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <span className="inline-flex size-10 items-center justify-center rounded-xl bg-marca-50 text-marca-700">

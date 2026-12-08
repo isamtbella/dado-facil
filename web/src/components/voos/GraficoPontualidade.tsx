@@ -20,7 +20,7 @@ export function GraficoPontualidade({ pontos }: { pontos: [string, number, numbe
             dataKey="mes"
             tickFormatter={(m: string) => mesAno(`${m}-01`)}
             minTickGap={24}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={{ stroke: "#cbd5e1" }}
             tickLine={false}
           />
@@ -28,7 +28,7 @@ export function GraficoPontualidade({ pontos }: { pontos: [string, number, numbe
             domain={[minimo, 100]}
             tickFormatter={(v: number) => `${v}%`}
             width={52}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

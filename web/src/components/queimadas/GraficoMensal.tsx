@@ -43,14 +43,14 @@ export function GraficoMensal({ dados, ano }: { dados: LinhaMes[]; ano: number }
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
           <XAxis
             dataKey="mes"
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={{ stroke: "#cbd5e1" }}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => numero(v)}
             width={60}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

@@ -16,7 +16,7 @@ import type { PontoAlimentos } from "@/lib/dados";
 import { mesAno, numero } from "@/lib/formato";
 
 export const COR_COMIDA = "#c2410c";
-export const COR_GERAL = "#475569";
+export const COR_GERAL = "#334155";
 
 type Ponto = { mes: string; geral: number | null; comida: number | null };
 
@@ -39,14 +39,14 @@ export function GraficoInflacao({ pontos }: { pontos: PontoAlimentos[] }) {
             dataKey="mes"
             tickFormatter={(m: string) => mesAno(`${m}-01`)}
             minTickGap={16}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => `${numero(v)}%`}
             width={56}
-            tick={{ fill: "#475569", fontSize: 14 }}
+            tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
             tickLine={false}
           />

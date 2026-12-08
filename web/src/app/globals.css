@@ -16,10 +16,10 @@
   --color-marca-800: #115e59;
   --color-marca-900: #134e4a;
 
-  --color-fundo: #f8fafc;
-  --color-texto: #1e293b;
-  --color-suave: #475569;
-  --color-borda: #e2e8f0;
+  --color-fundo: #eef2f6;
+  --color-texto: #0f172a;
+  --color-suave: #334155;
+  --color-borda: #cbd5e1;
 }
 
 html {
@@ -32,6 +32,21 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Parágrafos justificados a partir de telas médias. No celular ficam alinhados à esquerda:
+ * em coluna estreita, o texto justificado abre buracos entre as palavras e cansa a leitura.
+ * A hifenização (pt-BR) reduz esses espaços. Fica em @layer base para que `text-left` desligue onde
+ * o texto é curto (cards da página inicial, rótulos).
+ */
+@layer base {
+  @media (min-width: 640px) {
+    main p:not(.text-left p, p.text-left) {
+      text-align: justify;
+      hyphens: auto;
+    }
+  }
 }
 
 /* Foco visível para quem navega pelo teclado */
