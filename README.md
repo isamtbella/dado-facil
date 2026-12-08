@@ -5,7 +5,7 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 **Temas no ar**
 - **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
 - **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
-- **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/voo-regular-ativo-vra).
+- **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
 
 ## Como funciona
 

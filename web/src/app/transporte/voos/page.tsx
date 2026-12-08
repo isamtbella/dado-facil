@@ -58,7 +58,8 @@ export default async function PaginaVoos() {
           <div className="mt-4 space-y-3 text-base">
             <p>
               Os dados são do <strong>VRA (Voo Regular Ativo)</strong>, base da ANAC com o horário previsto e o
-              horário real de cada voo regular. A ANAC publica cada mês com cerca de dois meses de atraso.
+              horário real de cada voo regular. A ANAC publica um arquivo por mês, com cerca de dois meses de
+              atraso, em Voos e operações aéreas → Voo Regular Ativo (VRA).
             </p>
             <p>
               <strong>No horário</strong> quer dizer que o voo decolou até {tolerancia_min} minutos depois do
@@ -70,12 +71,12 @@ export default async function PaginaVoos() {
             </p>
           </div>
           <a
-            href="https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/voo-regular-ativo-vra"
+            href="https://sistemas.anac.gov.br/dadosabertos/"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
           >
-            Ver os dados na ANAC <ExternalLink size={18} aria-hidden="true" />
+            Portal de dados abertos da ANAC <ExternalLink size={18} aria-hidden="true" />
           </a>
         </article>
       </section>
