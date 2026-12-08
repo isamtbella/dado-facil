@@ -10,8 +10,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from monitora import amostra, config, exportar, pipeline
-from monitora.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
+from dadofacil import amostra, config, exportar, pipeline
+from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
 
 TRANSFORM = config.ROOT / "transform"
 

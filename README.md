@@ -14,7 +14,7 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 InfoDengue (API) + INPE, ANAC, ONS e ANEEL (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
-- **Coleta** (`src/monitora/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
+- **Coleta** (`src/dadofacil/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
 - **Queimadas**: só o satélite de referência do INPE (comparável entre anos). Meses fechados ficam em cache em `data/cache/queimadas/` e não são baixados de novo.
 - **Transformação** (`transform/`): dbt calcula a situação de cada tema (tendência, comparação com a média etc.), com testes de qualidade.
 - **Falha isolada**: se a fonte de um tema cair, os outros temas são atualizados normalmente e o site mantém a última versão do tema com problema.

@@ -1,7 +1,7 @@
-name: monitora
+name: dadofacil
 version: "0.1.0"
 config-version: 2
-profile: monitora
+profile: dadofacil
 
 model-paths: ["models"]
 seed-paths: ["seeds"]
@@ -19,7 +19,7 @@ vars:
   top_municipios: 10
 
 models:
-  monitora:
+  dadofacil:
     staging:
       +materialized: view
       +schema: staging
@@ -28,7 +28,7 @@ models:
       +schema: marts
 
 seeds:
-  monitora:
+  dadofacil:
     +schema: ref
     capitais:
       +column_types:

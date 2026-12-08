@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 
-from monitora.coletores.infodengue import capitais
+from dadofacil.coletores.infodengue import capitais
 
 INICIO = date(2025, 1, 5)  # domingo: início da semana epidemiológica 2025-01
 SEMANAS = 96
@@ -120,7 +120,7 @@ COMPANHIAS_EXEMPLO = {"AZU": 0.37, "GLO": 0.30, "TAM": 0.31, "PTB": 0.02}
 
 
 def gerar_voos(seed: int = 11, hoje: date = HOJE_QUEIMADAS, meses: int = 13) -> pd.DataFrame:
-    from monitora.coletores.anac_vra import _meses
+    from dadofacil.coletores.anac_vra import _meses
 
     rnd = random.Random(seed)
     qualidade = {icao: rnd.uniform(0.72, 0.93) for icao in AEROPORTOS_EXEMPLO}  # pontualidade típica

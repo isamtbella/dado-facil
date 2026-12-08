@@ -1,8 +1,8 @@
 """Ingestão: grava a camada raw no DuckDB, um módulo (tema) por vez.
 
 Uso:
-    python -m monitora.pipeline            # dados reais
-    python -m monitora.pipeline --sample   # dados de exemplo fictícios (sem internet)
+    python -m dadofacil.pipeline            # dados reais
+    python -m dadofacil.pipeline --sample   # dados de exemplo fictícios (sem internet)
 
 Se um módulo falhar, os outros seguem: a tabela raw dele fica vazia e o exportador
 mantém no site a última versão publicada daquele tema.
@@ -18,8 +18,8 @@ from datetime import UTC, datetime
 import duckdb
 import pandas as pd
 
-from monitora import amostra, config
-from monitora.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
+from dadofacil import amostra, config
+from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
 
 log = logging.getLogger("pipeline")
 

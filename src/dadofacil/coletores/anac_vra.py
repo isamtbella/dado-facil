@@ -25,7 +25,7 @@ from datetime import date
 
 import pandas as pd
 
-from monitora import config
+from dadofacil import config
 
 log = logging.getLogger(__name__)
 

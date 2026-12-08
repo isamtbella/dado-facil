@@ -28,14 +28,14 @@ jobs:
       - run: pip install -e .
 
       - name: Coletar (InfoDengue, INPE, ANAC, ONS e ANEEL)
-        run: python -m monitora.pipeline
+        run: python -m dadofacil.pipeline
 
       - name: Transformar e testar (dbt)
         working-directory: transform
         run: dbt build --profiles-dir .
 
       - name: Exportar JSON para o site
-        run: python -m monitora.exportar
+        run: python -m dadofacil.exportar
 
       - name: Publicar (commit dispara o deploy na Vercel)
         run: |

@@ -3,7 +3,7 @@
 A data "atualizado em" só muda quando o conteúdo dos dados muda (assinatura/hash),
 então republicar os mesmos dados não engana o leitor.
 
-Uso: python -m monitora.exportar   (ou: make exportar)
+Uso: python -m dadofacil.exportar   (ou: make exportar)
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import duckdb
 
-from monitora import config
+from dadofacil import config
 
 
 def _json(caminho: Path, dados) -> None:

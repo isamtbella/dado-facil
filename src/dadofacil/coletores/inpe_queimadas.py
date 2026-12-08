@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from monitora import config
+from dadofacil import config
 
 log = logging.getLogger(__name__)
 

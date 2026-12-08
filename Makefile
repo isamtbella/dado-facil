@@ -5,14 +5,14 @@ instalar:
 	cd web && npm ci
 
 amostra:            ## dados fictícios, sem internet
-	python -m monitora.pipeline --sample
+	python -m dadofacil.pipeline --sample
 	cd transform && dbt build --profiles-dir .
-	python -m monitora.exportar
+	python -m dadofacil.exportar
 
 dados:              ## dados reais do InfoDengue
-	python -m monitora.pipeline
+	python -m dadofacil.pipeline
 	cd transform && dbt build --profiles-dir .
-	python -m monitora.exportar
+	python -m dadofacil.exportar
 
 site:
 	cd web && npm run dev
