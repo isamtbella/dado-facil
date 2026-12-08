@@ -145,7 +145,11 @@ export default async function Sobre() {
         </p>
         <p>
           É um projeto independente, sem vínculo com órgãos públicos. Encontrou algum problema ou tem uma sugestão
-          de tema? Ela é bem-vinda.
+          de tema?{" "}
+          <Link href="/contato/" className="font-semibold text-marca-700 hover:underline">
+            Fale com a gente
+          </Link>
+          .
         </p>
       </div>
 

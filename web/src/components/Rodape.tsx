@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { dataBR } from "@/lib/formato";
 
 export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
@@ -13,6 +14,12 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
         <p>
           Dado Fácil é um projeto independente de dados abertos, sem vínculo com órgãos públicos. As
           informações vêm de fontes públicas, citadas em cada página.
+        </p>
+        <p>
+          Encontrou um problema ou tem uma ideia?{" "}
+          <Link href="/contato/" className="font-semibold text-marca-700 hover:underline">
+            Fale com a gente
+          </Link>
         </p>
       </div>
     </footer>
