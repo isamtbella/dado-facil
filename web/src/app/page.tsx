@@ -14,6 +14,7 @@ import {
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
 import type { BlocoRodovias, Produtos } from "@/lib/dados";
+import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { dataBR, numero } from "@/lib/formato";
 
 const pct = (v: number | null | undefined, casas = 1) =>
@@ -81,6 +82,8 @@ export default async function Inicio() {
   // Alimentos: só algumas áreas têm IPCA
   const alimentosBR = alimentos.locais.find((l) => l.local === "BR");
 
+  const aliquotas = Object.values(ICMS_GERAL).map((v) => v.aliquota);
+  const faixaIcms = `${numero(Math.min(...aliquotas))}% a ${numero(Math.max(...aliquotas))}%`;
   const cards: CardTema[] = [
     {
       href: "/saude/arboviroses/",
@@ -215,6 +218,27 @@ export default async function Inicio() {
       brasil: resumoRodovias("Brasil", rodovias.brasil),
       porUf: porUf((uf) =>
         rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
+      ),
+    },
+    {
+      href: "/impostos/",
+      categoria: "Impostos",
+      titulo: "Impostos do seu estado",
+      icone: "impostos",
+      dataDados: `conferido em ${ICMS_CONFERIDO}`,
+      brasil: {
+        onde: "Brasil",
+        destaque: `ICMS geral de ${faixaIcms}`,
+        detalhe: "conforme o estado; veja quem cobra o quê",
+      },
+      porUf: porUf((uf) =>
+        ICMS_GERAL[uf]
+          ? {
+              onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf,
+              destaque: `ICMS geral de ${numero(ICMS_GERAL[uf].aliquota, ICMS_GERAL[uf].aliquota % 1 ? 1 : 0)}%`,
+              detalhe: `IPVA do carro: ${IPVA[uf].carro}`,
+            }
+          : null,
       ),
     },
     {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bug, Briefcase, Car, Flame, Fuel, Plane, ShoppingBasket, Zap } from "lucide-react";
+import { ArrowRight, Bug, Briefcase, Car, Flame, Fuel, Plane, Receipt, ShoppingBasket, Zap } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
 
 export type Resumo = { onde: string; destaque: string; detalhe?: string };
@@ -11,7 +11,7 @@ export type CardTema = {
   href: string;
   categoria: string;
   titulo: string;
-  icone: "dengue" | "queimadas" | "voos" | "energia" | "emprego" | "alimentos" | "combustiveis" | "rodovias";
+  icone: "dengue" | "queimadas" | "voos" | "energia" | "emprego" | "alimentos" | "combustiveis" | "rodovias" | "impostos";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -26,6 +26,7 @@ const ICONES = {
   alimentos: ShoppingBasket,
   combustiveis: Fuel,
   rodovias: Car,
+  impostos: Receipt,
 };
 
 export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Record<string, string> }) {
