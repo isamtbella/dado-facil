@@ -64,7 +64,7 @@ export default async function PaginaEnergia() {
             </p>
             <p>
               A <strong>tarifa de cada distribuidora</strong> é a residencial comum (sem tarifa social), homologada
-              pela ANEEL. Ela muda uma vez por ano, no reajuste de cada empresa.
+              pela ANEEL. Ela muda pelo menos uma vez por ano, no reajuste de cada empresa, e às vezes em revisões extraordinárias.
             </p>
           </div>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
