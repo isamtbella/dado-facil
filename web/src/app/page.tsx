@@ -69,6 +69,8 @@ export default async function Inicio() {
   // Dengue: capitais
   const dengue = situacao.doencas["dengue"] ?? [];
   const emAlerta = dengue.filter((c) => c.nivel >= 3).length;
+  const chik = situacao.doencas["chikungunya"] ?? [];
+  const chikEmAlerta = chik.filter((c) => c.nivel >= 3).length;
   // Voos: Brasil e maior aeroporto de cada estado
   const voosBR = voos.locais.find((l) => l.local === "BR");
   // Emprego, queimadas e energia
@@ -83,20 +85,31 @@ export default async function Inicio() {
     {
       href: "/saude/arboviroses/",
       categoria: "Saúde",
-      titulo: "Dengue",
+      titulo: "Dengue e chikungunya",
       icone: "dengue",
       dataDados: `semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`,
       brasil: {
         onde: "Capitais do Brasil",
         destaque:
           emAlerta === 0
-            ? "Nenhuma capital em alerta laranja ou vermelho"
-            : `${emAlerta} ${emAlerta === 1 ? "capital" : "capitais"} em alerta laranja ou vermelho`,
+            ? "Dengue: nenhuma capital em alerta alto"
+            : `Dengue: ${emAlerta} ${emAlerta === 1 ? "capital" : "capitais"} em alerta alto`,
+        detalhe:
+          chikEmAlerta === 0
+            ? "Chikungunya: nenhuma em alerta alto"
+            : `Chikungunya: ${chikEmAlerta} em alerta alto`,
       },
       porUf: porUf((uf) => {
         const c = dengue.find((x) => x.uf === uf);
+        const k = chik.find((x) => x.uf === uf);
         return c
-          ? { onde: c.capital, destaque: `Alerta ${c.nivel_rotulo.toLowerCase()}`, detalhe: TENDENCIA[c.tendencia] }
+          ? {
+              onde: c.capital,
+              destaque: `Dengue: alerta ${c.nivel_rotulo.toLowerCase()}`,
+              detalhe: [TENDENCIA[c.tendencia], k ? `chikungunya: alerta ${k.nivel_rotulo.toLowerCase()}` : ""]
+                .filter(Boolean)
+                .join(" · "),
+            }
           : null;
       }),
     },
