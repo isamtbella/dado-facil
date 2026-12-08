@@ -1,13 +1,16 @@
 # Dado Fácil
 
-Portal de dados públicos de utilidade pública, explicados para qualquer pessoa entender.
+Portal de dados públicos de utilidade pública, explicados para qualquer pessoa entender. No ar em **[dado-facil.vercel.app](https://dado-facil.vercel.app)**.
+
+A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inicial mostra um card por tema com o resumo de lá; cada página abre direto no estado escolhido.
 
 **Temas no ar**
 - **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
-- **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
-- **Fumaça e qualidade do ar** nas capitais (na página de Queimadas): dias com partículas finas (PM2.5) acima do limite da OMS, mês a mês. Estimativa do modelo [CAMS](https://atmosphere.copernicus.eu/) (Copernicus), via [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api); para o ar de hoje, o site aponta o [SISAM do INPE](https://data.inpe.br/queimadas/sisam/).
+- **Queimadas e fumaça**, numa página só:
+  - **Qualidade do ar** nas capitais (no topo da página): média da semana e dias com partículas finas (PM2.5) acima do limite da OMS, mês a mês. Estimativa do modelo [CAMS](https://atmosphere.copernicus.eu/) (Copernicus), via [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api); para o ar de hoje, o site aponta o [SISAM do INPE](https://data.inpe.br/queimadas/sisam/).
+  - **Focos de queimadas** por estado e município: satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
 - **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
-- **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) a bandeira tarifária e a tarifa residencial de cada distribuidora (com simulador de consumo). Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
+- **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época), a bandeira tarifária e a tarifa residencial de cada distribuidora (com simulador de consumo). Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
 - **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
 - **Acidentes nas rodovias federais**: mortes, feridos graves e acidentes nas BRs por estado, contra o mesmo período do ano anterior, trechos de 10 km com mais mortes, principais causas e horários. Fonte: [dados abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf) (acidentes agrupados por ocorrência).
@@ -16,15 +19,17 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 ## Como funciona
 
 ```
-InfoDengue (API) + INPE, ANAC, ONS, ANEEL (CSV) e Novo Caged (FTP) + IBGE (API SIDRA) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue, IBGE e Open-Meteo (APIs) + INPE, ANAC, ONS, ANEEL, ANP e PRF (CSV) + Novo Caged (FTP) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/dadofacil/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
-- **Queimadas**: só o satélite de referência do INPE (comparável entre anos). Meses fechados ficam em cache em `data/cache/queimadas/` e não são baixados de novo.
+- **Queimadas**: só o satélite de referência do INPE (comparável entre anos).
+- **Cache** (`data/cache/`, versionado no Git): meses e anos fechados não são baixados de novo, e se uma fonte recusar o acesso a partir do GitHub Actions (servidor nos EUA), vale a última versão guardada. Temas com cache: queimadas, voos, energia, tarifas, emprego, alimentos, combustíveis e rodovias.
 - **Transformação** (`transform/`): dbt calcula a situação de cada tema (tendência, comparação com a média etc.), com testes de qualidade.
 - **Falha isolada**: se a fonte de um tema cair, os outros temas são atualizados normalmente e o site mantém a última versão do tema com problema.
 - **Publicação** (`web/public/dados/`): JSON lido pelo site no build. A data "atualizado em" só muda quando os dados mudam.
 - **Site** (`web/`): Next.js com exportação estática, Tailwind, Recharts e ícones Lucide.
+- **Contato**: a página `/contato` traz um formulário do [Tally](https://tally.so) para problemas e sugestões; as respostas ficam no Tally, e o contato de quem escreve é opcional.
 - **Automação**: toda terça o GitHub Actions coleta, testa e faz o commit dos dados, e a Vercel publica sozinha.
 
 ## Rodar localmente
@@ -38,18 +43,33 @@ make testes     # ruff + pytest + lint + build
 
 Enquanto os dados forem de amostra, o site exibe uma faixa de "dados de demonstração".
 
-### Novo Caged a partir do Brasil
+### Alimentar o cache a partir do Brasil
 
-O FTP do Ministério do Trabalho costuma recusar acessos de fora do país, e a Action roda nos EUA. Quando isso acontece, ela usa os meses já guardados em `data/cache/emprego/`. Para alimentar esse cache a partir de um computador no Brasil:
+Algumas fontes recusam ou cortam acessos de fora do país, e a Action roda nos EUA. Quando um tema continua com dados antigos ou de demonstração, rode o coletor dele num computador no Brasil e envie o cache:
+
+| Tema | Comando | Pasta do cache |
+|---|---|---|
+| Emprego (Novo Caged) | `python -m dadofacil.coletores.novo_caged` | `data/cache/emprego` |
+| Alimentos (IBGE) | `python -m dadofacil.coletores.ibge_ipca` | `data/cache/ipca` |
+| Tarifas (ANEEL) | `python -m dadofacil.coletores.aneel_tarifas` | `data/cache/tarifas` |
+| Combustíveis (ANP) | `python -m dadofacil.coletores.anp_combustiveis` | `data/cache/combustiveis` |
+| Rodovias (PRF) | `python -m dadofacil.coletores.prf_acidentes` | `data/cache/rodovias` |
 
 ```bash
-python -m dadofacil.coletores.novo_caged
-git add data/cache/emprego && git commit -m "cache do Caged" && git push
+git add data/cache && git commit -m "cache" && git push
 ```
+
+Depois, rode a Action **Atualizar dados** pelo botão *Run workflow* (o *Re-run* de uma execução antiga usa o código daquela época).
+
+### Notas sobre os dados
+
+- **Tarifas**: a ANEEL às vezes divide a mesma resolução em dois períodos (até 31/12 e a partir de 01/01) com o mesmo valor; o coletor junta os dois para não contar como reajuste.
+- **Alimentos**: o IPCA cobre 16 áreas do país. Nos estados fora da pesquisa (Rondônia, por exemplo) o site mostra o número do Brasil e avisa.
+- **Rodovias**: vale só para as BRs atendidas pela PRF; os links dos arquivos (no Google Drive) são lidos da página da PRF a cada coleta.
 
 ## Próximos temas
 
-Energia solar por município (ANEEL), nível dos rios (ANA).
+Energia solar por município (ANEEL), nível dos rios (ANA; aguarda credenciais do HidroWebService, que serão guardadas como *secrets* do GitHub). Sugestões chegam pelo formulário da página de contato.
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.

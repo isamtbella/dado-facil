@@ -9,7 +9,7 @@ amostra:            ## dados fictícios, sem internet
 	cd transform && dbt build --profiles-dir .
 	python -m dadofacil.exportar
 
-dados:              ## dados reais do InfoDengue
+dados:              ## dados reais de todas as fontes
 	python -m dadofacil.pipeline
 	cd transform && dbt build --profiles-dir .
 	python -m dadofacil.exportar
