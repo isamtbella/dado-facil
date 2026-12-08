@@ -67,7 +67,7 @@ export default async function Sobre() {
       modulo: "voos",
     },
     {
-      tema: "Reservatórios e conta de luz",
+      tema: "Conta de luz e reservatórios",
       href: "/energia/reservatorios/",
       fonte: "ONS e ANEEL",
       ritmo: "diário e mensal",

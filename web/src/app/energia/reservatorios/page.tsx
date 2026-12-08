@@ -6,7 +6,7 @@ import { PainelTarifas } from "@/components/energia/PainelTarifas";
 import { lerResumoEnergia, lerSerieEnergia, lerTarifas } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: "Reservatórios e conta de luz",
+  title: "Conta de luz e reservatórios",
   description: "Nível dos reservatórios das hidrelétricas e a bandeira tarifária da conta de luz, com dados do ONS e da ANEEL.",
 };
 
@@ -18,17 +18,17 @@ export default async function PaginaEnergia() {
       {(resumo.amostra || tarifas.amostra) && <AvisoAmostra />}
       <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Água e energia</p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">Reservatórios e conta de luz</h1>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Conta de luz e reservatórios</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          A maior parte da energia do Brasil vem de hidrelétricas. Quando os reservatórios baixam, o país liga
-          usinas mais caras e a conta de luz pode subir. Veja a bandeira deste mês e como está a água guardada.
+          Quanto custa o kWh na sua distribuidora, qual é a bandeira do mês e como está a água guardada nas
+          hidrelétricas, de onde vem a maior parte da energia do país.
         </p>
       </header>
 
-      <PainelEnergia resumo={resumo} serie={serie} />
+      <PainelTarifas tarifas={tarifas} bandeira={resumo.bandeira_atual} />
 
       <div className="mt-8">
-        <PainelTarifas tarifas={tarifas} bandeira={resumo.bandeira_atual} />
+        <PainelEnergia resumo={resumo} serie={serie} />
       </div>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
