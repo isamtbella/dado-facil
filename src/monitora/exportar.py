@@ -248,6 +248,71 @@ def _voos(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+BANDEIRAS = {
+    "verde": "Verde",
+    "amarela": "Amarela",
+    "vermelha1": "Vermelha – patamar 1",
+    "vermelha2": "Vermelha – patamar 2",
+    "escassez": "Escassez hídrica",
+}
+MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
+def _bandeira(row) -> dict:
+    competencia, chave, nome_original, adicional = row
+    return {
+        "competencia": competencia.strftime("%Y-%m"),
+        "rotulo": f"{MESES[competencia.month - 1]} de {competencia.year}",
+        "rotulo_curto": f"{MESES_CURTOS[competencia.month - 1]}/{str(competencia.year)[2:]}",
+        "bandeira": chave,
+        "nome": BANDEIRAS.get(chave, nome_original),
+        "adicional_100kwh": None if adicional is None else round(float(adicional), 2),
+    }
+
+
+def energia_resumo(con: duckdb.DuckDBPyConnection) -> dict:
+    cols = [
+        "local", "nome", "data", "pct", "pct_ano_anterior", "media_historica", "minimo_historico",
+        "anos_historico", "participacao_pct",
+    ]  # fmt: skip
+    linhas = [
+        dict(zip(cols, r, strict=True))
+        for r in con.execute(
+            f"select {', '.join(cols)} from marts.fct_ear_resumo order by local = 'SIN' desc, participacao_pct desc"
+        ).fetchall()
+    ]
+    data_ref = linhas[0]["data"]
+    bandeiras = con.execute(
+        "select competencia, bandeira, nome_original, adicional_100kwh from staging.stg_bandeiras order by competencia"
+    ).fetchall()
+    mes_ref = data_ref.replace(day=1)
+    passadas = [b for b in bandeiras if b[0] <= mes_ref]
+    futuras = [b for b in bandeiras if b[0] > mes_ref]
+    for d in linhas:
+        d["data"] = d.pop("data").isoformat()
+        for k in ("pct", "pct_ano_anterior", "media_historica", "minimo_historico"):
+            d[k] = _arred(d[k])
+        d["participacao_pct"] = None if d["participacao_pct"] is None else int(d["participacao_pct"])
+        d["dif_media_pp"] = None if d["media_historica"] is None else round(d["pct"] - d["media_historica"], 1)
+    return {
+        "data_ref": data_ref.isoformat(),
+        "locais": linhas,
+        "bandeira_atual": _bandeira(passadas[-1]) if passadas else None,
+        "bandeira_proxima": _bandeira(futuras[0]) if futuras else None,
+        "bandeiras": [_bandeira(b) for b in bandeiras[-24:]],
+    }
+
+
+def energia_serie(con: duckdb.DuckDBPyConnection) -> dict:
+    """{local: {ano: [% a cada 7 dias, 53 posições]}}"""
+    saida: dict[str, dict[str, list]] = {}
+    for local, ano, dia, pct in con.execute(
+        "select local, ano, dia_ano, pct from marts.fct_ear_diario where (dia_ano - 1) % 7 = 0 order by 1, 2, 3"
+    ).fetchall():
+        saida.setdefault(local, {}).setdefault(str(ano), [None] * 53)[(dia - 1) // 7] = _arred(pct)
+    return saida
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -284,6 +349,10 @@ def main() -> None:
                 "queimadas/municipios.json": queimadas_municipios(con),
             },
             "voos": lambda: _voos(con),
+            "energia": lambda: {
+                "energia/resumo.json": energia_resumo(con),
+                "energia/serie.json": energia_serie(con),
+            },
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -301,8 +370,10 @@ def main() -> None:
                 modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
             elif modulo == "queimadas":
                 modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
-            else:
+            elif modulo == "voos":
                 modulos[modulo] = {"ano": principal["mes_ref"]["ano"], "mes": principal["mes_ref"]["mes"]}
+            else:
+                modulos[modulo] = {"data": principal["data_ref"]}
             modulos[modulo]["amostra"] = fonte == "amostra"
 
     assinatura = _assinatura(destino)

@@ -93,3 +93,37 @@ models:
       - dbt_utils_unique_combination:
           arguments:
             colunas: [local, empresa]
+
+  - name: stg_ear
+    columns:
+      - name: local
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [SE, S, NE, N]
+
+  - name: stg_bandeiras
+    columns:
+      - name: competencia
+        data_tests: [unique, not_null]
+      - name: bandeira
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: fct_ear_diario
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, data]
+    columns:
+      - name: pct
+        data_tests:
+          - not_null
+
+  - name: fct_ear_resumo
+    columns:
+      - name: local
+        data_tests: [unique, not_null]

@@ -27,16 +27,17 @@ const CATEGORIAS = [
     href: "/transporte/voos/",
   },
   {
+    categoria: "Água e energia",
+    titulo: "Reservatórios e conta de luz",
+    texto: "Nível das hidrelétricas e a bandeira tarifária do mês, que pesa na conta de luz.",
+    icone: Zap,
+    href: "/energia/reservatorios/",
+  },
+  {
     categoria: "Trabalho",
     titulo: "Emprego formal",
     texto: "Vagas com carteira assinada criadas e fechadas, por setor e região.",
     icone: Briefcase,
-  },
-  {
-    categoria: "Energia",
-    titulo: "Energia elétrica",
-    texto: "Crescimento da energia solar e qualidade do fornecimento por região.",
-    icone: Zap,
   },
 ];
 

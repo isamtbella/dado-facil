@@ -6,11 +6,12 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 - **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
 - **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
 - **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
+- **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) e a bandeira tarifária da conta de luz. Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 
 ## Como funciona
 
 ```
-InfoDengue (API) + INPE e ANAC (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue (API) + INPE, ANAC, ONS e ANEEL (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/monitora/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
@@ -34,7 +35,7 @@ Enquanto os dados forem de amostra, o site exibe uma faixa de "versão de demons
 
 ## Próximos temas
 
-Emprego formal (Novo Caged), energia solar (ANEEL).
+Energia solar por município (ANEEL), nível dos rios (ANA), emprego formal (Novo Caged).
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.

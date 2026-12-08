@@ -19,42 +19,43 @@ import duckdb
 import pandas as pd
 
 from monitora import amostra, config
-from monitora.coletores import anac_vra, infodengue, inpe_queimadas
+from monitora.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
 
 log = logging.getLogger("pipeline")
 
-# módulo -> (tabela raw, coletor real, gerador de exemplo, colunas mínimas se vier vazio)
-MODULOS: dict[str, tuple[str, Callable[[], pd.DataFrame], Callable[[], pd.DataFrame], list[str]]] = {
+COLUNAS_INFODENGUE = [
+    "data_iniSE", "SE", "casos_est", "casos", "p_inc100k", "nivel", "Rt", "pop", "receptivo", "transmissao",
+    "geocode", "doenca",
+]  # fmt: skip
+
+
+def _uma(tabela: str, funcao: Callable[[], pd.DataFrame]) -> Callable[[], dict[str, pd.DataFrame]]:
+    return lambda: {tabela: funcao()}
+
+
+# módulo -> (tabelas raw com as colunas mínimas se vierem vazias, coletor real, gerador de exemplo).
+# Coletor e gerador devolvem {tabela: DataFrame}.
+Coletor = Callable[[], dict[str, pd.DataFrame]]
+MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
     "arboviroses": (
-        "infodengue",
-        infodengue.coletar,
-        amostra.gerar,
-        [
-            "data_iniSE",
-            "SE",
-            "casos_est",
-            "casos",
-            "p_inc100k",
-            "nivel",
-            "Rt",
-            "pop",
-            "receptivo",
-            "transmissao",
-            "geocode",
-            "doenca",
-        ],  # fmt: skip
+        {"infodengue": COLUNAS_INFODENGUE},
+        _uma("infodengue", infodengue.coletar),
+        _uma("infodengue", amostra.gerar),
     ),
     "queimadas": (
-        "queimadas",
-        inpe_queimadas.coletar,
-        amostra.gerar_queimadas,
-        ["mes", "uf", "municipio", "focos", "fechado"],
+        {"queimadas": ["mes", "uf", "municipio", "focos", "fechado"]},
+        _uma("queimadas", inpe_queimadas.coletar),
+        _uma("queimadas", amostra.gerar_queimadas),
     ),
     "voos": (
-        "voos",
-        anac_vra.coletar,
-        amostra.gerar_voos,
-        anac_vra.COLUNAS,
+        {"voos": anac_vra.COLUNAS},
+        _uma("voos", anac_vra.coletar),
+        _uma("voos", amostra.gerar_voos),
+    ),
+    "energia": (
+        {"ear": ons_aneel.COLUNAS_EAR, "bandeiras": ons_aneel.COLUNAS_BANDEIRA},
+        ons_aneel.coletar,
+        amostra.gerar_energia,
     ),
 }
 
@@ -74,16 +75,17 @@ def rodar(sample: bool = False) -> list[str]:
     config.DUCKDB_PATH.parent.mkdir(parents=True, exist_ok=True)
     falhas, origem = [], []
     with duckdb.connect(str(config.DUCKDB_PATH)) as con:
-        for modulo, (tabela, coletor, exemplo, colunas) in MODULOS.items():
+        for modulo, (tabelas, coletor, exemplo) in MODULOS.items():
             try:
-                df = exemplo() if sample else coletor()
+                dados = exemplo() if sample else coletor()
                 fonte = "amostra" if sample else "oficial"
             except Exception as e:  # noqa: BLE001 - um tema com problema não derruba os outros
                 log.error("Módulo %s falhou: %s", modulo, e)
                 print(f"::warning::Módulo {modulo} não foi atualizado: {e}")
                 falhas.append(modulo)
-                df, fonte = pd.DataFrame(columns=colunas), "falhou"
-            gravar_raw(con, tabela, df)
+                dados, fonte = {t: pd.DataFrame(columns=c) for t, c in tabelas.items()}, "falhou"
+            for tabela, df in dados.items():
+                gravar_raw(con, tabela, df)
             origem.append((modulo, fonte))
         # A origem de cada módulo vai para o site, que avisa quando os dados são fictícios
         con.execute("create or replace table raw.origem (modulo varchar, fonte varchar)")

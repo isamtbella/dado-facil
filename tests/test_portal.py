@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from monitora import amostra, config, exportar, pipeline
-from monitora.coletores import anac_vra, infodengue, inpe_queimadas
+from monitora.coletores import anac_vra, infodengue, inpe_queimadas, ons_aneel
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -268,3 +268,50 @@ def test_voos_publicados(publicado):
     assert all(loc["voos"] >= 100 for loc in r["locais"][1:])
     mensal = _ler(publicado, "voos/mensal.json")
     assert len(mensal["BR"]) == 13
+
+
+# ------------------------------------------------------------------------------------------
+# Água e energia (ONS + ANEEL)
+# ------------------------------------------------------------------------------------------
+
+
+def test_ler_ear_do_ons():
+    csv = (
+        "id_subsistema;nom_subsistema;ear_data;ear_max_subsistema;ear_verif_subsistema_mwmes;"
+        "ear_verif_subsistema_percentual\n"
+        "SE;SUDESTE;2026-11-19;204000.5;102000.25;50.0\n"
+        "N;NORTE;2026-11-19;15300;7650;50,0\n"
+    )
+    df = ons_aneel.ler_ear(csv.encode())
+    assert df.to_dict("records")[0] == {
+        "subsistema": "SUDESTE",
+        "data": "2026-11-19",
+        "ear_max": 204000.5,
+        "ear_verificada": 102000.25,
+    }
+
+
+def test_ler_bandeiras_da_aneel_fica_com_a_versao_mais_recente():
+    csv = (
+        "DatGeracaoConjuntoDados;DatCompetencia;NomBandeiraAcionada;VlrAdicionalBandeira\n"
+        "2026-10-01;2026-11-01;Amarela;18,85\n"
+        "2026-10-31;2026-11-01;Vermelha Patamar 1;44,63\n"
+        "2026-10-31;2026-10-01;Verde;0\n"
+    )
+    df = ons_aneel.ler_bandeiras(csv.encode("latin-1"))
+    assert df.to_dict("records") == [
+        {"competencia": "2026-10", "bandeira": "Verde", "adicional": 0.0},
+        {"competencia": "2026-11", "bandeira": "Vermelha Patamar 1", "adicional": 44.63},
+    ]
+
+
+def test_energia_publicada(publicado):
+    r = _ler(publicado, "energia/resumo.json")
+    assert r["amostra"] is True
+    assert [loc["local"] for loc in r["locais"]][0] == "SIN"
+    assert {loc["local"] for loc in r["locais"]} == {"SIN", "SE", "S", "NE", "N"}
+    assert sum(loc["participacao_pct"] for loc in r["locais"][1:]) in range(99, 102)
+    assert r["bandeira_atual"]["competencia"] == "2026-11"
+    assert r["bandeira_atual"]["adicional_100kwh"] == 4.46  # 44,63 R$/MWh -> R$ 4,46 a cada 100 kWh
+    serie = _ler(publicado, "energia/serie.json")
+    assert all(len(v) == 53 for anos in serie.values() for v in anos.values())

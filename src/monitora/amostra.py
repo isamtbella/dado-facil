@@ -151,3 +151,47 @@ def gerar_voos(seed: int = 11, hoje: date = HOJE_QUEIMADAS, meses: int = 13) -> 
                     }
                 )
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Água e energia: reservatórios (EAR, ONS) e bandeiras (ANEEL) FICTÍCIOS
+# ---------------------------------------------------------------------------------------------
+
+SUBSISTEMAS_EXEMPLO = {
+    "SUDESTE": (204_000, 0.62),
+    "SUL": (20_000, 0.70),
+    "NORDESTE": (51_800, 0.55),
+    "NORTE": (15_300, 0.65),
+}
+BANDEIRAS_EXEMPLO = {"Verde": 0.0, "Amarela": 18.85, "Vermelha P1": 44.63, "Vermelha P2": 78.77}
+
+
+def gerar_energia(seed: int = 5, hoje: date = HOJE_QUEIMADAS, anos: int = 10) -> dict[str, pd.DataFrame]:
+    rnd = random.Random(seed)
+    linhas = []
+    inicio = date(hoje.year - anos, 1, 1)
+    fator_ano = {a: rnd.uniform(-0.12, 0.12) for a in range(inicio.year, hoje.year + 1)}
+    for nome, (maximo, media) in SUBSISTEMAS_EXEMPLO.items():
+        d = inicio
+        while d < hoje:
+            doy = d.timetuple().tm_yday
+            # cheio no fim da estação chuvosa (abril), mais baixo no fim da seca (novembro)
+            sazonal = 0.22 * math.cos(2 * math.pi * (doy - 110) / 365)
+            pct = min(0.98, max(0.08, media + sazonal + fator_ano[d.year] + rnd.uniform(-0.01, 0.01)))
+            linhas.append(
+                {"subsistema": nome, "data": d.isoformat(), "ear_max": maximo, "ear_verificada": round(maximo * pct, 1)}
+            )
+            d += timedelta(days=1)
+    bandeiras = []
+    a, m = hoje.year - 2, hoje.month
+    while (a, m) <= (hoje.year, hoje.month + 1):
+        nome = (
+            ["Verde", "Verde", "Amarela", "Vermelha P1", "Vermelha P2", "Amarela"][(m + a) % 6]
+            if m in range(6, 12)
+            else "Verde"
+        )
+        bandeiras.append({"competencia": f"{a}-{m:02d}", "bandeira": nome, "adicional": BANDEIRAS_EXEMPLO[nome]})
+        m += 1
+        if m == 13:
+            a, m = a + 1, 1
+    return {"ear": pd.DataFrame(linhas), "bandeiras": pd.DataFrame(bandeiras)}

@@ -121,3 +121,42 @@ export type CompanhiasVoos = Record<string, CompanhiaVoos[]>;
 export const lerResumoVoos = () => ler<ResumoVoos>("voos/resumo.json");
 export const lerMensalVoos = () => ler<MensalVoos>("voos/mensal.json");
 export const lerCompanhiasVoos = () => ler<CompanhiasVoos>("voos/companhias.json");
+
+// ---- Água e energia ----
+export type LocalEnergia = {
+  local: string; // SIN, SE, S, NE, N
+  nome: string;
+  pct: number;
+  pct_ano_anterior: number | null;
+  media_historica: number | null;
+  minimo_historico: number | null;
+  anos_historico: number | null;
+  participacao_pct: number | null;
+  dif_media_pp: number | null;
+};
+
+export type ChaveBandeira = "verde" | "amarela" | "vermelha1" | "vermelha2" | "escassez";
+
+export type Bandeira = {
+  competencia: string;
+  rotulo: string;
+  rotulo_curto: string;
+  bandeira: ChaveBandeira | null;
+  nome: string;
+  adicional_100kwh: number | null;
+};
+
+export type ResumoEnergia = {
+  amostra?: boolean;
+  data_ref: string;
+  locais: LocalEnergia[];
+  bandeira_atual: Bandeira | null;
+  bandeira_proxima: Bandeira | null;
+  bandeiras: Bandeira[];
+};
+
+// {local: {ano: [% a cada 7 dias, 53 posições]}}
+export type SerieEnergia = Record<string, Record<string, (number | null)[]>>;
+
+export const lerResumoEnergia = () => ler<ResumoEnergia>("energia/resumo.json");
+export const lerSerieEnergia = () => ler<SerieEnergia>("energia/serie.json");

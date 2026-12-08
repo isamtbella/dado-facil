@@ -10,5 +10,9 @@ sources:
         description: Focos do satélite de referência do INPE agregados por mês, UF e município.
       - name: voos
         description: Voos domésticos regulares (ANAC/VRA) agregados por mês, companhia e aeroporto de origem.
+      - name: ear
+        description: Energia armazenada nos reservatórios (ONS), por subsistema e dia.
+      - name: bandeiras
+        description: Bandeira tarifária acionada em cada mês (ANEEL).
       - name: origem
         description: Origem dos dados de cada módulo (oficial, amostra ou falhou).

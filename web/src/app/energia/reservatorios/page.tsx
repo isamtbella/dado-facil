@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import { ExternalLink } from "lucide-react";
+import { AvisoAmostra } from "@/components/AvisoAmostra";
+import { PainelEnergia } from "@/components/energia/PainelEnergia";
+import { lerResumoEnergia, lerSerieEnergia } from "@/lib/dados";
+
+export const metadata: Metadata = {
+  title: "Reservatórios e conta de luz",
+  description: "Nível dos reservatórios das hidrelétricas e a bandeira tarifária da conta de luz, com dados do ONS e da ANEEL.",
+};
+
+export default async function PaginaEnergia() {
+  const [resumo, serie] = await Promise.all([lerResumoEnergia(), lerSerieEnergia()]);
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-8">
+      {resumo.amostra && <AvisoAmostra />}
+      <header className="mb-6">
+        <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Água e energia</p>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Reservatórios e conta de luz</h1>
+        <p className="mt-3 max-w-3xl text-lg text-suave">
+          A maior parte da energia do Brasil vem de hidrelétricas. Quando os reservatórios baixam, o país liga
+          usinas mais caras e a conta de luz pode subir. Veja a bandeira deste mês e como está a água guardada.
+        </p>
+      </header>
+
+      <PainelEnergia resumo={resumo} serie={serie} />
+
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Como economizar</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
+            <li>Chuveiro elétrico costuma ser o maior gasto da casa: banhos mais curtos fazem diferença.</li>
+            <li>Ar-condicionado em 23 °C a 24 °C, com portas e janelas fechadas e filtros limpos.</li>
+            <li>Geladeira longe do fogão e do sol, com a borracha da porta vedando bem.</li>
+            <li>Desligue da tomada aparelhos que ficam em modo de espera e prefira lâmpadas de LED.</li>
+          </ul>
+          <p className="mt-4 text-sm text-suave">
+            Em meses de bandeira vermelha, cada kWh economizado pesa mais no valor da conta.
+          </p>
+        </article>
+
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Sobre os dados</h2>
+          <div className="mt-4 space-y-3 text-base">
+            <p>
+              O nível dos reservatórios é a <strong>energia armazenada</strong> publicada pelo{" "}
+              <strong>ONS</strong> (Operador Nacional do Sistema Elétrico): quanta energia daria para gerar
+              com a água guardada, em relação ao máximo possível.
+            </p>
+            <p>
+              O país é dividido em quatro regiões elétricas interligadas. A média para esta época considera
+              o mesmo dia do ano nos anos anteriores.
+            </p>
+            <p>
+              A <strong>bandeira tarifária</strong> é definida todo mês pela <strong>ANEEL</strong> e vale
+              para quem é atendido pelo sistema interligado, ou seja, quase todo o país. O acréscimo aparece na
+              conta junto com os impostos da sua distribuidora.
+            </p>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+            <a
+              href="https://dados.ons.org.br/dataset/ear-diario-por-subsistema"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+            >
+              Dados do ONS <ExternalLink size={18} aria-hidden="true" />
+            </a>
+            <a
+              href="https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+            >
+              Bandeiras na ANEEL <ExternalLink size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </article>
+      </section>
+    </div>
+  );
+}
