@@ -384,6 +384,55 @@ def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+def _alimentos(con: duckdb.DuckDBPyConnection) -> dict:
+    ultimo = con.execute("select max(mes) from staging.stg_ipca").fetchone()[0]
+    linhas = con.execute(
+        """select s.local, any_value(s.local_nome),
+                  max(s.valor) filter (where s.codigo = 'geral' and s.variavel = '12m'),
+                  max(s.valor) filter (where s.codigo = '1' and s.variavel = '12m'),
+                  max(s.valor) filter (where s.codigo = '11' and s.variavel = '12m'),
+                  max(s.valor) filter (where s.codigo = '11' and s.variavel = 'mes')
+           from staging.stg_ipca s where s.mes = ?
+           group by s.local
+           order by s.local = 'BR' desc, any_value(s.local_nome)""",
+        [ultimo],
+    ).fetchall()
+    locais = [
+        {
+            "local": r[0],
+            "nome": "Brasil" if r[0] == "BR" else r[1],
+            "geral_12m": _arred(r[2], 2),
+            "alimentos_12m": _arred(r[3], 2),
+            "domicilio_12m": _arred(r[4], 2),
+            "domicilio_mes": _arred(r[5], 2),
+        }
+        for r in linhas
+    ]
+    itens: dict[str, list] = {}
+    for local, codigo, categoria, nivel, v12, vmes in con.execute(
+        "select local, codigo, categoria, nivel, var_12m, var_mes from marts.fct_ipca_alimentos "
+        "where var_12m is not null order by local, var_12m desc"
+    ).fetchall():
+        itens.setdefault(local, []).append([categoria, codigo, nivel, _arred(v12, 2), _arred(vmes, 2)])
+    serie: dict[str, list] = {}
+    for local, mes, geral, domicilio in con.execute(
+        "select local, mes, geral_12m, domicilio_12m from marts.fct_ipca_serie order by local, mes"
+    ).fetchall():
+        serie.setdefault(local, []).append([mes.strftime("%Y-%m"), _arred(geral, 2), _arred(domicilio, 2)])
+    return {
+        "alimentos/resumo.json": {
+            "mes_ref": {
+                "ano": ultimo.year,
+                "mes": ultimo.month,
+                "rotulo": f"{MESES[ultimo.month - 1]} de {ultimo.year}",
+            },
+            "locais": locais,
+        },
+        "alimentos/itens.json": itens,
+        "alimentos/serie.json": serie,
+    }
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -425,6 +474,7 @@ def main() -> None:
                 "energia/serie.json": energia_serie(con),
             },
             "emprego": lambda: _emprego(con),
+            "alimentos": lambda: _alimentos(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -442,7 +492,7 @@ def main() -> None:
                 modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
             elif modulo == "queimadas":
                 modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
-            elif modulo in ("voos", "emprego"):
+            elif modulo in ("voos", "emprego", "alimentos"):
                 modulos[modulo] = {"ano": principal["mes_ref"]["ano"], "mes": principal["mes_ref"]["mes"]}
             else:
                 modulos[modulo] = {"data": principal["data_ref"]}

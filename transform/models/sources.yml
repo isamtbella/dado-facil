@@ -18,5 +18,7 @@ sources:
         description: Novo Caged agregado por competência, UF (código IBGE), município e grande setor.
       - name: municipios
         description: Nomes dos municípios (IBGE), código de 6 dígitos.
+      - name: ipca
+        description: IPCA (SIDRA, tabela 7060) por local, variável (mes ou 12m), período e categoria.
       - name: origem
         description: Origem dos dados de cada módulo (oficial, amostra ou falhou).

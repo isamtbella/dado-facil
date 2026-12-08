@@ -152,3 +152,18 @@ models:
       - dbt_utils_unique_combination:
           arguments:
             colunas: [local, uf, municipio]
+
+  - name: fct_ipca_serie
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, mes]
+
+  - name: fct_ipca_alimentos
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, codigo]
+    columns:
+      - name: nivel
+        data_tests: [not_null]

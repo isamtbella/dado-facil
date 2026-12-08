@@ -19,7 +19,7 @@ import duckdb
 import pandas as pd
 
 from dadofacil import amostra, config
-from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, novo_caged, ons_aneel
+from dadofacil.coletores import anac_vra, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
 
 log = logging.getLogger("pipeline")
 
@@ -61,6 +61,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"emprego": novo_caged.COLUNAS, "municipios": ["codigo", "nome"]},
         novo_caged.coletar,
         amostra.gerar_emprego,
+    ),
+    "alimentos": (
+        {"ipca": ibge_ipca.COLUNAS},
+        _uma("ipca", ibge_ipca.coletar),
+        _uma("ipca", amostra.gerar_alimentos),
     ),
 }
 

@@ -8,11 +8,12 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 - **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://sistemas.anac.gov.br/dadosabertos/) (Voos e operações aéreas → Voo Regular Ativo).
 - **Água e energia**: nível dos reservatórios das hidrelétricas (Brasil e por região, contra a média para a época) e a bandeira tarifária da conta de luz. Fontes: [ONS](https://dados.ons.org.br/dataset/ear-diario-por-subsistema) e [ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
+- **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
 
 ## Como funciona
 
 ```
-InfoDengue (API) + INPE, ANAC, ONS, ANEEL (CSV) e Novo Caged (FTP) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue (API) + INPE, ANAC, ONS, ANEEL (CSV) e Novo Caged (FTP) + IBGE (API SIDRA) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/dadofacil/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.

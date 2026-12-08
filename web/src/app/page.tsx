@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bug, Briefcase, Flame, Plane, Zap } from "lucide-react";
+import { ArrowRight, Bug, Briefcase, Flame, Plane, ShoppingBasket, Zap } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { lerResumoQueimadas, lerResumoVoos, lerSituacao } from "@/lib/dados";
 import { numero, periodoSemana } from "@/lib/formato";
@@ -39,6 +39,13 @@ const CATEGORIAS = [
     texto: "Vagas com carteira assinada abertas e fechadas, por estado, setor e cidade.",
     icone: Briefcase,
     href: "/trabalho/emprego/",
+  },
+  {
+    categoria: "Alimentação",
+    titulo: "Preço dos alimentos",
+    texto: "Quanto arroz, feijão, café e outros itens subiram ou caíram no mês e em 12 meses.",
+    icone: ShoppingBasket,
+    href: "/alimentacao/precos/",
   },
 ];
 

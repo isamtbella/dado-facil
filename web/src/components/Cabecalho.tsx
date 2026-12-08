@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 
 const LINKS = [
-  { href: "/", rotulo: "Início" },
   { href: "/saude/arboviroses/", rotulo: "Dengue" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas" },
   { href: "/transporte/voos/", rotulo: "Voos" },
   { href: "/energia/reservatorios/", rotulo: "Energia" },
   { href: "/trabalho/emprego/", rotulo: "Emprego" },
+  { href: "/alimentacao/precos/", rotulo: "Alimentos" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

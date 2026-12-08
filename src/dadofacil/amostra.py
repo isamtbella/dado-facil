@@ -241,3 +241,43 @@ def gerar_emprego(seed: int = 3, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.Da
                         }
                     )
     return {"emprego": pd.DataFrame(linhas), "municipios": pd.DataFrame(municipios)}
+
+
+# ---------------------------------------------------------------------------------------------
+# Preço dos alimentos: IPCA FICTÍCIO no formato do coletor do SIDRA
+# ---------------------------------------------------------------------------------------------
+
+LOCAIS_IPCA_EXEMPLO = {"BR": "Brasil", "1501": "Belém - PA", "1200401": "Rio Branco - AC", "3501": "São Paulo - SP"}
+CATEGORIAS_IPCA_EXEMPLO = [
+    "Índice geral", "1.Alimentação e bebidas", "11.Alimentação no domicílio", "12.Alimentação fora do domicílio",
+    "1101.Cereais, leguminosas e oleaginosas", "1101002.Arroz", "1101051.Feijão - carioca (rajado)",
+    "1103003.Batata-inglesa", "1103028.Tomate", "1105.Frutas", "1105010.Banana - prata", "1107.Carnes",
+    "1107018.Contrafilé", "1107031.Carne de porco", "1110010.Frango inteiro", "1111004.Leite longa vida",
+    "1111019.Queijo", "1112015.Pão francês", "1113013.Ovo de galinha", "1114022.Café moído", "1116010.Óleo de soja",
+    "1117001.Açúcar refinado", "1114083.Refrigerante e água mineral", "1201001.Refeição", "1201003.Lanche",
+]  # fmt: skip
+
+
+def gerar_alimentos(seed: int = 9, hoje: date = HOJE_QUEIMADAS) -> pd.DataFrame:
+    from dadofacil.coletores.anac_vra import _meses
+
+    rnd = random.Random(seed)
+    tendencia = {c: rnd.uniform(-0.8, 1.4) for c in CATEGORIAS_IPCA_EXEMPLO}
+    tendencia["Índice geral"] = 0.38
+    linhas = []
+    for local, nome in LOCAIS_IPCA_EXEMPLO.items():
+        for ano, mes in _meses(hoje, 13):
+            for cat in CATEGORIAS_IPCA_EXEMPLO:
+                base = tendencia[cat] + rnd.uniform(-0.3, 0.3)
+                for variavel, valor in (("mes", base + rnd.uniform(-1, 1)), ("12m", base * 12 + rnd.uniform(-3, 3))):
+                    linhas.append(
+                        {
+                            "local": local,
+                            "local_nome": nome,
+                            "variavel": variavel,
+                            "periodo": f"{ano}{mes:02d}",
+                            "categoria": cat,
+                            "valor": round(valor, 2),
+                        }
+                    )
+    return pd.DataFrame(linhas)

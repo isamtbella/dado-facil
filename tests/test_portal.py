@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from dadofacil import amostra, config, exportar, pipeline
-from dadofacil.coletores import anac_vra, infodengue, inpe_queimadas, novo_caged, ons_aneel
+from dadofacil.coletores import anac_vra, ibge_ipca, infodengue, inpe_queimadas, novo_caged, ons_aneel
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -371,3 +371,45 @@ def test_emprego_publicado(publicado):
     mensal = _ler(publicado, "emprego/mensal.json")
     assert len(mensal["BR"]) == 12
     assert _ler(publicado, "emprego/setores.json")["RO"]
+
+
+# ------------------------------------------------------------------------------------------
+# Preço dos alimentos (IPCA / SIDRA)
+# ------------------------------------------------------------------------------------------
+
+SIDRA_EXEMPLO = [
+    {"NC": "Nível Territorial (Código)", "NN": "Nível Territorial", "V": "Valor",
+     "D1C": "Região Metropolitana (Código)", "D1N": "Região Metropolitana",
+     "D2C": "Variável (Código)", "D2N": "Variável", "D3C": "Mês (Código)", "D3N": "Mês",
+     "D4C": "Geral, grupo, subgrupo, item e subitem (Código)", "D4N": "Geral, grupo, subgrupo, item e subitem"},
+    {"NC": "7", "NN": "Região Metropolitana", "V": "12.34", "D1C": "1501", "D1N": "Belém - PA",
+     "D2C": "2265", "D2N": "IPCA - Variação acumulada em 12 meses", "D3C": "202610", "D3N": "outubro 2026",
+     "D4C": "7220", "D4N": "1114022.Café moído"},
+    {"NC": "7", "NN": "Região Metropolitana", "V": "...", "D1C": "1501", "D1N": "Belém - PA",
+     "D2C": "2265", "D2N": "IPCA - Variação acumulada em 12 meses", "D3C": "202610", "D3N": "outubro 2026",
+     "D4C": "7221", "D4N": "1114023.Chá"},
+]  # fmt: skip
+
+
+def test_sidra_le_resposta_pelo_cabecalho():
+    df = ibge_ipca.ler_resposta(SIDRA_EXEMPLO, "2265")
+    assert df.iloc[0].to_dict() == {
+        "local": "1501",
+        "local_nome": "Belém - PA",
+        "variavel": "12m",
+        "periodo": "202610",
+        "categoria": "1114022.Café moído",
+        "valor": 12.34,
+    }
+    assert pd.isna(df.iloc[1]["valor"])  # "..." = sem dado
+
+
+def test_alimentos_publicados(publicado):
+    r = _ler(publicado, "alimentos/resumo.json")
+    assert r["amostra"] is True and r["locais"][0]["local"] == "BR"
+    itens = _ler(publicado, "alimentos/itens.json")["BR"]
+    nomes = [i[0] for i in itens]
+    assert "Café moído" in nomes and "Índice geral" not in nomes
+    v12 = [i[3] for i in itens]
+    assert v12 == sorted(v12, reverse=True)
+    assert len(_ler(publicado, "alimentos/serie.json")["BR"]) == 13

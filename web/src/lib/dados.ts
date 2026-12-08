@@ -188,3 +188,26 @@ export const lerResumoEmprego = () => ler<ResumoEmprego>("emprego/resumo.json");
 export const lerMensalEmprego = () => ler<MensalEmprego>("emprego/mensal.json");
 export const lerSetoresEmprego = () => ler<Record<string, SetorEmprego[]>>("emprego/setores.json");
 export const lerMunicipiosEmprego = () => ler<Record<string, MunicipioEmprego[]>>("emprego/municipios.json");
+
+// ---- Preço dos alimentos ----
+export type LocalAlimentos = {
+  local: string;
+  nome: string;
+  geral_12m: number | null;
+  alimentos_12m: number | null;
+  domicilio_12m: number | null;
+  domicilio_mes: number | null;
+};
+export type ResumoAlimentos = {
+  amostra?: boolean;
+  mes_ref: { ano: number; mes: number; rotulo: string };
+  locais: LocalAlimentos[];
+};
+// [nome, código, nível, variação 12 meses, variação no mês]
+export type ItemAlimento = [string, string, "item" | "subitem", number | null, number | null];
+// [AAAA-MM, inflação geral 12m, comida em casa 12m]
+export type PontoAlimentos = [string, number | null, number | null];
+
+export const lerResumoAlimentos = () => ler<ResumoAlimentos>("alimentos/resumo.json");
+export const lerItensAlimentos = () => ler<Record<string, ItemAlimento[]>>("alimentos/itens.json");
+export const lerSerieAlimentos = () => ler<Record<string, PontoAlimentos[]>>("alimentos/serie.json");
