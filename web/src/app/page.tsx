@@ -140,7 +140,7 @@ export default async function Inicio() {
       dataDados: voos.mes_ref.rotulo,
       brasil: {
         onde: "Voos domésticos no Brasil",
-        destaque: `${numero(voosBR?.pct_no_horario, 0)}% decolaram no horário`,
+        destaque: `${numero(voosBR?.pct_no_horario, 0)}% decolaram em até 15 min`,
         detalhe: `${numero(voosBR?.pct_cancelados, 1)}% cancelados`,
       },
       porUf: porUf((uf) => {
@@ -148,7 +148,7 @@ export default async function Inicio() {
         return a
           ? {
               onde: `${a.cidade ?? a.nome} (${a.iata ?? a.local})`,
-              destaque: `${numero(a.pct_no_horario, 0)}% decolaram no horário`,
+              destaque: `${numero(a.pct_no_horario, 0)}% decolaram em até 15 min`,
               detalhe: `${numero(a.pct_cancelados, 1)}% cancelados`,
             }
           : null;

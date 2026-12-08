@@ -1,4 +1,5 @@
--- Movimentações do Novo Caged agregadas por competência, UF, município e grande setor
+-- Movimentações do Novo Caged agregadas por competência, UF, município e grande setor.
+-- UF "não identificada" no Caged fica com uf nula: entra no total do Brasil, não em nenhum estado.
 select
     cast(strptime("competencia", '%Y%m') as date)                as mes,
     e.uf                                                         as uf,
@@ -10,5 +11,5 @@ select
     try_cast(r."salario_soma" as double)                         as salario_soma,
     try_cast(try_cast(r."salario_n" as double) as integer)       as salario_n
 from {{ source('raw', 'emprego') }} r
-join {{ ref('estados') }} e on e.codigo = try_cast(try_cast(r."uf" as double) as integer)
+left join {{ ref('estados') }} e on e.codigo = try_cast(try_cast(r."uf" as double) as integer)
 where r."competencia" is not null

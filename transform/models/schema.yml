@@ -130,8 +130,6 @@ models:
 
   - name: stg_emprego
     columns:
-      - name: uf
-        data_tests: [not_null]
       - name: mes
         data_tests: [not_null]
 

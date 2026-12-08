@@ -7,7 +7,7 @@ janela as (
 )
 
 select uf as local, mes, sum(admissoes) as admissoes, sum(desligamentos) as desligamentos, sum(saldo) as saldo
-from janela group by 1, 2
+from janela where uf is not null group by 1, 2
 union all
 select 'BR', mes, sum(admissoes), sum(desligamentos), sum(saldo)
 from janela group by 2

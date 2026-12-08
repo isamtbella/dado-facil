@@ -330,7 +330,7 @@ def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
                from marts.fct_emprego_mensal group by local),
            sal as (
                select uf as local, sum(salario_soma) / nullif(sum(salario_n), 0) as salario
-               from staging.stg_emprego where mes > ?::date - interval 12 month group by 1
+               from staging.stg_emprego where mes > ?::date - interval 12 month and uf is not null group by 1
                union all
                select 'BR', sum(salario_soma) / nullif(sum(salario_n), 0)
                from staging.stg_emprego where mes > ?::date - interval 12 month)

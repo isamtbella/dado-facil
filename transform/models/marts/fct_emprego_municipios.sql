@@ -15,11 +15,11 @@ por_municipio as (
 ranqueado as (
     select uf as local, uf, municipio, nome, saldo, admissoes,
            row_number() over (partition by uf order by saldo desc, nome) as posicao
-    from por_municipio
+    from por_municipio where uf is not null
     union all
     select 'BR', uf, municipio, nome, saldo, admissoes,
            row_number() over (order by saldo desc, nome)
-    from por_municipio
+    from por_municipio where uf is not null
 )
 
 select * from ranqueado where posicao <= 10

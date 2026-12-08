@@ -7,7 +7,7 @@ with janela as (
 base as (
     select uf as local, grupamento, sum(saldo) as saldo, sum(admissoes) as admissoes,
            sum(salario_soma) as salario_soma, sum(salario_n) as salario_n
-    from janela group by 1, 2
+    from janela where uf is not null group by 1, 2
     union all
     select 'BR', grupamento, sum(saldo), sum(admissoes), sum(salario_soma), sum(salario_n)
     from janela group by 2
