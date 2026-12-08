@@ -116,7 +116,7 @@ export default async function Inicio() {
     {
       href: "/meio-ambiente/queimadas/",
       categoria: "Meio ambiente",
-      titulo: "Queimadas",
+      titulo: "Queimadas e fumaça",
       icone: "queimadas",
       dataDados: queimadas.periodo.rotulo,
       brasil: {

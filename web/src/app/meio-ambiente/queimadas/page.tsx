@@ -7,7 +7,7 @@ import { lerMensalQueimadas, lerMunicipiosQueimadas, lerQualidadeAr, lerResumoQu
 
 export const metadata: Metadata = {
   title: "Queimadas e fumaça",
-  description: "Focos de queimadas por estado e município, comparados com o ano anterior e com a média histórica.",
+  description: "Fumaça e qualidade do ar nas capitais e focos de queimadas por estado e município, comparados com o ano anterior e a média.",
 };
 
 export default async function PaginaQueimadas() {

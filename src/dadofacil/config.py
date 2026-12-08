@@ -6,8 +6,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 DUCKDB_PATH = Path(os.getenv("DUCKDB_PATH", ROOT / "data" / "warehouse.duckdb"))
-RAW_DIR = Path(os.getenv("RAW_DIR", ROOT / "data" / "raw"))
-SAMPLE_DIR = ROOT / "data" / "sample"
 SEEDS_DIR = ROOT / "transform" / "seeds"
 
 # Onde o site (Next.js) lê os dados publicados
