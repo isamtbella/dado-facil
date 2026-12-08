@@ -70,8 +70,10 @@ def filtrar_residencial(df: pd.DataFrame) -> pd.DataFrame:
     if r.empty:
         exemplos = {c: sorted(df[c].astype(str).unique())[:8] for c in df.columns if c.startswith("dsc")}
         raise RuntimeError(f"Nenhuma tarifa B1 residencial convencional. Valores encontrados: {exemplos}")
+    col_reh = next((c for c in df.columns if c.startswith("dscreh")), None)
     return pd.DataFrame(
         {
+            "reh": r[col_reh].astype(str).str.strip() if col_reh else "",
             "sigla": r[_coluna(df, "sigagente")].str.strip(),
             "cnpj": _so_digitos(r[_coluna(df, "numcnpj")]),
             "inicio": pd.to_datetime(r[_coluna(df, "datinicio")].str.slice(0, 10), errors="coerce"),
@@ -84,10 +86,17 @@ def tarifa_vigente(res: pd.DataFrame, hoje: date) -> pd.DataFrame:
     """Para cada distribuidora: a tarifa em vigor hoje e a anterior a ela."""
     hoje_ts = pd.Timestamp(hoje)
     linhas = []
+    if "reh" not in res.columns:
+        res = res.assign(reh="")
     for (sigla, cnpj), g in res.groupby(["sigla", "cnpj"]):
         # mesma data de início em duas resoluções: média dos valores
-        g = g.groupby("inicio", as_index=False)["tarifa_mwh"].mean().sort_values("inicio")
+        g = g.groupby("inicio", as_index=False).agg(tarifa_mwh=("tarifa_mwh", "mean"), reh=("reh", "first"))
+        g = g.sort_values("inicio")
         g = g[g["inicio"] <= hoje_ts]
+        # A ANEEL às vezes divide a mesma resolução em dois períodos (ex.: até 31/12 e a partir de 01/01),
+        # com o mesmo valor. Isso não é reajuste: junta os períodos e fica com a data do primeiro.
+        mudou = (g["reh"] != g["reh"].shift()) | (g["tarifa_mwh"].round(2) != g["tarifa_mwh"].shift().round(2))
+        g = g[mudou]
         if g.empty:
             continue
         atual = g.iloc[-1]

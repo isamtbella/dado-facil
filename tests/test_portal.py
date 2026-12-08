@@ -619,3 +619,21 @@ def test_tarifas_usa_cache_quando_aneel_falha(tmp_path, monkeypatch):
     monkeypatch.setattr(aneel_tarifas, "_coletar_aneel", fora_do_ar)
     df = aneel_tarifas.coletar()
     assert df["cnpj"].iat[0] == "00123" and df["tarifa_mwh"].iat[0] == 800.0
+
+
+def test_tarifas_mesma_resolucao_dividida_nao_conta_como_reajuste():
+    res = pd.DataFrame(
+        {
+            "reh": ["REH 3.312", "REH 3.435", "REH 3.435", "REH 3.570"],
+            "sigla": ["ENEL RJ"] * 4,
+            "cnpj": ["33050071000158"] * 4,
+            "inicio": pd.to_datetime(["2024-03-15", "2025-03-15", "2026-01-01", "2026-03-15"]),
+            "tarifa_mwh": [912.87, 925.39, 925.39, 1061.10],
+        }
+    )
+    v = aneel_tarifas.tarifa_vigente(res, date(2026, 12, 8)).iloc[0]
+    assert (v["inicio"], v["tarifa_mwh"]) == ("2026-03-15", 1061.10)
+    assert (v["inicio_anterior"], v["tarifa_anterior_mwh"]) == ("2025-03-15", 925.39)
+    # antes do reajuste de março: a vigente é a de 2025, com a data original
+    v = aneel_tarifas.tarifa_vigente(res, date(2026, 2, 1)).iloc[0]
+    assert (v["inicio"], v["inicio_anterior"]) == ("2025-03-15", "2024-03-15")
