@@ -247,20 +247,20 @@ export function PainelQueimadas({
               <thead className="border-b border-borda text-sm text-suave">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Estado</th>
-                  <th className="py-2 pr-4 text-right font-medium">Focos {ano}</th>
-                  <th className="py-2 pr-4 text-right font-medium">Focos {ano - 1}</th>
-                  <th className="py-2 pr-4 text-right font-medium">Média histórica</th>
-                  <th className="py-2 font-medium">Situação</th>
+                  <th className="py-2 pr-4 text-center font-medium">Focos {ano}</th>
+                  <th className="py-2 pr-4 text-center font-medium">Focos {ano - 1}</th>
+                  <th className="py-2 pr-4 text-center font-medium">Média histórica</th>
+                  <th className="text-center py-2 font-medium">Situação</th>
                 </tr>
               </thead>
               <tbody>
                 {resumo.locais.map((e) => (
                   <tr key={e.uf} className="border-b border-borda/70">
                     <td className={`py-2 pr-4 ${e.uf === "BR" ? "font-semibold" : ""}`}>{e.nome}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{numero(e.focos_periodo)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{numero(e.focos_ano_anterior)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{numero(e.media_historica)}</td>
-                    <td className="py-2">{SITUACAO[e.situacao].rotulo}</td>
+                    <td className="py-2 pr-4 text-center tabular-nums">{numero(e.focos_periodo)}</td>
+                    <td className="py-2 pr-4 text-center tabular-nums">{numero(e.focos_ano_anterior)}</td>
+                    <td className="py-2 pr-4 text-center tabular-nums">{numero(e.media_historica)}</td>
+                    <td className="text-center py-2">{SITUACAO[e.situacao].rotulo}</td>
                   </tr>
                 ))}
               </tbody>

@@ -137,21 +137,21 @@ export function PainelVoos({
               <thead className="border-b border-borda text-sm text-suave">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Companhia</th>
-                  <th className="py-2 pr-4 text-right font-medium">Voos</th>
-                  <th className="w-2/5 py-2 pr-4 font-medium">No horário</th>
-                  <th className="py-2 text-right font-medium">Cancelados</th>
+                  <th className="py-2 pr-4 text-center font-medium">Voos</th>
+                  <th className="text-center w-2/5 py-2 pr-4 font-medium">No horário</th>
+                  <th className="py-2 text-center font-medium">Cancelados</th>
                 </tr>
               </thead>
               <tbody>
                 {listaCias.map((c) => (
                   <tr key={c.empresa} className="border-b border-borda/70">
                     <td className="py-3 pr-4 font-medium">{c.companhia}</td>
-                    <td className="py-3 pr-4 text-right tabular-nums">{numero(c.voos)}</td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pr-4 text-center tabular-nums">{numero(c.voos)}</td>
+                    <td className="text-center py-3 pr-4">
                       <span className="font-semibold tabular-nums">{numero(c.pct_no_horario, 1)}%</span>
                       <Barra pct={c.pct_no_horario} />
                     </td>
-                    <td className="py-3 text-right tabular-nums">{numero(c.pct_cancelados, 1)}%</td>
+                    <td className="py-3 text-center tabular-nums">{numero(c.pct_cancelados, 1)}%</td>
                   </tr>
                 ))}
               </tbody>

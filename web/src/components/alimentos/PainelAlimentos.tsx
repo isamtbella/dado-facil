@@ -189,16 +189,16 @@ export function PainelAlimentos({
             <thead className="border-b border-borda text-sm text-suave">
               <tr>
                 <th className="py-2 pr-4 font-medium">Alimento</th>
-                <th className="py-2 pr-4 text-right font-medium">No mês</th>
-                <th className="py-2 text-right font-medium">Em 12 meses</th>
+                <th className="py-2 pr-4 text-center font-medium">No mês</th>
+                <th className="py-2 text-center font-medium">Em 12 meses</th>
               </tr>
             </thead>
             <tbody>
               {subitens.map(([nome, codigo, , v12, vmes]) => (
                 <tr key={codigo} className="border-b border-borda/70">
                   <td className="py-2 pr-4">{nome}</td>
-                  <td className="py-2 pr-4 text-right tabular-nums">{pct(vmes, 2)}</td>
-                  <td className="py-2 text-right tabular-nums">{pct(v12, 2)}</td>
+                  <td className="py-2 pr-4 text-center tabular-nums">{pct(vmes, 2)}</td>
+                  <td className="py-2 text-center tabular-nums">{pct(v12, 2)}</td>
                 </tr>
               ))}
             </tbody>

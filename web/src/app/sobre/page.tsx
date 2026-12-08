@@ -165,7 +165,7 @@ export default async function Sobre() {
             <thead className="border-b border-borda text-sm text-suave">
               <tr>
                 <th className="py-2 pr-4 font-medium">Tema</th>
-                <th className="py-2 pr-4 font-medium">Fonte</th>
+                <th className="px-4 py-2 text-center font-medium">Fonte</th>
                 <th className="px-4 py-2 text-center font-medium">Publicação</th>
                 <th className="px-4 py-2 text-center font-medium">Dados até</th>
                 <th className="py-2 pl-4 text-center font-medium">Situação</th>
@@ -179,7 +179,7 @@ export default async function Sobre() {
                       {f.tema}
                     </Link>
                   </td>
-                  <td className="py-3 pr-4">{f.fonte}</td>
+                  <td className="px-4 py-3 text-center">{f.fonte}</td>
                   <td className="px-4 py-3 text-center text-suave">{f.ritmo}</td>
                   <td className="px-4 py-3 text-center tabular-nums">{f.dados}</td>
                   <td className="py-3 pl-4 text-center">

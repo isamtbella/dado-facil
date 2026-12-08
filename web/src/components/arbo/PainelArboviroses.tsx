@@ -239,11 +239,11 @@ export function PainelArboviroses({
               <thead className="border-b border-borda text-sm text-suave">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Capital</th>
-                  <th className="py-2 pr-4 font-medium">Nível</th>
-                  <th className="py-2 pr-4 text-right font-medium">Casos estimados</th>
-                  <th className="py-2 pr-4 text-right font-medium">Por 100 mil</th>
-                  <th className="py-2 pr-4 font-medium">Tendência</th>
-                  <th className="py-2 text-right font-medium">Casos no ano</th>
+                  <th className="text-center py-2 pr-4 font-medium">Nível</th>
+                  <th className="py-2 pr-4 text-center font-medium">Casos estimados</th>
+                  <th className="py-2 pr-4 text-center font-medium">Por 100 mil</th>
+                  <th className="text-center py-2 pr-4 font-medium">Tendência</th>
+                  <th className="py-2 text-center font-medium">Casos no ano</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,11 +252,11 @@ export function PainelArboviroses({
                     <td className="py-2 pr-4">
                       {c.capital} ({c.uf})
                     </td>
-                    <td className="py-2 pr-4">{c.nivel_rotulo}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{numero(c.casos_estimados)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{numero(c.incidencia_100mil, 1)}</td>
-                    <td className="py-2 pr-4">{TENDENCIA[c.tendencia].rotulo}</td>
-                    <td className="py-2 text-right tabular-nums">{numero(c.casos_no_ano)}</td>
+                    <td className="text-center py-2 pr-4">{c.nivel_rotulo}</td>
+                    <td className="py-2 pr-4 text-center tabular-nums">{numero(c.casos_estimados)}</td>
+                    <td className="py-2 pr-4 text-center tabular-nums">{numero(c.incidencia_100mil, 1)}</td>
+                    <td className="text-center py-2 pr-4">{TENDENCIA[c.tendencia].rotulo}</td>
+                    <td className="py-2 text-center tabular-nums">{numero(c.casos_no_ano)}</td>
                   </tr>
                 ))}
               </tbody>

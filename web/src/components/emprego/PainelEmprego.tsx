@@ -175,24 +175,24 @@ export function PainelEmprego({
             <thead className="border-b border-borda text-sm text-suave">
               <tr>
                 <th className="py-2 pr-4 font-medium">Estado</th>
-                <th className="py-2 pr-4 text-right font-medium">Saldo no mês</th>
-                <th className="py-2 pr-4 text-right font-medium">Saldo em 12 meses</th>
-                <th className="py-2 pr-4 text-right font-medium">Admissões em 12 meses</th>
-                <th className="py-2 text-right font-medium">Salário médio de admissão</th>
+                <th className="py-2 pr-4 text-center font-medium">Saldo no mês</th>
+                <th className="py-2 pr-4 text-center font-medium">Saldo em 12 meses</th>
+                <th className="py-2 pr-4 text-center font-medium">Admissões em 12 meses</th>
+                <th className="py-2 text-center font-medium">Salário médio de admissão</th>
               </tr>
             </thead>
             <tbody>
               {resumo.locais.map((e) => (
                 <tr key={e.local} className="border-b border-borda/70">
                   <td className={`py-2 pr-4 ${e.local === "BR" ? "font-semibold" : ""}`}>{e.nome}</td>
-                  <td className="py-2 pr-4 text-right">
+                  <td className="py-2 pr-4 text-center">
                     <Saldo v={e.saldo_mes} />
                   </td>
-                  <td className="py-2 pr-4 text-right">
+                  <td className="py-2 pr-4 text-center">
                     <Saldo v={e.saldo_12m} />
                   </td>
-                  <td className="py-2 pr-4 text-right tabular-nums">{numero(e.admissoes_12m)}</td>
-                  <td className="py-2 text-right tabular-nums">{moeda(e.salario_medio_admissao)}</td>
+                  <td className="py-2 pr-4 text-center tabular-nums">{numero(e.admissoes_12m)}</td>
+                  <td className="py-2 text-center tabular-nums">{moeda(e.salario_medio_admissao)}</td>
                 </tr>
               ))}
             </tbody>

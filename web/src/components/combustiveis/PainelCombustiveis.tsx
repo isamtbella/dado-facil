@@ -231,7 +231,7 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
               <tr>
                 <th className="py-2 pr-4 font-medium">Estado</th>
                 {PRODUTOS.map((p) => (
-                  <th key={p.chave} className="py-2 pr-4 text-right font-medium">
+                  <th key={p.chave} className="py-2 pr-4 text-center font-medium">
                     {p.nome}
                   </th>
                 ))}
@@ -242,7 +242,7 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
                 <tr key={s} className="border-b border-borda/70">
                   <td className="py-2 pr-4">{nome}</td>
                   {PRODUTOS.map((p) => (
-                    <td key={p.chave} className="py-2 pr-4 text-right tabular-nums">
+                    <td key={p.chave} className="py-2 pr-4 text-center tabular-nums">
                       {resumo.ufs[s][p.chave] ? `R$ ${numero(resumo.ufs[s][p.chave]!.preco, 2)}` : "—"}
                     </td>
                   ))}
