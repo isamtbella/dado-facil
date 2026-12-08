@@ -9,6 +9,7 @@ import {
   lerResumoQueimadas,
   lerResumoVoos,
   lerQualidadeAr,
+  lerResumoRodovias,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
@@ -31,7 +32,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar] = await Promise.all([
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias] = await Promise.all([
     lerMetadados(),
     lerSituacao(),
     lerResumoQueimadas(),
@@ -42,6 +43,7 @@ export default async function Sobre() {
     lerTarifas(),
     lerResumoCombustiveis(),
     lerQualidadeAr(),
+    lerResumoRodovias(),
   ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -69,6 +71,14 @@ export default async function Sobre() {
       ritmo: "diário",
       dados: dataBR(ar.data_ref),
       modulo: "ar",
+    },
+    {
+      tema: "Acidentes nas rodovias federais",
+      href: "/transporte/rodovias/",
+      fonte: "Polícia Rodoviária Federal (PRF)",
+      ritmo: "mensal",
+      dados: dataBR(rodovias.data_ref),
+      modulo: "rodovias",
     },
     {
       tema: "Voos",

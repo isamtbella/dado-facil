@@ -261,3 +261,34 @@ export type CapitalAr = {
 };
 export type QualidadeAr = { amostra?: boolean; data_ref: string; limite: number; capitais: CapitalAr[] };
 export const lerQualidadeAr = () => ler<QualidadeAr>("queimadas/ar.json");
+
+// ---- Rodovias federais (PRF) ----
+export type KpiRodovias = { acidentes: number; mortos: number; feridos_graves: number };
+export type TrechoRodovia = {
+  uf: string;
+  br: string;
+  km_inicio: number;
+  km_fim: number;
+  municipio: string;
+  acidentes: number;
+  mortos: number;
+  feridos_graves: number;
+};
+export type BlocoRodovias = {
+  ano: KpiRodovias;
+  ano_anterior: KpiRodovias;
+  doze_meses: KpiRodovias;
+  serie: [string, number, number][]; // [AAAA-MM, acidentes, mortos]
+  trechos: TrechoRodovia[];
+  causas: { causa: string; acidentes: number; pct: number; mortos: number }[];
+  tipos: { tipo: string; acidentes: number; mortos: number }[];
+  periodos: { periodo: string; acidentes: number; mortos: number }[];
+};
+export type ResumoRodovias = {
+  amostra?: boolean;
+  data_ref: string;
+  brasil: BlocoRodovias;
+  ufs: Record<string, Pick<BlocoRodovias, "ano" | "ano_anterior" | "doze_meses">>;
+};
+export type RodoviasUf = BlocoRodovias & { data_ref: string; uf: string };
+export const lerResumoRodovias = () => ler<ResumoRodovias>("rodovias/resumo.json");

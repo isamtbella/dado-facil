@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/trabalho/emprego/", rotulo: "Emprego" },
   { href: "/alimentacao/precos/", rotulo: "Alimentos" },
   { href: "/combustiveis/precos/", rotulo: "Combustíveis" },
+  { href: "/transporte/rodovias/", rotulo: "Rodovias" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

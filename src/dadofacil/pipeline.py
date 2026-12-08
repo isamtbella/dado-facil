@@ -28,6 +28,7 @@ from dadofacil.coletores import (
     inpe_queimadas,
     novo_caged,
     ons_aneel,
+    prf_acidentes,
     qualidade_ar,
 )
 
@@ -91,6 +92,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"ar": qualidade_ar.COLUNAS},
         _uma("ar", qualidade_ar.coletar),
         _uma("ar", amostra.gerar_ar),
+    ),
+    "rodovias": (
+        {"acidentes": prf_acidentes.COLUNAS},
+        _uma("acidentes", prf_acidentes.coletar),
+        _uma("acidentes", amostra.gerar_acidentes),
     ),
 }
 

@@ -380,3 +380,75 @@ def gerar_ar(seed: int = 21, hoje: date = HOJE_QUEIMADAS, dias: int = 400) -> pd
             pm = 6 + fumaca * pico * rnd.uniform(0.5, 1.5) + rnd.uniform(0, 6)
             linhas.append({"geocode": cap["geocode"], "data": d.isoformat(), "pm25": round(pm, 1)})
     return pd.DataFrame(linhas)
+
+
+CAUSAS_EXEMPLO = [
+    ("Reação tardia ou ineficiente do condutor", 18),
+    ("Ausência de reação do condutor", 14),
+    ("Velocidade Incompatível", 10),
+    ("Acessar a via sem observar a presença dos outros veículos", 9),
+    ("Ingestão de álcool pelo condutor", 7),
+    ("Condutor deixou de manter distância do veículo da frente", 7),
+    ("Transitar na contramão", 5),
+    ("Ultrapassagem Indevida", 4),
+    ("Pista Escorregadia", 4),
+    ("Condutor Dormindo", 3),
+]
+TIPOS_EXEMPLO = [
+    ("Colisão traseira", 20),
+    ("Saída de leito carroçável", 15),
+    ("Colisão transversal", 13),
+    ("Tombamento", 9),
+    ("Colisão frontal", 6),
+    ("Atropelamento de Pedestre", 4),
+    ("Colisão lateral mesmo sentido", 10),
+]
+
+
+def gerar_acidentes(seed: int = 23, fim: date = date(2026, 10, 31)) -> pd.DataFrame:
+    """Acidentes FICTÍCIOS nas rodovias federais, de jan/2024 até `fim`."""
+    rnd = random.Random(seed)
+    linhas = []
+    causas, pesos_causa = zip(*CAUSAS_EXEMPLO, strict=True)
+    tipos, pesos_tipo = zip(*TIPOS_EXEMPLO, strict=True)
+    n = 0
+    for cap in capitais():
+        uf = cap["uf"]
+        por_dia = rnd.uniform(0.6, 4.0)
+        brs = rnd.sample(["101", "116", "153", "364", "040", "381", "230", "163", "070", "020"], 3)
+        cidades = [cap["capital"].upper(), f"CIDADE EXEMPLO {uf} 1", f"CIDADE EXEMPLO {uf} 2"]
+        d = date(2024, 1, 1)
+        while d <= fim:
+            feriado = d.month in (1, 7, 12)
+            for _ in range(int(por_dia * (1.3 if feriado else 1.0) * rnd.uniform(0.3, 1.7) + 0.5)):
+                n += 1
+                br = rnd.choices(brs, weights=[5, 3, 1])[0]
+                km = rnd.choice([rnd.uniform(0, 40), rnd.uniform(0, 600)])  # parte concentrada perto do km 0
+                hora = rnd.choices(
+                    range(24), weights=[2, 2, 2, 2, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 7, 8, 7, 5, 4, 3, 2]
+                )[0]
+                grave = rnd.random()
+                mortos = 1 if grave < 0.07 else 0
+                feridos_graves = rnd.choice([1, 2]) if grave < 0.2 else 0
+                linhas.append(
+                    {
+                        "id": str(n),
+                        "data": d.isoformat(),
+                        "horario": f"{hora:02d}:{rnd.randint(0, 59):02d}:00",
+                        "uf": uf,
+                        "br": br,
+                        "km": f"{km:.1f}",
+                        "municipio": rnd.choices(cidades, weights=[5, 2, 2])[0],
+                        "causa": rnd.choices(causas, weights=pesos_causa)[0],
+                        "tipo": rnd.choices(tipos, weights=pesos_tipo)[0],
+                        "classificacao": "Com Vítimas Fatais"
+                        if mortos
+                        else ("Com Vítimas Feridas" if grave < 0.75 else "Sem Vítimas"),
+                        "mortos": str(mortos),
+                        "feridos_graves": str(feridos_graves),
+                        "feridos_leves": str(rnd.choice([0, 1, 1, 2]) if grave < 0.75 else 0),
+                        "veiculos": str(rnd.choice([1, 2, 2, 3])),
+                    }
+                )
+            d += timedelta(days=1)
+    return pd.DataFrame(linhas)

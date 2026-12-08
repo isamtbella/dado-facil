@@ -28,5 +28,7 @@ sources:
         description: Postos e revendas com menor preço no mês mais recente, por cidade e produto.
       - name: ar
         description: PM2.5 médio diário nas capitais (CAMS via Open-Meteo).
+      - name: acidentes
+        description: Acidentes nas rodovias federais registrados pela PRF (agrupados por ocorrência).
       - name: origem
         description: Origem dos dados de cada módulo (oficial, amostra ou falhou).

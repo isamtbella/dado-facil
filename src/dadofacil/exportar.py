@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -574,6 +575,127 @@ def qualidade_ar(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+PERIODOS_DIA = {
+    "madrugada": "Madrugada (0h às 6h)",
+    "manha": "Manhã (6h às 12h)",
+    "tarde": "Tarde (12h às 18h)",
+    "noite": "Noite (18h às 24h)",
+}
+
+
+def _frase(texto: str | None) -> str:
+    t = (texto or "").strip()
+    return t[:1].upper() + t[1:].lower() if t else "Não informado"
+
+
+def _bloco_rodovias(con: duckdb.DuckDBPyConnection, ref, uf: str | None) -> dict:
+    filtro = "true" if uf is None else "uf = $uf"
+    p = {"ref": ref, "uf": uf} if uf else {"ref": ref}
+    ini_ano = ref.replace(month=1, day=1)
+    ref_ant = (
+        ref.replace(year=ref.year - 1, day=28) if (ref.month, ref.day) == (2, 29) else ref.replace(year=ref.year - 1)
+    )
+    p_kpi = p | {"ini": ini_ano, "ini_ant": ini_ano.replace(year=ref.year - 1), "ref_ant": ref_ant}
+
+    def kpis(intervalo: str) -> dict:
+        a, m, fg = con.execute(
+            f"select count(*), coalesce(sum(mortos), 0), coalesce(sum(feridos_graves), 0) "
+            f"from marts.fct_acidentes where {filtro} and {intervalo}",
+            {k: v for k, v in p_kpi.items() if re.search(rf"\${k}\b", f"{filtro} {intervalo}")},
+        ).fetchone()
+        return {"acidentes": int(a), "mortos": int(m), "feridos_graves": int(fg)}
+
+    doze = f"{filtro} and data > $ref::date - 365"
+    serie = [
+        [mes.strftime("%Y-%m"), int(a), int(m)]
+        for mes, a, m in con.execute(
+            f"""select date_trunc('month', data) mes, count(*), sum(mortos) from marts.fct_acidentes
+                where {filtro} and data >= date_trunc('month', $ref::date) - interval 24 month
+                  and data < date_trunc('month', $ref::date + 1) group by 1 order by 1""",
+            p,
+        ).fetchall()
+    ]
+    trechos = [
+        {
+            "uf": u,
+            "br": f"BR-{br}",
+            "km_inicio": km,
+            "km_fim": km + 10,
+            "municipio": nome_proprio(mun),
+            "acidentes": int(a),
+            "mortos": int(m),
+            "feridos_graves": int(fg),
+        }
+        for u, br, km, mun, a, m, fg in con.execute(
+            f"""with base as (select * from marts.fct_acidentes where {doze} and km_inicio is not null),
+                cidade as (
+                    select uf, br, km_inicio, municipio,
+                           row_number() over (partition by uf, br, km_inicio order by count(*) desc, municipio) n
+                    from base group by 1, 2, 3, 4)
+                select b.uf, b.br, b.km_inicio, c.municipio, count(*), sum(mortos), sum(feridos_graves)
+                from base b join cidade c using (uf, br, km_inicio) where c.n = 1
+                group by 1, 2, 3, 4 order by 6 desc, 5 desc, 1, 2, 3 limit 10""",
+            p,
+        ).fetchall()
+    ]
+    com_vitimas = f"{doze} and (mortos + feridos_graves + feridos_leves) > 0"
+    total_vit = con.execute(f"select count(*) from marts.fct_acidentes where {com_vitimas}", p).fetchone()[0] or 1
+    causas = [
+        {"causa": _frase(c), "acidentes": int(a), "pct": round(100 * a / total_vit, 1), "mortos": int(m)}
+        for c, a, m in con.execute(
+            f"""select causa, count(*), sum(mortos) from marts.fct_acidentes where {com_vitimas}
+                group by 1 order by 2 desc, 1 limit 6""",
+            p,
+        ).fetchall()
+    ]
+    tipos = [
+        {"tipo": _frase(t), "acidentes": int(a), "mortos": int(m)}
+        for t, a, m in con.execute(
+            f"""select tipo, count(*), sum(mortos) from marts.fct_acidentes where {doze}
+                group by 1 having sum(mortos) > 0 order by 3 desc, 2 desc, 1 limit 5""",
+            p,
+        ).fetchall()
+    ]
+    por_periodo = dict(
+        (per, (int(a), int(m)))
+        for per, a, m in con.execute(
+            f"""select periodo, count(*), sum(mortos) from marts.fct_acidentes
+                where {doze} and periodo is not null group by 1""",
+            p,
+        ).fetchall()
+    )
+    periodos = [
+        {"periodo": rotulo, "acidentes": por_periodo.get(chave, (0, 0))[0], "mortos": por_periodo.get(chave, (0, 0))[1]}
+        for chave, rotulo in PERIODOS_DIA.items()
+    ]
+    return {
+        "ano": kpis("data between $ini and $ref"),
+        "ano_anterior": kpis("data between $ini_ant and $ref_ant"),
+        "doze_meses": kpis("data > $ref::date - 365"),
+        "serie": serie,
+        "trechos": trechos,
+        "causas": causas,
+        "tipos": tipos,
+        "periodos": periodos,
+    }
+
+
+def rodovias(con: duckdb.DuckDBPyConnection) -> dict:
+    """rodovias/resumo.json (Brasil + números por UF) e um arquivo por UF."""
+    ref = con.execute("select max(data) from marts.fct_acidentes").fetchone()[0]
+    ufs = [u for (u,) in con.execute("select distinct uf from marts.fct_acidentes order by 1").fetchall()]
+    blocos = {uf: _bloco_rodovias(con, ref, uf) for uf in ufs}
+    resumo = {
+        "data_ref": ref.isoformat(),
+        "brasil": _bloco_rodovias(con, ref, None),
+        "ufs": {uf: {k: b[k] for k in ("ano", "ano_anterior", "doze_meses")} for uf, b in blocos.items()},
+    }
+    arquivos = {"rodovias/resumo.json": resumo}
+    for uf, bloco in blocos.items():
+        arquivos[f"rodovias/uf/{uf}.json"] = {"data_ref": ref.isoformat(), "uf": uf, **bloco}
+    return arquivos
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -620,6 +742,7 @@ def main() -> None:
             "tarifas": lambda: {"energia/tarifas.json": tarifas(con)},
             "combustiveis": lambda: _combustiveis(con),
             "ar": lambda: {"queimadas/ar.json": qualidade_ar(con)},
+            "rodovias": lambda: rodovias(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")

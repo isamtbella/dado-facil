@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from dadofacil.coletores import (
     inpe_queimadas,
     novo_caged,
     ons_aneel,
+    prf_acidentes,
     qualidade_ar,
 )
 
@@ -545,3 +547,55 @@ def test_ar_publicado(publicado):
     assert len(a["capitais"]) == 27
     pvh = next(c for c in a["capitais"] if c["uf"] == "RO")
     assert pvh["dias_acima_12m"] >= pvh["dias_acima_30d"]
+
+
+# ------------------------------------------------------------------------------------------
+# Rodovias federais (PRF)
+# ------------------------------------------------------------------------------------------
+
+
+def test_prf_links_da_pagina():
+    pagina = """
+    <tr><td>Documento CSV de Acidentes 2026 (Agrupados por ocorrência)</td>
+        <td><a href="https://drive.google.com/file/d/AAAAAAAAAAAAAAAAAAAAAAA1/view?usp=sharing">Baixar</a></td></tr>
+    <tr><td>Documento CSV de Acidentes 2026 (Agrupados por pessoa)</td>
+        <td><a href="https://drive.google.com/file/d/BBBBBBBBBBBBBBBBBBBBBBB2/view">Baixar</a></td></tr>
+    <tr><td>Documento CSV de Acidentes 2025 (Agrupados por ocorr&ecirc;ncia)</td>
+        <td><a href="https://drive.google.com/file/d/CCCCCCCCCCCCCCCCCCCCCCC3/view">Baixar</a></td></tr>
+    """
+    assert prf_acidentes.links_da_pagina(pagina) == {
+        2026: "AAAAAAAAAAAAAAAAAAAAAAA1",
+        2025: "CCCCCCCCCCCCCCCCCCCCCCC3",
+    }
+
+
+def test_prf_ler_e_preparar():
+    csv = (
+        "id;data_inversa;dia_semana;horario;uf;br;km;municipio;causa_acidente;tipo_acidente;"
+        "classificacao_acidente;mortos;feridos_leves;feridos_graves;veiculos\n"
+        "1;2026-03-01;domingo;22:10:00;ro;364;12,5;PORTO VELHO;Velocidade Incompatível;Colisão frontal;"
+        "Com Vítimas Fatais;1;0;2;2\n"
+        "1;2026-03-01;domingo;22:10:00;ro;364;12,5;PORTO VELHO;x;y;z;1;0;2;2\n"
+    ).encode("latin-1")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("datatran2026.csv", csv)
+    df = prf_acidentes.preparar(prf_acidentes.ler(buf.getvalue()))
+    assert len(df) == 1
+    linha = df.iloc[0]
+    assert (linha["uf"], linha["km"], linha["data"], linha["causa"]) == (
+        "RO",
+        "12.5",
+        "2026-03-01",
+        "Velocidade Incompatível",
+    )
+
+
+def test_rodovias_publicado(publicado):
+    r = _ler(publicado, "rodovias/resumo.json")
+    assert r["amostra"] is True and len(r["ufs"]) == 27
+    ro = _ler(publicado, "rodovias/uf/RO.json")
+    assert ro["ano"]["mortos"] <= ro["ano"]["acidentes"]
+    assert ro["trechos"] and ro["trechos"][0]["km_fim"] - ro["trechos"][0]["km_inicio"] == 10
+    assert ro["trechos"] == sorted(ro["trechos"], key=lambda t: -t["mortos"])
+    assert sum(p["mortos"] for p in ro["periodos"]) <= ro["doze_meses"]["mortos"]

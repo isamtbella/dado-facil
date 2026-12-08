@@ -4,6 +4,7 @@ import { SeletorEstado } from "@/components/SeletorEstado";
 import {
   lerResumoAlimentos,
   lerResumoCombustiveis,
+  lerResumoRodovias,
   lerResumoEmprego,
   lerResumoEnergia,
   lerResumoQueimadas,
@@ -12,7 +13,7 @@ import {
   lerTarifas,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
-import type { Produtos } from "@/lib/dados";
+import type { BlocoRodovias, Produtos } from "@/lib/dados";
 import { dataBR, numero } from "@/lib/formato";
 
 const pct = (v: number | null | undefined, casas = 1) =>
@@ -39,8 +40,18 @@ function resumoCombustivel(onde: string, p: Produtos): Resumo {
   };
 }
 
+function resumoRodovias(onde: string, r: Pick<BlocoRodovias, "ano" | "ano_anterior">): Resumo {
+  const ant = r.ano_anterior.mortos;
+  const v = ant ? Math.round((100 * (r.ano.mortos - ant)) / ant) : null;
+  return {
+    onde,
+    destaque: `${numero(r.ano.mortos)} mortes no ano`,
+    detalhe: v == null ? undefined : v === 0 ? "igual ao ano passado" : `${v > 0 ? "+" : ""}${v}% contra o ano passado`,
+  };
+}
+
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis] = await Promise.all([
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias] = await Promise.all([
     lerSituacao(),
     lerResumoQueimadas(),
     lerResumoVoos(),
@@ -49,6 +60,7 @@ export default async function Inicio() {
     lerResumoAlimentos(),
     lerTarifas(),
     lerResumoCombustiveis(),
+    lerResumoRodovias(),
   ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -182,6 +194,17 @@ export default async function Inicio() {
       ),
     },
     {
+      href: "/transporte/rodovias/",
+      categoria: "Transporte",
+      titulo: "Acidentes nas BRs",
+      icone: "rodovias",
+      dataDados: `até ${dataBR(rodovias.data_ref)}`,
+      brasil: resumoRodovias("Brasil", rodovias.brasil),
+      porUf: porUf((uf) =>
+        rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
+      ),
+    },
+    {
       href: "/alimentacao/precos/",
       categoria: "Alimentação",
       titulo: "Preço dos alimentos",
@@ -209,7 +232,7 @@ export default async function Inicio() {
     },
   ];
 
-  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis].some(
+  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias].some(
     (r) => r.amostra,
   );
 
