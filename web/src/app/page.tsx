@@ -58,34 +58,34 @@ export default async function Inicio() {
   return (
     <div className="mx-auto max-w-6xl px-5">
       {(situacao.amostra || queimadas.amostra || voos.amostra) && (
-        <div className="pt-8">
+        <div className="pt-6">
           <AvisoAmostra />
         </div>
       )}
-      <section className="py-12 sm:py-16">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-marca-700">Dados abertos, sem jargão</p>
+      <section className="pb-8 pt-6 sm:pb-10 sm:pt-8">
+        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-marca-700">Dados oficiais, fáceis de entender</p>
         <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-texto sm:text-5xl">
           Informação pública do dia a dia, explicada para qualquer pessoa
         </h1>
-        <p className="mt-5 max-w-2xl text-lg text-suave">
-          O Dado Fácil reúne dados oficiais e abertos, organiza por tema e explica o que cada número
-          significa. Os dados são atualizados automaticamente.
+        <p className="mt-4 max-w-2xl text-lg text-suave">
+          O Dado Fácil reúne informações públicas, organiza por tema e explica o que cada número significa.
+          Tudo é atualizado automaticamente.
         </p>
       </section>
 
-      <section aria-labelledby="destaque" className="mb-14">
+      <section aria-labelledby="destaque" className="mb-10">
         <h2 id="destaque" className="mb-4 text-sm font-semibold uppercase tracking-wider text-suave">
           Destaques
         </h2>
         <div className="grid gap-5 lg:grid-cols-3">
         <Link
           href="/saude/arboviroses/"
-          className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+          className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
         >
           <p className="text-base text-suave">
             Dengue nas capitais · semana {ref.semana} de {ref.ano} ({periodoSemana(ref.inicio)})
           </p>
-          <p className="mt-3 text-2xl font-semibold leading-snug">
+          <p className="mt-3 text-xl font-semibold leading-snug">
             {emAlerta.length === 0
               ? "Nenhuma capital em alerta laranja ou vermelho"
               : `${emAlerta.length} ${emAlerta.length === 1 ? "capital está" : "capitais estão"} em alerta laranja ou vermelho`}
@@ -103,10 +103,10 @@ export default async function Inicio() {
         {brasil && (
           <Link
             href="/meio-ambiente/queimadas/"
-            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
           >
             <p className="text-base text-suave">Queimadas no Brasil · {queimadas.periodo.rotulo}</p>
-            <p className="mt-3 text-2xl font-semibold leading-snug">
+            <p className="mt-3 text-xl font-semibold leading-snug">
               {numero(brasil.focos_periodo)} focos detectados
               {brasil.situacao !== "sem_base" && (
                 <span className="text-suave"> · {SITUACAO_TEXTO[brasil.situacao]}</span>
@@ -120,10 +120,10 @@ export default async function Inicio() {
         {voosBrasil && (
           <Link
             href="/transporte/voos/"
-            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
           >
             <p className="text-base text-suave">Voos domésticos · {voos.mes_ref.rotulo}</p>
-            <p className="mt-3 text-2xl font-semibold leading-snug">
+            <p className="mt-3 text-xl font-semibold leading-snug">
               {numero(voosBrasil.pct_no_horario, 0)}% decolaram no horário
               <span className="text-suave"> · {numero(voosBrasil.pct_cancelados, 1)}% cancelados</span>
             </p>

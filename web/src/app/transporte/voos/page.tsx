@@ -14,9 +14,9 @@ export default async function PaginaVoos() {
   const { mes_ref, tolerancia_min } = resumo;
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
+    <div className="mx-auto max-w-6xl px-5 py-8">
       {resumo.amostra && <AvisoAmostra />}
-      <header className="mb-8">
+      <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Transporte</p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">Atrasos e cancelamentos de voos</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
@@ -27,7 +27,7 @@ export default async function PaginaVoos() {
 
       <PainelVoos resumo={resumo} mensal={mensal} companhias={companhias} />
 
-      <section className="mt-12 grid gap-6 lg:grid-cols-2">
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">Seus direitos se o voo atrasar</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-base">

@@ -57,7 +57,7 @@ export function PainelVoos({
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Passo 1: aeroporto e números do mês */}
       <section
         ref={detalheRef}

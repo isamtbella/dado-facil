@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: "Sobre" };
 
 export default function Sobre() {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-12">
+    <div className="mx-auto max-w-3xl px-5 py-8">
       <h1 className="text-4xl font-bold tracking-tight">Sobre o Dado Fácil</h1>
       <div className="mt-6 space-y-5 text-lg">
         <p>

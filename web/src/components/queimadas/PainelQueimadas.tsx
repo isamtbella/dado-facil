@@ -82,7 +82,7 @@ export function PainelQueimadas({
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Passo 1: escolha do local e números principais */}
       <section
         ref={detalheRef}
