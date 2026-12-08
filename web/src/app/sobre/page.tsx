@@ -191,6 +191,31 @@ export default async function Sobre() {
           </table>
         </div>
       </section>
+
+      <section aria-labelledby="privacidade" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="privacidade" className="text-2xl font-semibold">
+          Privacidade
+        </h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
+          <li>
+            <strong>Só dados públicos e agrupados.</strong> Os números vêm de fontes oficiais e são mostrados por
+            estado, cidade, empresa ou rodovia. Nenhum tema traz informação de pessoas.
+          </li>
+          <li>
+            <strong>O estado que você escolhe fica no seu aparelho.</strong> Ele é guardado no próprio navegador para
+            as páginas abrirem direto nele. O site não recebe nem armazena essa escolha.
+          </li>
+          <li>
+            <strong>Sem cadastro e sem rastreamento.</strong> Não há login, anúncios nem ferramentas de
+            monitoramento de visitas.
+          </li>
+          <li>
+            <strong>Formulário de contato.</strong> As mensagens ficam guardadas no Tally, serviço usado para
+            recebê-las. O e-mail ou WhatsApp é opcional e serve só para responder quem pediu resposta. Para apagar
+            uma mensagem sua, é só pedir pelo próprio formulário.
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }

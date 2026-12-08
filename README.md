@@ -14,7 +14,7 @@ A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inici
 - **Emprego formal**: saldo de vagas com carteira assinada por estado, setor e cidade, e salário médio de admissão. Fonte: [Novo Caged](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/novo-caged) (MTE).
 - **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
 - **Acidentes nas rodovias federais**: mortes, feridos graves e acidentes nas BRs por estado, contra o mesmo período do ano anterior, trechos de 10 km com mais mortes, principais causas e horários. Fonte: [dados abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf) (acidentes agrupados por ocorrência).
-- **Combustíveis e gás**: preço médio da gasolina, etanol, diesel S10 e botijão de gás por cidade e estado, se compensa o etanol e os postos com menor preço na pesquisa. Fonte: [Levantamento de Preços da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
+- **Combustíveis e gás**: preço médio da gasolina, etanol, diesel S10 e botijão de gás por cidade e estado, se compensa o etanol, quanto do preço é ICMS e os postos com menor preço na pesquisa. Fonte: [Levantamento de Preços da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
 
 ## Como funciona
 
@@ -65,6 +65,7 @@ Depois, rode a Action **Atualizar dados** pelo botão *Run workflow* (o *Re-run*
 
 - **Tarifas**: a ANEEL às vezes divide a mesma resolução em dois períodos (até 31/12 e a partir de 01/01) com o mesmo valor; o coletor junta os dois para não contar como reajuste.
 - **Alimentos**: o IPCA cobre 16 áreas do país. Nos estados fora da pesquisa (Rondônia, por exemplo) o site mostra o número do Brasil e avisa.
+- **ICMS dos combustíveis**: valor fixo por litro/kg definido pelo Confaz uma vez por ano (em geral anunciado em setembro ou outubro). Quando sair o novo convênio, acrescente uma linha em `web/src/lib/impostos.ts`.
 - **Rodovias**: vale só para as BRs atendidas pela PRF; os links dos arquivos (no Google Drive) são lidos da página da PRF a cada coleta.
 
 ---

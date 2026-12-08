@@ -7,6 +7,7 @@ import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
 import { COR_ETANOL, COR_GASOLINA, GraficoCombustiveis } from "./GraficoCombustiveis";
+import { QuadroImpostos } from "./QuadroImpostos";
 
 const PRODUTOS: { chave: ChaveCombustivel; nome: string; unidade: string }[] = [
   { chave: "gasolina", nome: "Gasolina comum", unidade: "por litro" },
@@ -180,6 +181,8 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
         </ul>
         <GraficoCombustiveis serie={serie} />
       </section>
+
+      <QuadroImpostos produtos={produtos} mesRef={resumo.mes_ref} onde={onde} />
 
       {dadosCidade && (
         <section aria-labelledby="postos" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
