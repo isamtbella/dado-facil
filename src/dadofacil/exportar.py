@@ -94,8 +94,10 @@ MESES = [
 PARTICULAS = {"de", "da", "do", "das", "dos", "e", "d"}
 
 
-def nome_proprio(texto: str) -> str:
+def nome_proprio(texto: str | None) -> str:
     """SÃO FÉLIX DO XINGU -> São Félix do Xingu; ALTA FLORESTA D'OESTE -> Alta Floresta D'Oeste"""
+    if texto is None or texto != texto:  # vazio no arquivo de origem (None ou NaN)
+        return ""
     palavras = []
     for i, p in enumerate(texto.lower().split()):
         if i > 0 and p in PARTICULAS:

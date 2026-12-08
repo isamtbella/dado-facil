@@ -599,3 +599,9 @@ def test_rodovias_publicado(publicado):
     assert ro["trechos"] and ro["trechos"][0]["km_fim"] - ro["trechos"][0]["km_inicio"] == 10
     assert ro["trechos"] == sorted(ro["trechos"], key=lambda t: -t["mortos"])
     assert sum(p["mortos"] for p in ro["periodos"]) <= ro["doze_meses"]["mortos"]
+
+
+def test_nome_proprio_tolera_vazio():
+    assert exportar.nome_proprio(None) == ""
+    assert exportar.nome_proprio(float("nan")) == ""
+    assert exportar.nome_proprio("SÃO FÉLIX DO XINGU") == "São Félix do Xingu"
