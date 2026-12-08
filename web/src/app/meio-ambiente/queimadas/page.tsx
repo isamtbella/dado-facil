@@ -23,17 +23,17 @@ export default async function PaginaQueimadas() {
       {(resumo.amostra || ar.amostra) && <AvisoAmostra />}
       <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Meio ambiente</p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">Queimadas no Brasil</h1>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Queimadas e fumaça</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          Focos de queimadas detectados por satélite de {resumo.periodo.rotulo}. Escolha um estado para ver
-          como este ano se compara com o anterior e com a média, e quais municípios concentram os focos.
+          Como está o ar na sua capital e quantos dias a fumaça passou do limite. Mais abaixo, os focos de
+          queimadas detectados por satélite de {resumo.periodo.rotulo}, contra o ano anterior e a média.
         </p>
       </header>
 
-      <PainelQueimadas resumo={resumo} mensal={mensal} municipios={municipios} />
+      <PainelAr ar={ar} />
 
       <div className="mt-8">
-        <PainelAr ar={ar} />
+        <PainelQueimadas resumo={resumo} mensal={mensal} municipios={municipios} />
       </div>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
