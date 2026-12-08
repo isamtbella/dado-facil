@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus, Search } from "lucide-react";
 import type { ItemAlimento, PontoAlimentos, ResumoAlimentos } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
@@ -12,6 +12,13 @@ const CESTA = [
   "Arroz", "Feijão - carioca", "Café moído", "Leite longa vida", "Ovo de galinha", "Frango inteiro",
   "Pão francês", "Tomate", "Batata-inglesa", "Banana - prata", "Óleo de soja", "Açúcar refinado",
 ];
+
+// minúsculas e sem acento, para "acucar" achar "Açúcar"
+const normalizar = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 const pct = (v: number | null, casas = 1) => (v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v, casas)}%`);
 
@@ -67,6 +74,8 @@ export function PainelAlimentos({
   serie: Record<string, PontoAlimentos[]>;
 }) {
   const [local, setLocal] = useState("BR");
+  const [busca, setBusca] = useState("");
+  const [todos, setTodos] = useState(false);
   // O IPCA só cobre algumas áreas: usa a do estado salvo, se houver
   const salvar = useUfPreferida((u) => {
     const area = resumo.locais.find((l) => l.nome.endsWith(`- ${u}`));
@@ -75,6 +84,11 @@ export function PainelAlimentos({
   const sel = resumo.locais.find((l) => l.local === local) ?? resumo.locais[0];
   const lista = useMemo(() => itens[local] ?? [], [itens, local]);
   const subitens = lista.filter((i) => i[2] === "subitem" && i[3] != null);
+  const resultados = useMemo(() => {
+    const termo = normalizar(busca.trim());
+    const ordenados = [...subitens].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+    return termo ? ordenados.filter((i) => normalizar(i[0]).includes(termo)) : ordenados;
+  }, [subitens, busca]);
   const subiram = subitens.filter((i) => (i[3] ?? 0) > 0).slice(0, 8);
   const cairam = [...subitens]
     .filter((i) => (i[3] ?? 0) < 0)
@@ -182,29 +196,80 @@ export function PainelAlimentos({
         <Lista itens={cairam} titulo="O que mais caiu" id="cairam" />
       </div>
 
-      <details className="rounded-xl border border-borda bg-white p-4">
-        <summary className="cursor-pointer font-semibold text-marca-700">Ver todos os alimentos</summary>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-base">
-            <thead className="border-b border-borda text-sm text-suave">
-              <tr>
-                <th className="py-2 pr-4 font-medium">Alimento</th>
-                <th className="py-2 pr-4 text-center font-medium">No mês</th>
-                <th className="py-2 text-center font-medium">Em 12 meses</th>
-              </tr>
-            </thead>
-            <tbody>
-              {subitens.map(([nome, codigo, , v12, vmes]) => (
-                <tr key={codigo} className="border-b border-borda/70">
-                  <td className="py-2 pr-4">{nome}</td>
-                  <td className="py-2 pr-4 text-center tabular-nums">{pct(vmes, 2)}</td>
-                  <td className="py-2 text-center tabular-nums">{pct(v12, 2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section aria-labelledby="procurar" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="procurar" className="text-2xl font-semibold">
+          Procure um alimento
+        </h2>
+        <p className="mt-1 text-left text-base text-suave">
+          São {subitens.length} itens pesquisados pelo IBGE. Digite parte do nome, como &quot;carne&quot;, &quot;leite&quot; ou
+          &quot;açúcar&quot;.
+        </p>
+        <div className="relative mt-4 max-w-xl">
+          <Search
+            size={20}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave"
+          />
+          <label htmlFor="busca-alimento" className="sr-only">
+            Nome do alimento
+          </label>
+          <input
+            id="busca-alimento"
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Ex.: carne, leite, açúcar"
+            autoComplete="off"
+            className="w-full rounded-lg border border-borda bg-white py-3 pl-10 pr-3 text-lg"
+          />
         </div>
-      </details>
+
+        {busca.trim() !== "" || todos ? (
+          resultados.length === 0 ? (
+            <p className="mt-4 text-left text-base">
+              Nenhum alimento com &quot;{busca.trim()}&quot;. Tente outra palavra, como o nome mais comum do produto.
+            </p>
+          ) : (
+            <>
+              <p className="mt-4 text-left text-sm text-suave" aria-live="polite">
+                {busca.trim() !== ""
+                  ? `${resultados.length} ${resultados.length === 1 ? "alimento encontrado" : "alimentos encontrados"}`
+                  : `Todos os ${resultados.length} alimentos`}
+              </p>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-left text-base">
+                  <thead className="border-b border-borda text-sm text-suave">
+                    <tr>
+                      <th className="py-2 pr-4 font-medium">Alimento</th>
+                      <th className="px-4 py-2 text-center font-medium">No mês</th>
+                      <th className="py-2 pl-4 text-center font-medium">Em 12 meses</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resultados.map(([nome, codigo, , v12, vmes]) => (
+                      <tr key={codigo} className="border-b border-borda/70">
+                        <td className="py-2 pr-4">{nome}</td>
+                        <td className="px-4 py-2 text-center tabular-nums">{pct(vmes, 2)}</td>
+                        <td className="py-2 pl-4 text-center tabular-nums">{pct(v12, 2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )
+        ) : null}
+
+        {busca.trim() === "" && (
+          <button
+            type="button"
+            onClick={() => setTodos((t) => !t)}
+            className="mt-4 min-h-11 font-semibold text-marca-700 hover:underline"
+          >
+            {todos ? "Esconder a lista" : `Ver todos os ${subitens.length} alimentos`}
+          </button>
+        )}
+      </section>
     </div>
   );
 }
