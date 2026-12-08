@@ -1,0 +1,88 @@
+icao,iata,nome,cidade,uf
+SBGR,GRU,Guarulhos,São Paulo,SP
+SBSP,CGH,Congonhas,São Paulo,SP
+SBKP,VCP,Viracopos,Campinas,SP
+SBGL,GIG,Galeão,Rio de Janeiro,RJ
+SBRJ,SDU,Santos Dumont,Rio de Janeiro,RJ
+SBBR,BSB,Brasília,Brasília,DF
+SBCF,CNF,Confins,Belo Horizonte,MG
+SBBH,PLU,Pampulha,Belo Horizonte,MG
+SBSV,SSA,Salvador,Salvador,BA
+SBRF,REC,Recife,Recife,PE
+SBFZ,FOR,Fortaleza,Fortaleza,CE
+SBPA,POA,Porto Alegre,Porto Alegre,RS
+SBCT,CWB,Afonso Pena,Curitiba,PR
+SBFL,FLN,Florianópolis,Florianópolis,SC
+SBBE,BEL,Belém,Belém,PA
+SBEG,MAO,Manaus,Manaus,AM
+SBGO,GYN,Goiânia,Goiânia,GO
+SBCY,CGB,Cuiabá,Cuiabá,MT
+SBCG,CGR,Campo Grande,Campo Grande,MS
+SBVT,VIX,Vitória,Vitória,ES
+SBSG,NAT,Natal,Natal,RN
+SBMO,MCZ,Maceió,Maceió,AL
+SBAR,AJU,Aracaju,Aracaju,SE
+SBJP,JPA,João Pessoa,João Pessoa,PB
+SBTE,THE,Teresina,Teresina,PI
+SBSL,SLZ,São Luís,São Luís,MA
+SBPJ,PMW,Palmas,Palmas,TO
+SBPV,PVH,Porto Velho,Porto Velho,RO
+SBRB,RBR,Rio Branco,Rio Branco,AC
+SBBV,BVB,Boa Vista,Boa Vista,RR
+SBMQ,MCP,Macapá,Macapá,AP
+SBFI,IGU,Foz do Iguaçu,Foz do Iguaçu,PR
+SBPS,BPS,Porto Seguro,Porto Seguro,BA
+SBNF,NVT,Navegantes,Navegantes,SC
+SBLO,LDB,Londrina,Londrina,PR
+SBMG,MGF,Maringá,Maringá,PR
+SBCA,CAC,Cascavel,Cascavel,PR
+SBUL,UDI,Uberlândia,Uberlândia,MG
+SBMK,MOC,Montes Claros,Montes Claros,MG
+SBRP,RAO,Ribeirão Preto,Ribeirão Preto,SP
+SBSR,SJP,São José do Rio Preto,São José do Rio Preto,SP
+SBDN,PPB,Presidente Prudente,Presidente Prudente,SP
+SBJV,JOI,Joinville,Joinville,SC
+SBCH,XAP,Chapecó,Chapecó,SC
+SBIL,IOS,Ilhéus,Ilhéus,BA
+SBJU,JDO,Juazeiro do Norte,Juazeiro do Norte,CE
+SBKG,CPV,Campina Grande,Campina Grande,PB
+SBPL,PNZ,Petrolina,Petrolina,PE
+SBIZ,IMP,Imperatriz,Imperatriz,MA
+SBMA,MAB,Marabá,Marabá,PA
+SBSN,STM,Santarém,Santarém,PA
+SBHT,ATM,Altamira,Altamira,PA
+SBCJ,CKS,Carajás,Parauapebas,PA
+SBJI,JPR,Ji-Paraná,Ji-Paraná,RO
+SBVH,BVH,Vilhena,Vilhena,RO
+SBSI,OPS,Sinop,Sinop,MT
+SBRD,ROO,Rondonópolis,Rondonópolis,MT
+SBAT,AFL,Alta Floresta,Alta Floresta,MT
+SBCZ,CZS,Cruzeiro do Sul,Cruzeiro do Sul,AC
+SBTT,TBT,Tabatinga,Tabatinga,AM
+SBTF,TFF,Tefé,Tefé,AM
+SBCX,CXJ,Caxias do Sul,Caxias do Sul,RS
+SBPF,PFB,Passo Fundo,Passo Fundo,RS
+SBPK,PET,Pelotas,Pelotas,RS
+SBSM,RIA,Santa Maria,Santa Maria,RS
+SBUG,URG,Uruguaiana,Uruguaiana,RS
+SBDO,DOU,Dourados,Dourados,MS
+SBCR,CMG,Corumbá,Corumbá,MS
+SBTG,TJL,Três Lagoas,Três Lagoas,MS
+SBPB,PHB,Parnaíba,Parnaíba,PI
+SBFN,FEN,Fernando de Noronha,Fernando de Noronha,PE
+SBGV,GVR,Governador Valadares,Governador Valadares,MG
+SBUR,UBA,Uberaba,Uberaba,MG
+SBIP,IPN,Ipatinga,Ipatinga,MG
+SBZM,IZA,Zona da Mata,Goianá,MG
+SBVG,VAG,Varginha,Varginha,MG
+SBME,MEA,Macaé,Macaé,RJ
+SBCB,CFB,Cabo Frio,Cabo Frio,RJ
+SBCP,CAW,Campos dos Goytacazes,Campos dos Goytacazes,RJ
+SBSJ,SJK,São José dos Campos,São José dos Campos,SP
+SBAE,JTC,Bauru-Arealva,Bauru,SP
+SBAU,ARU,Araçatuba,Araçatuba,SP
+SBCN,CLV,Caldas Novas,Caldas Novas,GO
+SBQV,VDC,Vitória da Conquista,Vitória da Conquista,BA
+SBJE,JJD,Jericoacoara,Cruz,CE
+SBLE,LEC,Chapada Diamantina,Lençóis,BA
+SBUF,PAV,Paulo Afonso,Paulo Afonso,BA

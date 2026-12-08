@@ -83,3 +83,41 @@ export const lerMetadados = () => ler<Metadados>("metadados.json");
 export const lerResumoQueimadas = () => ler<ResumoQueimadas>("queimadas/resumo.json");
 export const lerMensalQueimadas = () => ler<MensalQueimadas>("queimadas/mensal.json");
 export const lerMunicipiosQueimadas = () => ler<MunicipiosQueimadas>("queimadas/municipios.json");
+
+// ---- Voos ----
+export type LocalVoos = {
+  local: string; // "BR" ou código ICAO do aeroporto
+  iata: string | null;
+  nome: string;
+  cidade: string | null;
+  uf: string | null;
+  voos: number;
+  pct_no_horario: number | null;
+  pct_atrasados: number | null;
+  pct_cancelados: number | null;
+  pct_ano_anterior: number | null;
+  dif_ano_anterior_pp: number | null;
+};
+
+export type ResumoVoos = {
+  amostra?: boolean;
+  mes_ref: { ano: number; mes: number; rotulo: string };
+  tolerancia_min: number;
+  locais: LocalVoos[];
+};
+
+// {local: [[AAAA-MM, voos, % no horário, % cancelados], ...]}
+export type MensalVoos = Record<string, [string, number, number | null, number | null][]>;
+
+export type CompanhiaVoos = {
+  empresa: string;
+  companhia: string;
+  voos: number;
+  pct_no_horario: number | null;
+  pct_cancelados: number | null;
+};
+export type CompanhiasVoos = Record<string, CompanhiaVoos[]>;
+
+export const lerResumoVoos = () => ler<ResumoVoos>("voos/resumo.json");
+export const lerMensalVoos = () => ler<MensalVoos>("voos/mensal.json");
+export const lerCompanhiasVoos = () => ler<CompanhiasVoos>("voos/companhias.json");

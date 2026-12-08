@@ -33,3 +33,7 @@ seeds:
     capitais:
       +column_types:
         geocode: varchar
+    aeroportos:
+      +column_types:
+        icao: varchar
+        iata: varchar

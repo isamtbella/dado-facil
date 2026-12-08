@@ -5,6 +5,7 @@ const LINKS = [
   { href: "/", rotulo: "Início" },
   { href: "/saude/arboviroses/", rotulo: "Dengue" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas" },
+  { href: "/transporte/voos/", rotulo: "Voos" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 

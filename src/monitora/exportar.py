@@ -176,6 +176,78 @@ def queimadas_municipios(con: duckdb.DuckDBPyConnection) -> dict:
     return saida
 
 
+MIN_VOOS_AEROPORTO = 100  # aeroportos com menos decolagens no mês ficam de fora (percentual instável)
+
+
+def voos_resumo(con: duckdb.DuckDBPyConnection) -> dict:
+    ultimo = con.execute("select max(mes) from marts.fct_voos_mensal").fetchone()[0]
+    cols = ["local", "iata", "nome", "cidade", "uf", "voos", "pct_no_horario", "pct_atrasados", "pct_cancelados"]
+    linhas = con.execute(
+        f"""select {", ".join("m." + c for c in cols)}, a.pct_no_horario as pct_ano_anterior
+            from marts.fct_voos_mensal m
+            left join marts.fct_voos_mensal a on a.local = m.local and a.mes = m.mes - interval 1 year
+            where m.mes = ? and (m.local = 'BR' or m.voos >= ?)
+            order by m.local = 'BR' desc, m.voos desc""",
+        [ultimo, MIN_VOOS_AEROPORTO],
+    ).fetchall()
+    locais = []
+    for r in linhas:
+        d = dict(zip([*cols, "pct_ano_anterior"], r, strict=True))
+        d["voos"] = int(d["voos"])
+        d["nome"] = "Todos os aeroportos" if d["local"] == "BR" else (d["nome"] or d["local"])
+        for k in ("pct_no_horario", "pct_atrasados", "pct_cancelados", "pct_ano_anterior"):
+            d[k] = _arred(d[k])
+        d["dif_ano_anterior_pp"] = (
+            None if d["pct_ano_anterior"] is None else round(d["pct_no_horario"] - d["pct_ano_anterior"], 1)
+        )
+        locais.append(d)
+    return {
+        "mes_ref": {"ano": ultimo.year, "mes": ultimo.month, "rotulo": f"{MESES[ultimo.month - 1]} de {ultimo.year}"},
+        "tolerancia_min": config.VOOS_TOLERANCIA_MIN,
+        "locais": locais,
+    }
+
+
+def voos_mensal(con: duckdb.DuckDBPyConnection, locais: set[str]) -> dict:
+    """{local: [[AAAA-MM, voos, % no horário, % cancelados], ...]}"""
+    saida: dict[str, list] = {}
+    for local, mes, voos, ok, canc in con.execute(
+        "select local, mes, voos, pct_no_horario, pct_cancelados from marts.fct_voos_mensal order by local, mes"
+    ).fetchall():
+        if local in locais:
+            saida.setdefault(local, []).append([mes.strftime("%Y-%m"), int(voos), _arred(ok), _arred(canc)])
+    return saida
+
+
+def voos_companhias(con: duckdb.DuckDBPyConnection, locais: set[str]) -> dict:
+    saida: dict[str, list] = {}
+    for local, empresa, companhia, voos, ok, canc in con.execute(
+        """select local, empresa, companhia, voos, pct_no_horario, pct_cancelados
+           from marts.fct_voos_companhias where voos >= 20 order by local, voos desc"""
+    ).fetchall():
+        if local in locais:
+            saida.setdefault(local, []).append(
+                {
+                    "empresa": empresa,
+                    "companhia": companhia,
+                    "voos": int(voos),
+                    "pct_no_horario": _arred(ok),
+                    "pct_cancelados": _arred(canc),
+                }
+            )
+    return saida
+
+
+def _voos(con: duckdb.DuckDBPyConnection) -> dict:
+    resumo = voos_resumo(con)
+    locais = {loc["local"] for loc in resumo["locais"]}
+    return {
+        "voos/resumo.json": resumo,
+        "voos/mensal.json": voos_mensal(con, locais),
+        "voos/companhias.json": voos_companhias(con, locais),
+    }
+
+
 def _origem(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     try:
         return dict(con.execute("select modulo, fonte from raw.origem").fetchall())
@@ -211,6 +283,7 @@ def main() -> None:
                 "queimadas/mensal.json": queimadas_mensal(con),
                 "queimadas/municipios.json": queimadas_municipios(con),
             },
+            "voos": lambda: _voos(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -226,8 +299,10 @@ def main() -> None:
             if modulo == "arboviroses":
                 ref = principal["semana_referencia"]
                 modulos[modulo] = {"semana_epidemiologica": ref["se"], "inicio_semana": ref["inicio"]}
-            else:
+            elif modulo == "queimadas":
                 modulos[modulo] = {"ano": principal["periodo"]["ano"], "mes_fim": principal["periodo"]["mes_fim"]}
+            else:
+                modulos[modulo] = {"ano": principal["mes_ref"]["ano"], "mes": principal["mes_ref"]["mes"]}
             modulos[modulo]["amostra"] = fonte == "amostra"
 
     assinatura = _assinatura(destino)

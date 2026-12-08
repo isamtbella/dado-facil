@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from monitora import amostra, config, exportar, pipeline
-from monitora.coletores import infodengue, inpe_queimadas
+from monitora.coletores import anac_vra, infodengue, inpe_queimadas
 
 TRANSFORM = config.ROOT / "transform"
 
@@ -202,3 +202,69 @@ def test_coleta_queimadas_usa_cache_dos_meses_fechados(tmp_path, monkeypatch):
     chamadas.clear()
     inpe_queimadas.coletar(hoje)
     assert chamadas == [("mensal", 2026, 3)]  # só o mês em andamento é baixado de novo
+
+
+# ------------------------------------------------------------------------------------------
+# Voos (ANAC/VRA)
+# ------------------------------------------------------------------------------------------
+
+VRA_EXEMPLO = (
+    "Atualizado em: 2026-10-07\r\n"
+    '"ICAO Empresa Aérea";"Número Voo";"Código Autorização (DI)";"Código Tipo Linha";"ICAO Aeródromo Origem";'
+    '"ICAO Aeródromo Destino";"Partida Prevista";"Partida Real";"Chegada Prevista";"Chegada Real";'
+    '"Situação Voo";"Código Justificativa"\r\n'
+    '"AZU";"1";"0";"N";"SBPV";"SBBR";"2026-08-01 10:00:00";"2026-08-01 10:10:00";"x";"x";"REALIZADO";"N/A"\r\n'
+    '"AZU";"2";"0";"N";"SBPV";"SBBR";"2026-08-01 12:00:00";"2026-08-01 12:40:00";"x";"x";"REALIZADO";"N/A"\r\n'
+    '"GLO";"3";"0";"N";"SBPV";"SBGR";"2026-08-02 09:00:00";"null";"x";"x";"CANCELADO";"N/A"\r\n'
+    '"TAM";"4";"0";"I";"SBGR";"KMIA";"2026-08-02 09:00:00";"2026-08-02 11:00:00";"x";"x";"REALIZADO";"N/A"\r\n'
+    '"AZU";"5";"0";"N";"SBPV";"SBBR";"2026-07-31 23:00:00";"2026-07-31 23:00:00";"x";"x";"REALIZADO";"N/A"\r\n'
+)
+
+
+def test_vra_le_formato_da_anac_e_classifica_voos():
+    df = anac_vra.agregar(anac_vra.ler_vra(VRA_EXEMPLO.encode("utf-8-sig")), 2026, 8, tolerancia=15)
+    por_cia = df.set_index("empresa")
+    # voo internacional (TAM) e voo de outro mês ficam de fora
+    assert set(por_cia.index) == {"AZU", "GLO"}
+    assert por_cia.loc["AZU", ["voos", "no_horario", "atrasados", "cancelados"]].tolist() == [2, 1, 1, 0]
+    assert por_cia.loc["GLO", ["voos", "cancelados"]].tolist() == [1, 1]
+
+
+def test_vra_aceita_datas_no_formato_brasileiro():
+    texto = VRA_EXEMPLO.replace("2026-08-01 10:00:00", "01/08/2026 10:00").replace(
+        "2026-08-01 10:10:00", "01/08/2026 10:10"
+    )
+    df = anac_vra.agregar(anac_vra.ler_vra(texto.encode("latin-1", "ignore")), 2026, 8, tolerancia=15)
+    assert df.set_index("empresa").loc["AZU", "no_horario"] == 1
+
+
+def test_vra_avisa_quando_o_formato_muda():
+    with pytest.raises(RuntimeError, match="Formato do VRA mudou"):
+        anac_vra.ler_vra(b"coluna_a;coluna_b\n1;2\n")
+
+
+def test_coleta_voos_usa_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(config, "VOOS_MESES_HISTORICO", 2)
+    pedidos = []
+
+    def falso_baixar(ano, mes):
+        pedidos.append((ano, mes))
+        if (ano, mes) >= (2026, 10):  # ainda não publicado
+            return None
+        return VRA_EXEMPLO.replace("2026-08-0", f"{ano}-{mes:02d}-0").encode("utf-8-sig")
+
+    monkeypatch.setattr(anac_vra, "baixar_mes", falso_baixar)
+    df = anac_vra.coletar(date(2026, 12, 8))
+    assert sorted(df["mes"].unique()) == ["2026-08", "2026-09"]
+    pedidos.clear()
+    anac_vra.coletar(date(2026, 12, 8))
+    assert pedidos == [(2026, 10), (2026, 11)]  # só os meses ainda não publicados são tentados de novo
+
+
+def test_voos_publicados(publicado):
+    r = _ler(publicado, "voos/resumo.json")
+    assert r["amostra"] is True and r["locais"][0]["local"] == "BR"
+    assert all(loc["voos"] >= 100 for loc in r["locais"][1:])
+    mensal = _ler(publicado, "voos/mensal.json")
+    assert len(mensal["BR"]) == 13

@@ -103,3 +103,51 @@ def gerar_queimadas(seed: int = 7, hoje: date = HOJE_QUEIMADAS, anos: int = 10) 
                             }
                         )
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Voos: contagens FICTÍCIAS por mês, companhia e aeroporto de origem (formato do coletor da ANAC)
+# ---------------------------------------------------------------------------------------------
+
+AEROPORTOS_EXEMPLO = {
+    "SBGR": 9000, "SBSP": 7000, "SBBR": 6000, "SBKP": 4500, "SBGL": 4000, "SBRJ": 3800, "SBCF": 3500,
+    "SBPA": 2500, "SBSV": 2500, "SBRF": 2600, "SBCT": 2000, "SBFZ": 1800, "SBFL": 1700, "SBGO": 1400,
+    "SBEG": 1200, "SBBE": 1200, "SBCY": 1000, "SBVT": 900, "SBSG": 700, "SBMO": 650, "SBSL": 600,
+    "SBTE": 500, "SBJP": 450, "SBCG": 500, "SBAR": 400, "SBPV": 350, "SBPJ": 300, "SBRB": 180,
+    "SBBV": 150, "SBMQ": 160, "SBFI": 500, "SBNF": 450, "SBLO": 350, "SBUL": 350, "SBRP": 300,
+}  # fmt: skip
+COMPANHIAS_EXEMPLO = {"AZU": 0.37, "GLO": 0.30, "TAM": 0.31, "PTB": 0.02}
+
+
+def gerar_voos(seed: int = 11, hoje: date = HOJE_QUEIMADAS, meses: int = 13) -> pd.DataFrame:
+    from monitora.coletores.anac_vra import _meses
+
+    rnd = random.Random(seed)
+    qualidade = {icao: rnd.uniform(0.72, 0.93) for icao in AEROPORTOS_EXEMPLO}  # pontualidade típica
+    linhas = []
+    # hoje = nov/2026 -> último mês publicado = set/2026 (a ANAC publica com ~2 meses de atraso)
+    for ano, mes in _meses(hoje, meses + 1)[:-1]:
+        sazonal = 1.12 if mes in (1, 7, 12) else 1.0
+        for icao, base in AEROPORTOS_EXEMPLO.items():
+            for cia, fatia in COMPANHIAS_EXEMPLO.items():
+                voos = int(base * fatia * sazonal * rnd.uniform(0.9, 1.1))
+                if voos == 0:
+                    continue
+                pct_canc = rnd.uniform(0.005, 0.03)
+                pct_ok = min(0.97, qualidade[icao] * rnd.uniform(0.92, 1.05) * (0.95 if sazonal > 1 else 1))
+                cancelados = int(voos * pct_canc)
+                no_horario = int((voos - cancelados) * pct_ok)
+                sem_info = int(voos * 0.002)
+                linhas.append(
+                    {
+                        "mes": f"{ano}-{mes:02d}",
+                        "empresa": cia,
+                        "origem": icao,
+                        "voos": voos,
+                        "cancelados": cancelados,
+                        "no_horario": no_horario,
+                        "atrasados": voos - cancelados - no_horario - sem_info,
+                        "sem_info": sem_info,
+                    }
+                )
+    return pd.DataFrame(linhas)

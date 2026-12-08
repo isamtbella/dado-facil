@@ -20,6 +20,9 @@ ANOS_HISTORICO = int(os.getenv("ANOS_HISTORICO", "2"))
 # Queimadas (INPE): satélite de referência e anos de histórico para a média
 QUEIMADAS_SATELITE = os.getenv("QUEIMADAS_SATELITE", "AQUA_M-T")
 QUEIMADAS_ANOS_HISTORICO = int(os.getenv("QUEIMADAS_ANOS_HISTORICO", "10"))
+# Voos (ANAC/VRA): meses de histórico e tolerância para considerar o voo "no horário"
+VOOS_MESES_HISTORICO = int(os.getenv("VOOS_MESES_HISTORICO", "13"))
+VOOS_TOLERANCIA_MIN = int(os.getenv("VOOS_TOLERANCIA_MIN", "15"))
 CACHE_DIR = Path(os.getenv("CACHE_DIR", ROOT / "data" / "cache"))
 
 USER_AGENT = "monitora-cidadao/0.1 (portal de dados públicos; projeto de estudo)"

@@ -27,7 +27,7 @@ jobs:
           cache: pip
       - run: pip install -e .
 
-      - name: Coletar (InfoDengue e INPE)
+      - name: Coletar (InfoDengue, INPE e ANAC)
         run: python -m monitora.pipeline
 
       - name: Transformar e testar (dbt)

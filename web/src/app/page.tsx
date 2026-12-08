@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Bug, Briefcase, Flame, Plane, Zap } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
-import { lerResumoQueimadas, lerSituacao } from "@/lib/dados";
+import { lerResumoQueimadas, lerResumoVoos, lerSituacao } from "@/lib/dados";
 import { numero, periodoSemana } from "@/lib/formato";
 
 const CATEGORIAS = [
@@ -24,6 +24,7 @@ const CATEGORIAS = [
     titulo: "Voos e atrasos",
     texto: "Pontualidade e cancelamentos por aeroporto e companhia aérea.",
     icone: Plane,
+    href: "/transporte/voos/",
   },
   {
     categoria: "Trabalho",
@@ -40,7 +41,8 @@ const CATEGORIAS = [
 ];
 
 export default async function Inicio() {
-  const [situacao, queimadas] = await Promise.all([lerSituacao(), lerResumoQueimadas()]);
+  const [situacao, queimadas, voos] = await Promise.all([lerSituacao(), lerResumoQueimadas(), lerResumoVoos()]);
+  const voosBrasil = voos.locais.find((l) => l.local === "BR");
   const brasil = queimadas.locais.find((l) => l.uf === "BR");
   const SITUACAO_TEXTO = {
     acima: "acima da média histórica",
@@ -55,7 +57,7 @@ export default async function Inicio() {
 
   return (
     <div className="mx-auto max-w-6xl px-5">
-      {(situacao.amostra || queimadas.amostra) && (
+      {(situacao.amostra || queimadas.amostra || voos.amostra) && (
         <div className="pt-8">
           <AvisoAmostra />
         </div>
@@ -75,7 +77,7 @@ export default async function Inicio() {
         <h2 id="destaque" className="mb-4 text-sm font-semibold uppercase tracking-wider text-suave">
           Destaques
         </h2>
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-3">
         <Link
           href="/saude/arboviroses/"
           className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
@@ -112,6 +114,21 @@ export default async function Inicio() {
             </p>
             <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
               Ver a situação do seu estado <ArrowRight size={20} aria-hidden="true" />
+            </span>
+          </Link>
+        )}
+        {voosBrasil && (
+          <Link
+            href="/transporte/voos/"
+            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md sm:p-8"
+          >
+            <p className="text-base text-suave">Voos domésticos · {voos.mes_ref.rotulo}</p>
+            <p className="mt-3 text-2xl font-semibold leading-snug">
+              {numero(voosBrasil.pct_no_horario, 0)}% decolaram no horário
+              <span className="text-suave"> · {numero(voosBrasil.pct_cancelados, 1)}% cancelados</span>
+            </p>
+            <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
+              Ver o seu aeroporto <ArrowRight size={20} aria-hidden="true" />
             </span>
           </Link>
         )}

@@ -5,11 +5,12 @@ Portal de dados públicos de utilidade pública, explicados para qualquer pessoa
 **Temas no ar**
 - **Dengue e chikungunya** nas 27 capitais: nível de alerta, tendência e casos estimados, semana a semana. Fonte: [InfoDengue](https://info.dengue.mat.br) (Fiocruz/FGV).
 - **Queimadas** por estado e município: focos do satélite de referência, contra o ano anterior e a média dos últimos 10 anos. Fonte: [Programa Queimadas do INPE](https://data.inpe.br/queimadas/situacao-atual).
+- **Voos**: pontualidade e cancelamentos dos voos domésticos por aeroporto e companhia (no horário = decolou até 15 min depois do previsto). Fonte: [VRA da ANAC](https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/voo-regular-ativo-vra).
 
 ## Como funciona
 
 ```
-InfoDengue (API) + INPE (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
+InfoDengue (API) + INPE e ANAC (CSV) → Python → DuckDB → dbt (modelos + testes) → JSON → site Next.js estático → Vercel
 ```
 
 - **Coleta** (`src/monitora/`): baixa os dados com novas tentativas e pausas entre chamadas. Se mais de 25% das consultas falharem, nada é publicado.
@@ -33,7 +34,7 @@ Enquanto os dados forem de amostra, o site exibe uma faixa de "versão de demons
 
 ## Próximos temas
 
-Voos e atrasos (ANAC), emprego formal (Novo Caged), energia solar (ANEEL).
+Emprego formal (Novo Caged), energia solar (ANEEL).
 
 ---
 Projeto de estudo de uma analista de dados em Porto Velho/RO.

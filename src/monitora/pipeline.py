@@ -19,7 +19,7 @@ import duckdb
 import pandas as pd
 
 from monitora import amostra, config
-from monitora.coletores import infodengue, inpe_queimadas
+from monitora.coletores import anac_vra, infodengue, inpe_queimadas
 
 log = logging.getLogger("pipeline")
 
@@ -49,6 +49,12 @@ MODULOS: dict[str, tuple[str, Callable[[], pd.DataFrame], Callable[[], pd.DataFr
         inpe_queimadas.coletar,
         amostra.gerar_queimadas,
         ["mes", "uf", "municipio", "focos", "fechado"],
+    ),
+    "voos": (
+        "voos",
+        anac_vra.coletar,
+        amostra.gerar_voos,
+        anac_vra.COLUNAS,
     ),
 }
 

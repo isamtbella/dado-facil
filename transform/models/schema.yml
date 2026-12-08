@@ -72,3 +72,24 @@ models:
       - dbt_utils_unique_combination:
           arguments:
             colunas: [local, uf, municipio]
+
+  - name: stg_voos
+    columns:
+      - name: origem
+        data_tests: [not_null]
+      - name: voos
+        data_tests: [not_null]
+
+  - name: fct_voos_mensal
+    description: Pontualidade mensal no Brasil (BR) e por aeroporto de origem.
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, mes]
+
+  - name: fct_voos_companhias
+    description: Pontualidade por companhia no mês mais recente, no Brasil e por aeroporto.
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, empresa]
