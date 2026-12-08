@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpDown, ArrowUpRight, Minus } from "lucide-react";
 import type { ChaveCombustivel, CombustiveisUf, Produtos, ResumoCombustiveis, SerieCombustiveis } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
@@ -36,6 +36,10 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
   const [uf, setUf] = useState("");
   const [cidade, setCidade] = useState("");
   const [dadosUf, setDadosUf] = useState<CombustiveisUf | null>(null);
+  const [ordem, setOrdem] = useState<{ coluna: ChaveCombustivel | "nome"; desc: boolean }>({
+    coluna: "gasolina",
+    desc: true,
+  });
   const salvar = useUfPreferida((u) => {
     if (!u || resumo.ufs[u]) {
       setUf(u);
@@ -71,9 +75,27 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
   const serie: SerieCombustiveis = dadosCidade?.serie ?? (uf ? dadosUf?.serie_uf : resumo.serie_brasil) ?? {};
   const onde = dadosCidade ? `${cidade} (${uf})` : uf ? NOMES_UF[uf] : "Brasil";
 
+  const linhasEstados = useMemo(() => {
+    const linhas = ESTADOS.filter(([s]) => resumo.ufs[s]);
+    const valor = ([s, nome]: readonly [string, string]) =>
+      ordem.coluna === "nome" ? nome : (resumo.ufs[s][ordem.coluna]?.preco ?? null);
+    return [...linhas].sort((a, b) => {
+      const va = valor(a);
+      const vb = valor(b);
+      if (va == null) return 1; // sem preço vai para o fim
+      if (vb == null) return -1;
+      const c = typeof va === "string" ? va.localeCompare(vb as string, "pt-BR") : va - (vb as number);
+      return ordem.desc ? -c : c;
+    });
+  }, [resumo, ordem]);
+
   const gasolina = produtos.gasolina?.preco;
   const etanol = produtos.etanol?.preco;
   const razao = gasolina && etanol ? etanol / gasolina : null;
+  const limite = gasolina ? gasolina * LIMITE_ETANOL : null;
+  // quanto o etanol sai mais barato (+) ou mais caro (-) por km, considerando que rende 70% da gasolina
+  const economia = razao != null ? 100 * (1 - razao / LIMITE_ETANOL) : null;
+  const empate = razao != null && Math.abs(razao - LIMITE_ETANOL) <= MARGEM_EMPATE;
 
   return (
     <div className="space-y-6">
@@ -147,25 +169,55 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
           })}
         </ul>
 
-        {razao != null && gasolina != null && etanol != null && (
-          <div className="mt-6 rounded-xl bg-slate-50 p-5">
-            <p className="text-lg font-semibold">
-              {Math.abs(razao - LIMITE_ETANOL) <= MARGEM_EMPATE
-                ? "Tanto faz: etanol e gasolina saem quase pelo mesmo custo"
-                : razao < LIMITE_ETANOL
-                  ? "Compensa abastecer com etanol"
-                  : "Compensa abastecer com gasolina"}
+        {razao != null && gasolina != null && etanol != null && limite != null && economia != null && (
+          <section aria-labelledby="qual-compensa" className="mt-6 rounded-xl border border-borda bg-slate-50 p-5">
+            <h3 id="qual-compensa" className="text-lg font-semibold">
+              Etanol ou gasolina: qual compensa {onde === "Brasil" ? "no Brasil" : `em ${onde}`}?
+            </h3>
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-left">
+              <span
+                className={`rounded-full px-3 py-1 text-base font-bold ${
+                  empate
+                    ? "bg-slate-200 text-texto"
+                    : economia > 0
+                      ? "bg-green-100 text-green-800"
+                      : "bg-orange-100 text-orange-900"
+                }`}
+              >
+                {empate ? "Tanto faz" : economia > 0 ? "Etanol" : "Gasolina"}
+              </span>
+              <span className="text-base">
+                {empate
+                  ? `os dois saem quase pelo mesmo custo (diferença de cerca de ${numero(Math.abs(economia), 0)}% por km)`
+                  : economia > 0
+                    ? `sai cerca de ${numero(economia, 0)}% mais barato por quilômetro`
+                    : `sai cerca de ${numero(-economia, 0)}% mais barata por quilômetro`}
+              </span>
             </p>
-            <p className="mt-1 text-base">
-              Aqui, o etanol custa {numero(100 * razao, 0)}% do preço da gasolina. O etanol rende menos por litro,
-              então só compensa se custar até 70% da gasolina: com a gasolina a R$ {numero(gasolina, 2)}, o etanol
-              precisa sair por até R$ {numero(gasolina * LIMITE_ETANOL, 2)}, e está R$ {numero(etanol, 2)}.
+            <dl className="mt-4 grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
+              <div className="rounded-lg bg-white p-3">
+                <dt className="text-sm text-suave">Gasolina</dt>
+                <dd className="text-2xl font-bold tabular-nums">R$ {numero(gasolina, 2)}</dd>
+              </div>
+              <div className="rounded-lg bg-white p-3">
+                <dt className="text-sm text-suave">Etanol compensa até (70% da gasolina)</dt>
+                <dd className="text-2xl font-bold tabular-nums">R$ {numero(limite, 2)}</dd>
+              </div>
+              <div className="rounded-lg bg-white p-3">
+                <dt className="text-sm text-suave">Etanol está</dt>
+                <dd className="text-2xl font-bold tabular-nums">R$ {numero(etanol, 2)}</dd>
+                <dd className="text-sm text-suave">
+                  {Math.abs(etanol - limite) < 0.005
+                    ? "exatamente no limite"
+                    : `R$ ${numero(Math.abs(etanol - limite), 2)} ${etanol < limite ? "abaixo" : "acima"} do limite`}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-4 text-sm text-suave">
+              Por que 70%? O etanol rende menos: com o mesmo litro, um carro flex anda cerca de 30% a menos. É uma regra
+              prática; o rendimento exato do seu carro está no manual ou no computador de bordo.
             </p>
-            <p className="mt-2 text-sm text-suave">
-              Os 70% são uma regra prática para carro flex. O rendimento exato varia de carro para carro: o manual ou o
-              computador de bordo mostram o do seu.
-            </p>
-          </div>
+          </section>
         )}
 
         <h3 className="mt-8 text-lg font-semibold">Gasolina e etanol, mês a mês</h3>
@@ -228,24 +280,52 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
 
       <details className="rounded-xl border border-borda bg-white p-4">
         <summary className="cursor-pointer font-semibold text-marca-700">Comparar todos os estados</summary>
-        <div className="mt-4 overflow-x-auto">
+        <p className="mt-3 text-left text-sm text-suave">
+          Toque no nome de uma coluna para ordenar. Começa do estado com a gasolina mais cara para a mais barata.
+        </p>
+        <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-base">
             <thead className="border-b border-borda text-sm text-suave">
               <tr>
-                <th className="py-2 pr-4 font-medium">Estado</th>
-                {PRODUTOS.map((p) => (
-                  <th key={p.chave} className="py-2 pr-4 text-center font-medium">
-                    {p.nome}
-                  </th>
-                ))}
+                {[{ chave: "nome" as const, nome: "Estado" }, ...PRODUTOS].map((col, i) => {
+                  const ativa = ordem.coluna === col.chave;
+                  const Seta = !ativa ? ArrowUpDown : ordem.desc ? ArrowDown : ArrowUp;
+                  return (
+                    <th
+                      key={col.chave}
+                      aria-sort={ativa ? (ordem.desc ? "descending" : "ascending") : "none"}
+                      className={`py-2 font-medium ${i === 0 ? "pr-4" : "px-2 text-center"}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOrdem((o) =>
+                            o.coluna === col.chave
+                              ? { ...o, desc: !o.desc }
+                              : { coluna: col.chave, desc: col.chave !== "nome" },
+                          )
+                        }
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-md px-2 hover:bg-marca-50 ${
+                          ativa ? "font-semibold text-texto" : ""
+                        }`}
+                      >
+                        {col.nome}
+                        <Seta size={16} aria-hidden="true" className={ativa ? "text-marca-700" : "opacity-50"} />
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {ESTADOS.filter(([s]) => resumo.ufs[s]).map(([s, nome]) => (
-                <tr key={s} className="border-b border-borda/70">
+              {linhasEstados.map(([s, nome]) => (
+                <tr key={s} className={`border-b border-borda/70 ${s === uf ? "bg-marca-50 font-semibold" : ""}`}>
                   <td className="py-2 pr-4">{nome}</td>
                   {PRODUTOS.map((p) => (
-                    <td key={p.chave} className="py-2 pr-4 text-center tabular-nums">
+                    <td
+                      key={p.chave}
+                      className={`px-2 py-2 text-center tabular-nums ${ordem.coluna === p.chave ? "font-semibold" : ""}`}
+                    >
                       {resumo.ufs[s][p.chave] ? `R$ ${numero(resumo.ufs[s][p.chave]!.preco, 2)}` : "—"}
                     </td>
                   ))}
