@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ArrowRight, Bug, Briefcase, Flame, Plane, ShoppingBasket, Zap } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
+import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas";
 import { SeletorEstado } from "@/components/SeletorEstado";
 import {
   lerResumoAlimentos,
@@ -9,85 +8,181 @@ import {
   lerResumoQueimadas,
   lerResumoVoos,
   lerSituacao,
+  lerTarifas,
 } from "@/lib/dados";
-import { dataBR, numero, periodoSemana } from "@/lib/formato";
+import { ESTADOS } from "@/lib/estados";
+import { dataBR, numero } from "@/lib/formato";
 
-const CATEGORIAS = [
-  {
-    categoria: "Saúde",
-    titulo: "Dengue e chikungunya",
-    texto: "Nível de alerta, tendência e casos estimados nas 27 capitais, semana a semana.",
-    icone: Bug,
-    href: "/saude/arboviroses/",
-  },
-  {
-    categoria: "Meio ambiente",
-    titulo: "Queimadas",
-    texto: "Focos por estado e município, comparados com o ano anterior e com a média histórica.",
-    icone: Flame,
-    href: "/meio-ambiente/queimadas/",
-  },
-  {
-    categoria: "Transporte",
-    titulo: "Voos e atrasos",
-    texto: "Pontualidade e cancelamentos por aeroporto e companhia aérea.",
-    icone: Plane,
-    href: "/transporte/voos/",
-  },
-  {
-    categoria: "Água e energia",
-    titulo: "Reservatórios e conta de luz",
-    texto: "Nível das hidrelétricas e a bandeira tarifária do mês, que pesa na conta de luz.",
-    icone: Zap,
-    href: "/energia/reservatorios/",
-  },
-  {
-    categoria: "Trabalho",
-    titulo: "Emprego formal",
-    texto: "Vagas com carteira assinada abertas e fechadas, por estado, setor e cidade.",
-    icone: Briefcase,
-    href: "/trabalho/emprego/",
-  },
-  {
-    categoria: "Alimentação",
-    titulo: "Preço dos alimentos",
-    texto: "Quanto arroz, feijão, café e outros itens subiram ou caíram no mês e em 12 meses.",
-    icone: ShoppingBasket,
-    href: "/alimentacao/precos/",
-  },
-];
+const pct = (v: number | null | undefined, casas = 1) =>
+  v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v, casas)}%`;
+const saldo = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v)}`);
+const SITUACAO_MEDIA = {
+  acima: "acima da média histórica",
+  abaixo: "abaixo da média histórica",
+  proximo: "perto da média histórica",
+  sem_base: "",
+} as const;
+const TENDENCIA = { alta: "casos em alta", queda: "casos em queda", estavel: "casos estáveis", sem_base: "" } as const;
 
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos] = await Promise.all([
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas] = await Promise.all([
     lerSituacao(),
     lerResumoQueimadas(),
     lerResumoVoos(),
     lerResumoEnergia(),
     lerResumoEmprego(),
     lerResumoAlimentos(),
+    lerTarifas(),
   ]);
-  // Até quando vai o dado de cada tema (cada fonte tem o seu ritmo)
-  const DATA_TEMA: Record<string, string> = {
-    "/saude/arboviroses/": `semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`,
-    "/meio-ambiente/queimadas/": queimadas.periodo.rotulo,
-    "/transporte/voos/": voos.mes_ref.rotulo,
-    "/energia/reservatorios/": dataBR(energia.data_ref),
-    "/trabalho/emprego/": emprego.mes_ref.rotulo,
-    "/alimentacao/precos/": `até ${alimentos.mes_ref.rotulo}`,
-  };
-  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos].some((r) => r.amostra);
-  const voosBrasil = voos.locais.find((l) => l.local === "BR");
-  const brasil = queimadas.locais.find((l) => l.uf === "BR");
-  const SITUACAO_TEXTO = {
-    acima: "acima da média histórica",
-    abaixo: "abaixo da média histórica",
-    proximo: "próximo da média histórica",
-    sem_base: "",
-  } as const;
+  const ufs = ESTADOS.map(([sigla]) => sigla);
+  const porUf = (f: (uf: string) => Resumo | null) =>
+    Object.fromEntries(ufs.map((uf) => [uf, f(uf)]).filter(([, r]) => r)) as Record<string, Resumo>;
+
+  // Dengue: capitais
   const dengue = situacao.doencas["dengue"] ?? [];
-  const emAlerta = dengue.filter((c) => c.nivel >= 3);
-  const emAlta = dengue.filter((c) => c.tendencia === "alta");
-  const ref = situacao.semana_referencia;
+  const emAlerta = dengue.filter((c) => c.nivel >= 3).length;
+  // Voos: Brasil e maior aeroporto de cada estado
+  const voosBR = voos.locais.find((l) => l.local === "BR");
+  // Emprego, queimadas e energia
+  const empregoBR = emprego.locais.find((l) => l.local === "BR");
+  const queimadasBR = queimadas.locais.find((l) => l.uf === "BR");
+  const bandeira = energia.bandeira_atual;
+  const textoBandeira = bandeira ? `Bandeira ${bandeira.nome.toLowerCase()} em ${bandeira.rotulo.split(" de ")[0]}` : "—";
+  // Alimentos: só algumas áreas têm IPCA
+  const alimentosBR = alimentos.locais.find((l) => l.local === "BR");
+
+  const cards: CardTema[] = [
+    {
+      href: "/saude/arboviroses/",
+      categoria: "Saúde",
+      titulo: "Dengue",
+      icone: "dengue",
+      dataDados: `semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`,
+      brasil: {
+        onde: "Capitais do Brasil",
+        destaque:
+          emAlerta === 0
+            ? "Nenhuma capital em alerta laranja ou vermelho"
+            : `${emAlerta} ${emAlerta === 1 ? "capital" : "capitais"} em alerta laranja ou vermelho`,
+      },
+      porUf: porUf((uf) => {
+        const c = dengue.find((x) => x.uf === uf);
+        return c
+          ? { onde: c.capital, destaque: `Alerta ${c.nivel_rotulo.toLowerCase()}`, detalhe: TENDENCIA[c.tendencia] }
+          : null;
+      }),
+    },
+    {
+      href: "/meio-ambiente/queimadas/",
+      categoria: "Meio ambiente",
+      titulo: "Queimadas",
+      icone: "queimadas",
+      dataDados: queimadas.periodo.rotulo,
+      brasil: {
+        onde: "Brasil",
+        destaque: `${numero(queimadasBR?.focos_periodo)} focos no ano`,
+        detalhe: queimadasBR ? SITUACAO_MEDIA[queimadasBR.situacao] : undefined,
+      },
+      porUf: porUf((uf) => {
+        const e = queimadas.locais.find((l) => l.uf === uf);
+        return e ? { onde: e.nome, destaque: `${numero(e.focos_periodo)} focos no ano`, detalhe: SITUACAO_MEDIA[e.situacao] } : null;
+      }),
+    },
+    {
+      href: "/transporte/voos/",
+      categoria: "Transporte",
+      titulo: "Voos",
+      icone: "voos",
+      dataDados: voos.mes_ref.rotulo,
+      brasil: {
+        onde: "Voos domésticos no Brasil",
+        destaque: `${numero(voosBR?.pct_no_horario, 0)}% decolaram no horário`,
+        detalhe: `${numero(voosBR?.pct_cancelados, 1)}% cancelados`,
+      },
+      porUf: porUf((uf) => {
+        const a = voos.locais.filter((l) => l.uf === uf).sort((x, y) => y.voos - x.voos)[0];
+        return a
+          ? {
+              onde: `${a.cidade ?? a.nome} (${a.iata ?? a.local})`,
+              destaque: `${numero(a.pct_no_horario, 0)}% decolaram no horário`,
+              detalhe: `${numero(a.pct_cancelados, 1)}% cancelados`,
+            }
+          : null;
+      }),
+    },
+    {
+      href: "/energia/reservatorios/",
+      categoria: "Água e energia",
+      titulo: "Conta de luz",
+      icone: "energia",
+      dataDados: dataBR(energia.data_ref),
+      brasil: {
+        onde: "Brasil",
+        destaque: textoBandeira,
+        detalhe: tarifas.media_concessionarias_kwh
+          ? `kWh médio: R$ ${numero(tarifas.media_concessionarias_kwh, 2)} sem impostos`
+          : undefined,
+      },
+      porUf: porUf((uf) => {
+        const d =
+          tarifas.distribuidoras.find((x) => x.uf === uf && x.concessionaria) ??
+          tarifas.distribuidoras.find((x) => x.uf === uf);
+        return d
+          ? { onde: d.sigla, destaque: textoBandeira, detalhe: `kWh a R$ ${numero(d.tarifa_kwh, 2)} sem impostos` }
+          : null;
+      }),
+    },
+    {
+      href: "/trabalho/emprego/",
+      categoria: "Trabalho",
+      titulo: "Emprego com carteira",
+      icone: "emprego",
+      dataDados: emprego.mes_ref.rotulo,
+      brasil: {
+        onde: "Brasil",
+        destaque: `${saldo(empregoBR?.saldo_mes)} vagas em ${emprego.mes_ref.rotulo.split(" de ")[0]}`,
+        detalhe: `${saldo(empregoBR?.saldo_12m)} em 12 meses`,
+      },
+      porUf: porUf((uf) => {
+        const e = emprego.locais.find((l) => l.local === uf);
+        return e
+          ? {
+              onde: e.nome,
+              destaque: `${saldo(e.saldo_mes)} vagas em ${emprego.mes_ref.rotulo.split(" de ")[0]}`,
+              detalhe: `${saldo(e.saldo_12m)} em 12 meses`,
+            }
+          : null;
+      }),
+    },
+    {
+      href: "/alimentacao/precos/",
+      categoria: "Alimentação",
+      titulo: "Preço dos alimentos",
+      icone: "alimentos",
+      dataDados: `até ${alimentos.mes_ref.rotulo}`,
+      brasil: {
+        onde: "Brasil",
+        destaque: `Comida em casa: ${pct(alimentosBR?.domicilio_12m)} em 12 meses`,
+        detalhe: `Inflação geral: ${pct(alimentosBR?.geral_12m)}`,
+      },
+      porUf: porUf((uf) => {
+        const a = alimentos.locais.find((l) => l.nome.endsWith(`- ${uf}`));
+        return a
+          ? {
+              onde: a.nome,
+              destaque: `Comida em casa: ${pct(a.domicilio_12m)} em 12 meses`,
+              detalhe: `Inflação geral: ${pct(a.geral_12m)}`,
+            }
+          : {
+              onde: "Brasil (seu estado não entra na pesquisa do IBGE)",
+              destaque: `Comida em casa: ${pct(alimentosBR?.domicilio_12m)} em 12 meses`,
+              detalhe: `Inflação geral: ${pct(alimentosBR?.geral_12m)}`,
+            };
+      }),
+    },
+  ];
+
+  const algumaAmostra = [situacao, queimadas, voos, energia, emprego, alimentos, tarifas].some((r) => r.amostra);
 
   return (
     <div className="mx-auto max-w-6xl px-5">
@@ -97,7 +192,9 @@ export default async function Inicio() {
         </div>
       )}
       <section className="pb-8 pt-6 sm:pb-10 sm:pt-8">
-        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-marca-700">Dados oficiais, fáceis de entender</p>
+        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-marca-700">
+          Dados oficiais, fáceis de entender
+        </p>
         <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-texto sm:text-5xl">
           Informação pública do dia a dia, explicada para qualquer pessoa
         </h1>
@@ -110,113 +207,7 @@ export default async function Inicio() {
         </div>
       </section>
 
-      <section aria-labelledby="destaque" className="mb-10">
-        <h2 id="destaque" className="mb-4 text-sm font-semibold uppercase tracking-wider text-suave">
-          Destaques
-        </h2>
-        <div className="grid gap-5 lg:grid-cols-3">
-        <Link
-          href="/saude/arboviroses/"
-          className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
-        >
-          <p className="text-base text-suave">
-            Dengue nas capitais · semana {ref.semana} de {ref.ano} ({periodoSemana(ref.inicio)})
-          </p>
-          <p className="mt-3 text-xl font-semibold leading-snug">
-            {emAlerta.length === 0
-              ? "Nenhuma capital em alerta laranja ou vermelho"
-              : `${emAlerta.length} ${emAlerta.length === 1 ? "capital está" : "capitais estão"} em alerta laranja ou vermelho`}
-            {emAlta.length > 0 && (
-              <span className="text-suave">
-                {" "}
-                · casos em alta em {numero(emAlta.length)} {emAlta.length === 1 ? "capital" : "capitais"}
-              </span>
-            )}
-          </p>
-          <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
-            Ver a situação da sua capital <ArrowRight size={20} aria-hidden="true" />
-          </span>
-        </Link>
-        {brasil && (
-          <Link
-            href="/meio-ambiente/queimadas/"
-            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
-          >
-            <p className="text-base text-suave">Queimadas no Brasil · {queimadas.periodo.rotulo}</p>
-            <p className="mt-3 text-xl font-semibold leading-snug">
-              {numero(brasil.focos_periodo)} focos detectados
-              {brasil.situacao !== "sem_base" && (
-                <span className="text-suave"> · {SITUACAO_TEXTO[brasil.situacao]}</span>
-              )}
-            </p>
-            <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
-              Ver a situação do seu estado <ArrowRight size={20} aria-hidden="true" />
-            </span>
-          </Link>
-        )}
-        {voosBrasil && (
-          <Link
-            href="/transporte/voos/"
-            className="group block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
-          >
-            <p className="text-base text-suave">Voos domésticos · {voos.mes_ref.rotulo}</p>
-            <p className="mt-3 text-xl font-semibold leading-snug">
-              {numero(voosBrasil.pct_no_horario, 0)}% decolaram no horário
-              <span className="text-suave"> · {numero(voosBrasil.pct_cancelados, 1)}% cancelados</span>
-            </p>
-            <span className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 group-hover:gap-3">
-              Ver o seu aeroporto <ArrowRight size={20} aria-hidden="true" />
-            </span>
-          </Link>
-        )}
-        </div>
-      </section>
-
-      <section aria-labelledby="temas">
-        <h2 id="temas" className="mb-4 text-sm font-semibold uppercase tracking-wider text-suave">
-          Temas
-        </h2>
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORIAS.map(({ categoria, titulo, texto, icone: Icone, href }) => {
-            const conteudo = (
-              <>
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="inline-flex size-11 items-center justify-center rounded-xl bg-marca-50 text-marca-700">
-                    <Icone size={22} aria-hidden="true" />
-                  </span>
-                  {href ? (
-                    <span className="rounded-full bg-marca-50 px-3 py-1 text-sm font-medium text-marca-800">
-                      Disponível
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-suave">Em breve</span>
-                  )}
-                </div>
-                <p className="text-sm font-medium text-suave">{categoria}</p>
-                <h3 className="mt-1 text-xl font-semibold">{titulo}</h3>
-                <p className="mt-2 text-base text-suave">{texto}</p>
-                {href && DATA_TEMA[href] && (
-                  <p className="mt-3 text-sm font-medium text-marca-800">Dados: {DATA_TEMA[href]}</p>
-                )}
-              </>
-            );
-            return (
-              <li key={titulo}>
-                {href ? (
-                  <Link
-                    href={href}
-                    className="block h-full rounded-2xl border border-borda bg-white p-6 shadow-sm transition hover:border-marca-600 hover:shadow-md"
-                  >
-                    {conteudo}
-                  </Link>
-                ) : (
-                  <div className="h-full rounded-2xl border border-dashed border-borda bg-white/60 p-6">{conteudo}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <CardsTemas cards={cards} nomesUf={Object.fromEntries(ESTADOS)} />
     </div>
   );
 }

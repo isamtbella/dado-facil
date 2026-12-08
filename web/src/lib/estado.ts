@@ -31,8 +31,8 @@ export function useUfPreferida(aplicar: (uf: string) => void) {
     const uf = lerUf();
     if (uf) aplicar(uf);
     const ouvir = (e: Event) => {
-      const novo = (e as CustomEvent<string | null>).detail;
-      if (novo) aplicar(novo);
+      // "" = voltou para o Brasil; cada página decide o que fazer
+      aplicar((e as CustomEvent<string | null>).detail ?? "");
     };
     window.addEventListener(EVENTO, ouvir);
     return () => window.removeEventListener(EVENTO, ouvir);
