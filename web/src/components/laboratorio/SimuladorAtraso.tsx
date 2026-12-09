@@ -125,8 +125,8 @@ export function SimuladorAtraso({ modelo }: { modelo: ModeloAtraso }) {
             <dt className="text-sm text-suave">Melhor que chutar a média?</dt>
             <dd className="mt-1 text-3xl font-bold tabular-nums">{ganho > 0 ? `${ganho}% menos erro` : "Não"}</dd>
             <dd className="mt-1 text-sm">
-              Comparado com dizer {pct(v.taxa_teste)} para todo voo (erro de Brier {numero(v.brier, 3)} contra{" "}
-              {numero(v.brier_sem_modelo, 3)}).
+              Comparado com dizer {pct(v.taxa_teste)} para todo voo, que foi a média de atraso nos meses de teste
+              (erro de Brier {numero(v.brier, 3)} contra {numero(v.brier_sem_modelo, 3)}).
             </dd>
           </div>
           <div className="rounded-xl border border-borda p-4">
