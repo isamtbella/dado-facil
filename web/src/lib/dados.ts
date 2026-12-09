@@ -254,7 +254,16 @@ export type ResumoCombustiveis = {
 };
 export type CombustiveisUf = {
   serie_uf: SerieCombustiveis;
-  cidades: Record<string, { produtos: Produtos; serie: SerieCombustiveis; postos: Partial<Record<ChaveCombustivel, Posto[]>> }>;
+  cidades: Record<
+    string,
+    {
+      produtos: Produtos;
+      serie: SerieCombustiveis;
+      postos: Partial<Record<ChaveCombustivel, Posto[]>>;
+      // postos com preço bem acima do normal da cidade, com a mediana da cidade para comparar
+      acima?: Partial<Record<ChaveCombustivel, (Posto & { mediana: number })[]>>;
+    }
+  >;
 };
 export const lerResumoCombustiveis = () => ler<ResumoCombustiveis>("combustiveis/resumo.json");
 

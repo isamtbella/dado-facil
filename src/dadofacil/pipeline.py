@@ -90,7 +90,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         _uma("tarifas", amostra.gerar_tarifas),
     ),
     "combustiveis": (
-        {"combustiveis": anp_combustiveis.COLUNAS, "postos": anp_combustiveis.COLUNAS_POSTOS},
+        {
+            "combustiveis": anp_combustiveis.COLUNAS,
+            "postos": anp_combustiveis.COLUNAS_POSTOS,
+            "postos_acima": anp_combustiveis.COLUNAS_ACIMA,
+        },
         anp_combustiveis.coletar,
         amostra.gerar_combustiveis,
     ),

@@ -629,6 +629,24 @@ def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
                 "preco": preco,
             }
         )
+    # postos com preço bem acima do normal da cidade (mediana + 3 desvios robustos, veja o coletor da ANP)
+    acima: dict[tuple[str, str], dict[str, list]] = {}
+    for uf, municipio, produto, revenda, bandeira, endereco, bairro, data, preco, mediana in con.execute(
+        """select "uf", "municipio", "produto", "revenda", "bandeira", "endereco", "bairro", "data",
+                  try_cast("preco" as double), try_cast("mediana" as double)
+           from raw.postos_acima order by "uf", "municipio", "produto", try_cast("preco" as double) desc"""
+    ).fetchall():
+        acima.setdefault((uf, municipio), {}).setdefault(produto, []).append(
+            {
+                "revenda": nome_proprio(revenda),
+                "bandeira": nome_proprio(bandeira),
+                "endereco": nome_proprio(endereco),
+                "bairro": nome_proprio(bairro),
+                "data": data,
+                "preco": preco,
+                "mediana": round(mediana, 2),
+            }
+        )
     arquivos = {"combustiveis/resumo.json": resumo}
     for (nivel, uf, _), por_produto in series.items():
         if nivel != "uf":
@@ -638,6 +656,7 @@ def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
                 "produtos": produtos(v),
                 "serie": serie(v),
                 "postos": postos.get((u, m), {}),
+                "acima": acima.get((u, m), {}),
             }
             for (n, u, m), v in series.items()
             if n == "cidade" and u == uf

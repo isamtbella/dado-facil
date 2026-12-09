@@ -168,6 +168,11 @@ export const CALCULOS: Record<string, Tema> = {
     fonte: "Levantamento de Preços de Combustíveis da ANP (preço de bomba pesquisado em cada posto).",
     itens: [
       {
+        titulo: "Preço bem acima do normal",
+        texto:
+          "Um posto entra na lista quando o preço passa da mediana da cidade em pelo menos 3 desvios robustos (1,4826 × o desvio absoluto mediano) e em pelo menos R$ 0,30 por litro (R$ 10 no botijão). Mediana e desvio absoluto mediano não se deixam levar pelos próprios postos caros, ao contrário da média. Só em cidades com 5 ou mais postos pesquisados.",
+      },
+      {
         titulo: "Preço médio",
         texto:
           "Na cidade: média da ANP no mês. No estado e no Brasil: média das cidades, pesando cada uma pelo número de postos pesquisados.",

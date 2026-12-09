@@ -8,7 +8,8 @@ e os nomes mudam de um mês para outro (ex.: 01-dados-abertos-precos-glp.csv,
 pelo número do mês no começo do nome e pelo produto no meio dele.
 
 Cada mês baixado vira um resumo por UF, cidade e produto em data/cache/combustiveis/AAAAMM.csv.gz.
-O mês mais recente também guarda os postos com menor preço de cada cidade.
+O mês mais recente também guarda os postos com menor preço de cada cidade e os postos com preço bem
+acima do normal da cidade (veja acima_do_normal).
 """
 
 from __future__ import annotations
@@ -34,6 +35,14 @@ GRUPOS = {"gasolina": "gasolina", "diesel": "diesel", "glp": "glp"}  # palavra n
 PRODUTOS = {"gasolina": "gasolina", "etanol": "etanol", "diesel_s10": "diesel", "glp": "glp"}
 COLUNAS = ["mes", "uf", "municipio", "produto", "postos", "preco_medio", "preco_min"]
 COLUNAS_POSTOS = ["mes", "uf", "municipio", "produto", "revenda", "bandeira", "endereco", "bairro", "data", "preco"]
+COLUNAS_ACIMA = [*COLUNAS_POSTOS, "mediana"]
+# "Bem acima do normal": pelo menos 3 desvios robustos acima da mediana da cidade E uma diferença que pesa no
+# bolso (R$ 0,30 por litro ou R$ 10 no botijão). Só em cidades com pelo menos 5 postos pesquisados.
+DESVIOS_ROBUSTOS = 3.0
+DIFERENCA_MINIMA = {"glp": 10.0}
+DIFERENCA_MINIMA_LITRO = 0.30
+MIN_POSTOS_CIDADE = 5
+MAX_ACIMA_POR_CIDADE = 5
 POSTOS_POR_CIDADE = 3
 
 
@@ -143,6 +152,40 @@ def mais_baratos(coletas: pd.DataFrame, mes: str) -> pd.DataFrame:
     return top[COLUNAS_POSTOS]
 
 
+def acima_do_normal(coletas: pd.DataFrame, mes: str) -> pd.DataFrame:
+    """Postos com preço bem acima do normal da cidade (detecção de valores fora do padrão).
+
+    Usa a mediana e o desvio absoluto mediano (MAD), que não se deixam levar pelos próprios postos caros,
+    ao contrário da média e do desvio padrão. Desvio robusto = 1,4826 × MAD (equivale ao desvio padrão
+    quando os preços seguem uma curva normal). Se mais da metade dos postos tem o mesmo preço, o MAD é zero
+    e vale só a diferença mínima em reais.
+    """
+    ultimas = coletas.sort_values("data").drop_duplicates(
+        ["uf", "municipio", "produto", "revenda", "endereco"], keep="last"
+    )
+    grupos = ultimas.groupby(["uf", "municipio", "produto"])["preco"]
+    ultimas = ultimas.assign(
+        n=grupos.transform("size"),
+        mediana=grupos.transform("median"),
+        mad=grupos.transform(lambda p: (p - p.median()).abs().median()),
+    )
+    minimo = ultimas["produto"].map(DIFERENCA_MINIMA).fillna(DIFERENCA_MINIMA_LITRO)
+    limite = ultimas["mediana"] + (DESVIOS_ROBUSTOS * 1.4826 * ultimas["mad"]).clip(lower=minimo)
+    fora = ultimas[(ultimas["n"] >= MIN_POSTOS_CIDADE) & (ultimas["preco"] >= limite)]
+    fora = fora.sort_values("preco", ascending=False).groupby(["uf", "municipio", "produto"]).head(MAX_ACIMA_POR_CIDADE)
+    fora = fora.assign(mes=mes, data=fora["data"].dt.strftime("%Y-%m-%d"), mediana=fora["mediana"].round(3))
+    return fora[COLUNAS_ACIMA]
+
+
+def _mes_do_arquivo(caminho) -> str | None:
+    """Mês (AAAA-MM) guardado num arquivo de postos; o mês vem como AAAAMM no nome dos arquivos de preço."""
+    try:
+        mes = pd.read_csv(caminho, dtype=str, nrows=1)["mes"]
+    except (ValueError, KeyError, pd.errors.EmptyDataError):
+        return None
+    return mes.iat[0].replace("-", "") if len(mes) else None
+
+
 def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
     hoje = hoje or date.today()
     pasta = _pasta_cache()
@@ -158,8 +201,9 @@ def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
     for mes in completos:
         destino = pasta / f"{mes}.csv.gz"
         destino_postos = pasta / "postos.csv.gz"
-        precisa_postos = mes == ultimo and not (
-            destino_postos.exists() and pd.read_csv(destino_postos, dtype=str, nrows=1)["mes"].iat[0] == mes
+        destino_acima = pasta / "postos_acima.csv.gz"
+        precisa_postos = mes == ultimo and not all(
+            d.exists() and _mes_do_arquivo(d) == mes for d in (destino_postos, destino_acima)
         )
         if destino.exists() and not precisa_postos:
             continue
@@ -169,13 +213,16 @@ def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
         agregar(coletas, rotulo).to_csv(destino, index=False, compression="gzip")
         if mes == ultimo:
             mais_baratos(coletas, rotulo).to_csv(destino_postos, index=False, compression="gzip")
+            acima_do_normal(coletas, rotulo).to_csv(destino_acima, index=False, compression="gzip")
         log.info("ANP %s: %d coletas", mes, len(coletas))
 
     arquivos = sorted(pasta.glob("2*.csv.gz"))[-MESES:]
     precos = pd.concat([pd.read_csv(a, dtype={"mes": str}) for a in arquivos], ignore_index=True)
     caminho_postos = pasta / "postos.csv.gz"
     postos = pd.read_csv(caminho_postos, dtype=str) if caminho_postos.exists() else pd.DataFrame(columns=COLUNAS_POSTOS)
-    return {"combustiveis": precos, "postos": postos}
+    caminho_acima = pasta / "postos_acima.csv.gz"
+    acima = pd.read_csv(caminho_acima, dtype=str) if caminho_acima.exists() else pd.DataFrame(columns=COLUNAS_ACIMA)
+    return {"combustiveis": precos, "postos": postos, "postos_acima": acima}
 
 
 if __name__ == "__main__":

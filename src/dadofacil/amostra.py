@@ -353,7 +353,7 @@ def gerar_combustiveis(seed: int = 17, hoje: date = HOJE_QUEIMADAS) -> dict[str,
     cidades += [(uf, f"CIDADE EXEMPLO {k}") for uf, _ in cidades[:27] for k in (1, 2)]
     fator_uf = {uf: rnd.uniform(0.92, 1.12) for uf, _ in cidades}
     meses = _meses(hoje, 14)[1:]  # outubro/2026 é o último mês completo no exemplo
-    precos, postos = [], []
+    precos, postos, postos_acima = [], [], []
     for i, (ano, mes) in enumerate(meses):
         tendencia = 1 + 0.004 * i
         for uf, cidade in cidades:
@@ -386,7 +386,21 @@ def gerar_combustiveis(seed: int = 17, hoje: date = HOJE_QUEIMADAS) -> dict[str,
                                 "preco": round(medio * (0.92 + 0.02 * k), 2),
                             }
                         )
-    return {"combustiveis": pd.DataFrame(precos), "postos": pd.DataFrame(postos)}
+                    if produto != "glp" and cidade.startswith("CIDADE EXEMPLO 1"):
+                        postos_acima.append(
+                            {
+                                **postos[-1],
+                                "revenda": "POSTO EXEMPLO CARO",
+                                "endereco": "AVENIDA EXEMPLO, 900",
+                                "preco": round(medio * 1.18, 2),
+                                "mediana": round(medio, 3),
+                            }
+                        )
+    return {
+        "combustiveis": pd.DataFrame(precos),
+        "postos": pd.DataFrame(postos),
+        "postos_acima": pd.DataFrame(postos_acima),
+    }
 
 
 # ---------------------------------------------------------------------------------------------

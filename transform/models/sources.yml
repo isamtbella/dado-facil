@@ -32,6 +32,8 @@ sources:
         description: Preço médio por mês, UF, cidade e produto (ANP, levantamento de preços).
       - name: postos
         description: Postos e revendas com menor preço no mês mais recente, por cidade e produto.
+      - name: postos_acima
+        description: Postos com preço bem acima do normal da cidade no mês mais recente (mediana + 3 desvios robustos).
       - name: ar
         description: PM2.5 médio diário nas capitais (CAMS via Open-Meteo).
       - name: acidentes

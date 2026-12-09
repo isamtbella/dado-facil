@@ -276,6 +276,47 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
               );
             })}
           </div>
+
+          {(() => {
+            const acima = PRODUTOS.flatMap(({ chave, nome }) =>
+              (dadosCidade.acima?.[chave] ?? []).map((p) => ({ ...p, nome, chave })),
+            );
+            return (
+              <div className="mt-8 border-t border-borda pt-6">
+                <h3 className="text-xl font-semibold">Preço bem acima do normal em {cidade}</h3>
+                <p className="mt-1 text-left text-base text-suave">
+                  Postos que cobravam muito mais que o preço típico (a mediana) da cidade, na mesma pesquisa. Vale
+                  comparar antes de abastecer.
+                </p>
+                {acima.length === 0 ? (
+                  <p className="mt-3 text-base">
+                    Nenhum posto muito fora do padrão na pesquisa. Os preços da cidade estavam parecidos entre si.
+                  </p>
+                ) : (
+                  <ul className="mt-3 grid gap-3 md:grid-cols-2">
+                    {acima.map((p, i) => (
+                      <li key={`${p.chave}-${p.revenda}-${i}`} className="rounded-lg border border-borda p-3">
+                        <p className="flex items-baseline justify-between gap-2">
+                          <span className="font-medium">
+                            {p.revenda} <span className="text-sm font-normal text-suave">· {p.nome}</span>
+                          </span>
+                          <span className="font-semibold tabular-nums">R$ {numero(p.preco, 2)}</span>
+                        </p>
+                        <p className="text-sm text-suave">
+                          {p.endereco}
+                          {p.bairro ? ` · ${p.bairro}` : ""}
+                        </p>
+                        <p className="mt-1 text-left text-sm">
+                          <strong className="tabular-nums">R$ {numero(p.preco - p.mediana, 2)} acima</strong> do
+                          preço típico da cidade (R$ {numero(p.mediana, 2)}) · coletado em {dataBR(p.data)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 

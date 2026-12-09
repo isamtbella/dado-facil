@@ -1395,3 +1395,25 @@ def test_monitor_guarda_historico_e_avisa_quando_o_modelo_piora(tmp_path):
     assert monitor.atualizar(tmp_path, "2026-04-20") == ["voos"]
     hist = json.loads((lab / "historico.json").read_text(encoding="utf-8"))
     assert hist["modelos"]["voos"]["situacao"] == "piorou" and len(hist["registros"]["voos"]) == 5
+
+
+def test_combustiveis_acha_postos_bem_acima_do_normal(tmp_path):
+    from dadofacil.coletores import anp_combustiveis as anp
+
+    def posto(cidade, i, preco, produto="gasolina"):
+        return {"uf": "RO", "municipio": cidade, "produto": produto, "revenda": f"P{i}", "bandeira": "B",
+                "endereco": f"R {i}", "bairro": "C", "data": pd.Timestamp("2026-10-05"), "preco": preco}  # fmt: skip
+
+    linhas = [posto("A", i, p) for i, p in enumerate([6.40, 6.45, 6.50, 6.50, 6.55, 6.60, 7.30, 6.75])]
+    linhas += [posto("B", i, p) for i, p in enumerate([6.0, 9.0, 6.1])]  # só 3 postos: não entra
+    linhas += [posto("A", i, p, "glp") for i, p in enumerate([110, 112, 112, 115, 128])]  # R$ 16 acima: entra
+    acima = anp.acima_do_normal(pd.DataFrame(linhas), "2026-10")
+    assert list(acima.columns) == anp.COLUNAS_ACIMA
+    assert sorted(zip(acima["produto"], acima["preco"], strict=True)) == [("gasolina", 7.30), ("glp", 128)]
+    # 6,75 está R$ 0,23 acima da mediana: abaixo da diferença mínima, não é "fora do padrão"
+    assert 6.75 not in acima["preco"].tolist()
+    assert acima.set_index("produto").loc["gasolina", "mediana"] == 6.525
+
+    arquivo = tmp_path / "postos.csv.gz"
+    acima.to_csv(arquivo, index=False, compression="gzip")
+    assert anp._mes_do_arquivo(arquivo) == "202610"  # compara com o nome AAAAMM dos arquivos de preço
