@@ -4,21 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
+import { TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
-const LINKS = [
-  { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya" },
-  { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça" },
-  { href: "/transporte/voos/", rotulo: "Voos" },
-  { href: "/energia/reservatorios/", rotulo: "Conta de luz" },
-  { href: "/trabalho/emprego/", rotulo: "Emprego" },
-  { href: "/alimentacao/precos/", rotulo: "Alimentos" },
-  { href: "/combustiveis/precos/", rotulo: "Combustíveis" },
-  { href: "/transporte/rodovias/", rotulo: "Rodovias" },
-  { href: "/saneamento/", rotulo: "Saneamento" },
-  { href: "/impostos/", rotulo: "Impostos" },
-  { href: "/sobre/", rotulo: "Sobre" },
-];
+const LINKS = [...TEMAS, { href: "/sobre/", rotulo: "Sobre" }];
 
 export function Cabecalho() {
   const [aberto, setAberto] = useState(false);

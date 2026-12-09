@@ -17,6 +17,7 @@ import { ESTADOS } from "@/lib/estados";
 import type { BlocoRodovias, BlocoSaneamento, Produtos } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { dataBR, numero } from "@/lib/formato";
+import { posicaoTema } from "@/lib/temas";
 
 const pct = (v: number | null | undefined, casas = 1) =>
   v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v, casas)}%`;
@@ -327,7 +328,7 @@ export default async function Inicio() {
         </div>
       </section>
 
-      <CardsTemas cards={cards} nomesUf={Object.fromEntries(ESTADOS)} />
+      <CardsTemas cards={[...cards].sort((a, b) => posicaoTema(a.href) - posicaoTema(b.href))} nomesUf={Object.fromEntries(ESTADOS)} />
     </div>
   );
 }
