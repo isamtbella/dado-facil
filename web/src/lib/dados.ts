@@ -473,6 +473,7 @@ export const lerDolarInflacao = () => ler<DolarInflacao>("economia/dolar_inflaca
 export type ModeloBandeira = {
   data_ref: string;
   modelo: string;
+  usa_pld?: boolean;
   classes: string[];
   variaveis: string[];
   media: number[];
@@ -491,6 +492,7 @@ export type ModeloBandeira = {
     bandeira_atual: string;
     bandeira_atual_mes: string;
     probabilidades: Record<string, number>;
+    pld?: number; // R$/MWh, média das 4 semanas fechadas antes da decisão
   };
   validacao: {
     meses_treino: [string, string];
@@ -500,7 +502,9 @@ export type ModeloBandeira = {
     acerto_mais_comum: number;
     mais_comum: string;
     brier_modelo: number;
+    brier_repetir?: number;
     brier_frequencia: number;
+    mudancas_pct?: number;
     meses: [string, string, string, number[]][];
   };
 };

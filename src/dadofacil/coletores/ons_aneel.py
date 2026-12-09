@@ -4,6 +4,8 @@
   hidrelétricas, por subsistema (Sudeste/Centro-Oeste, Sul, Nordeste, Norte).
   https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/ear_subsistema_di/EAR_DIARIO_SUBSISTEMA_AAAA.csv
 - ANEEL, "Bandeira Tarifária - Acionamento": a bandeira de cada mês (competência).
+- CCEE, "PLD Média Semanal": o preço da energia no mercado de curto prazo, por semana, desde 2001
+  (API CKAN em https://dadosabertos.ccee.org.br). Usado no laboratório da bandeira.
 
 Anos fechados do ONS ficam em cache (data/cache/energia/); o ano corrente e as bandeiras são baixados
 de novo a cada execução (arquivos pequenos).
@@ -12,11 +14,13 @@ de novo a cada execução (arquivos pequenos).
 from __future__ import annotations
 
 import io
+import json
 import logging
 import re
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date
 
@@ -32,9 +36,13 @@ URL_BANDEIRA = (
     "0591b8f6-fe54-437b-b72b-1aa2efd46e42/download/bandeira-tarifaria-acionamento.csv"
 )
 ANOS_HISTORICO = 10
+# Preço da energia no mercado de curto prazo (PLD), média semanal, na API CKAN do portal de dados da CCEE
+URL_CCEE = "https://dadosabertos.ccee.org.br/api/3/action/"
+PACOTE_PLD = "pld_media_semanal"
 
 COLUNAS_EAR = ["subsistema", "data", "ear_max", "ear_verificada"]
 COLUNAS_BANDEIRA = ["competencia", "bandeira", "adicional"]
+COLUNAS_PLD = ["semana", "pld"]
 
 
 def _normalizar(texto: str) -> str:
@@ -115,6 +123,70 @@ def ler_bandeiras(conteudo: bytes) -> pd.DataFrame:
     return saida.drop_duplicates("competencia", keep="last").sort_values("competencia")
 
 
+def ler_pld(registros: list[dict]) -> pd.DataFrame:
+    """Registros da API da CCEE -> uma linha por semana com o PLD médio do Sudeste/Centro-Oeste (R$/MWh).
+
+    O Sudeste é a referência: é onde está a maior parte do consumo, e os submercados quase sempre têm o mesmo preço.
+    """
+    df = pd.DataFrame(registros)
+    precisa = {"SUBMERCADO", "SEMANA", "PLD_MEDIA_SEMANA"}
+    if df.empty:
+        return pd.DataFrame(columns=COLUNAS_PLD)
+    if precisa - set(df.columns):
+        raise RuntimeError(f"Formato do PLD (CCEE) mudou: faltam {sorted(precisa - set(df.columns))}")
+    df = df[df["SUBMERCADO"].astype(str).str.upper().str.startswith("SUDESTE")]
+    saida = pd.DataFrame(
+        {
+            "semana": pd.to_datetime(df["SEMANA"].astype(str), dayfirst=True, errors="coerce").dt.strftime("%Y-%m-%d"),
+            "pld": _numero(df["PLD_MEDIA_SEMANA"]),
+        }
+    ).dropna()
+    return saida.drop_duplicates("semana", keep="last").sort_values("semana", ignore_index=True)
+
+
+def _ccee(acao: str, **params) -> dict:
+    url = URL_CCEE + acao + "?" + urllib.parse.urlencode(params)
+    conteudo = _get(url)
+    if conteudo is None:
+        raise RuntimeError(f"CCEE não respondeu a {acao}")
+    resposta = json.loads(conteudo)
+    if not resposta.get("success"):
+        raise RuntimeError(f"CCEE: {resposta.get('error')}")
+    return resposta["result"]
+
+
+def coletar_pld(hoje: date, pasta) -> pd.DataFrame:
+    """PLD semanal desde 2001. Arquivos de anos fechados ficam em cache; o do ano corrente vem de novo toda vez."""
+    partes = []
+    for recurso in _ccee("package_show", id=PACOTE_PLD)["resources"]:
+        if not recurso.get("datastore_active"):
+            continue
+        nome = recurso.get("name") or recurso["id"]
+        fechado = not nome.endswith(str(hoje.year))
+        cache = pasta / f"{nome}.csv"
+        if fechado and cache.exists():
+            partes.append(pd.read_csv(cache, dtype={"semana": str}))
+            continue
+        registros, inicio = [], 0
+        while True:
+            r = _ccee("datastore_search", resource_id=recurso["id"], limit=5000, offset=inicio)
+            registros += r["records"]
+            inicio += len(r["records"])
+            if not r["records"] or inicio >= r.get("total", 0):
+                break
+        df = ler_pld(registros)
+        if fechado:
+            df.to_csv(cache, index=False)
+        partes.append(df)
+    if not partes:
+        return pd.DataFrame(columns=COLUNAS_PLD)
+    return (
+        pd.concat(partes, ignore_index=True)
+        .drop_duplicates("semana", keep="last")
+        .sort_values("semana", ignore_index=True)
+    )
+
+
 def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
     hoje = hoje or date.today()
     pasta = config.CACHE_DIR / "energia"
@@ -143,5 +215,20 @@ def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
         raise RuntimeError("Arquivo de bandeiras tarifárias da ANEEL não encontrado")
     bandeiras = ler_bandeiras(conteudo)
 
-    log.info("EAR: %d linhas até %s; bandeiras até %s", len(ear), ear["data"].max(), bandeiras["competencia"].max())
-    return {"ear": ear, "bandeiras": bandeiras}
+    # O PLD só alimenta o laboratório: se a CCEE falhar, reservatórios e bandeiras seguem normais
+    try:
+        pld = coletar_pld(hoje, pasta)
+    except Exception as e:  # noqa: BLE001
+        log.warning("PLD (CCEE) não foi atualizado: %s", e)
+        print(f"::warning::PLD da CCEE não foi atualizado: {e}")
+        pld = pd.DataFrame(columns=COLUNAS_PLD)
+
+    log.info(
+        "EAR: %d linhas até %s; bandeiras até %s; PLD: %d semanas até %s",
+        len(ear),
+        ear["data"].max(),
+        bandeiras["competencia"].max(),
+        len(pld),
+        pld["semana"].max() if len(pld) else "-",
+    )
+    return {"ear": ear, "bandeiras": bandeiras, "pld": pld}

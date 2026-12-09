@@ -9,7 +9,7 @@ import { mesAno, numero } from "@/lib/formato";
 export const metadata: Metadata = {
   title: "Laboratório: vem bandeira vermelha na conta de luz?",
   description:
-    "Experimento com regressão logística: a chance de cada bandeira tarifária no próximo mês, a partir do nível dos reservatórios e do histórico da ANEEL.",
+    "Experimento com regressão logística: a chance de cada bandeira tarifária no próximo mês, a partir do nível dos reservatórios, do preço da energia no mercado e do histórico da ANEEL.",
 };
 
 export default async function PaginaBandeira() {
@@ -30,9 +30,9 @@ export default async function PaginaBandeira() {
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
           Um modelo estatístico estima a chance de cada bandeira tarifária no
-          próximo mês, a partir do nível dos reservatórios das hidrelétricas.
-          Não é a decisão da ANEEL: é uma estimativa feita aqui, com a conta e o
-          teste à mostra.
+          próximo mês, a partir do nível dos reservatórios das hidrelétricas e
+          do preço da energia no mercado. Não é a decisão da ANEEL: é uma
+          estimativa feita aqui, com a conta e o teste à mostra.
         </p>
       </header>
 
@@ -47,7 +47,7 @@ export default async function PaginaBandeira() {
 
       {modelo && (
         <ComoCalculamos
-          fonte={`ONS (energia armazenada nos reservatórios, por dia) e ANEEL (bandeira de cada mês), de ${mesAno(`${modelo.meses_treino[0]}-01`)} a ${mesAno(`${modelo.meses_treino[1]}-01`)} (${numero(modelo.linhas_treino)} meses).`}
+          fonte={`ONS (energia armazenada nos reservatórios, por dia), ${modelo.usa_pld ? "CCEE (preço da energia no mercado de curto prazo, PLD, por semana), " : ""}ANEEL (bandeira de cada mês), de ${mesAno(`${modelo.meses_treino[0]}-01`)} a ${mesAno(`${modelo.meses_treino[1]}-01`)} (${numero(modelo.linhas_treino)} meses).`}
           itens={[
             {
               titulo: "O que o modelo prevê",
@@ -57,7 +57,7 @@ export default async function PaginaBandeira() {
             {
               titulo: "O que ele usa",
               texto:
-                "Só o que se sabia no fim do mês anterior, até o dia 20, quando a ANEEL costuma decidir: o nível dos reservatórios do país (a soma de todos os subsistemas, em %), quanto ele mudou em 30 dias, a bandeira do mês anterior e a época do ano.",
+                "Só o que se sabia no fim do mês anterior, até o dia 20, quando a ANEEL costuma decidir: o nível dos reservatórios do país (a soma de todos os subsistemas, em %), quanto ele mudou em 30 dias, a bandeira do mês anterior, a época do ano e, quando disponível, o preço da energia no mercado de curto prazo (PLD do Sudeste, média das 4 semanas fechadas, em log). O PLD foi a variável que mais melhorou o teste: desde 2022 a ANEEL decide a bandeira olhando o custo de gerar energia. Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao normal da época, e nenhum dos dois ajudou.",
             },
             {
               titulo: "O modelo",
@@ -66,12 +66,12 @@ export default async function PaginaBandeira() {
             {
               titulo: "Como foi testado",
               texto:
-                "Treinado sem os 24 meses mais recentes e testado neles, mês a mês. Comparamos com dois atalhos: repetir a bandeira do mês anterior e dizer sempre a cor mais comum. O erro de Brier mede se as chances fazem sentido, não só se a cor mais provável acertou. Depois o modelo é treinado com tudo para a previsão publicada.",
+                "Origem móvel: cada um dos 24 meses mais recentes foi previsto por um modelo treinado só com os meses anteriores a ele, como acontece no site, que retreina toda semana. Comparamos com dois atalhos: repetir a bandeira do mês anterior e dizer sempre a cor mais comum. Na cor, repetir é muito difícil de bater, porque a bandeira quase sempre se mantém. O erro de Brier mede se as chances fazem sentido, não só se a cor mais provável acertou. Depois o modelo é treinado com tudo para a previsão publicada.",
             },
             {
               titulo: "O que ele não sabe",
               texto:
-                "Previsão de chuva, preço do gás e do petróleo das térmicas, consumo de energia e mudanças nas regras das bandeiras. Por isso pode errar, principalmente nas viradas de cor.",
+                "Previsão de chuva, decisões do governo sobre as térmicas, consumo de energia e mudanças nas regras das bandeiras. Por isso pode errar, principalmente nas viradas de cor.",
             },
           ]}
         />

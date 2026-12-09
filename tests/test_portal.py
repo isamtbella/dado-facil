@@ -1220,18 +1220,28 @@ def _energia_sintetica(anos: int = 10):
         nivel = alvo if abs(alvo - nivel) <= 1 else nivel + np.sign(alvo - nivel)  # sobe ou desce um degrau
         nome = ["verde", "amarela", "vermelha1"][int(nivel)]
         bandeiras.append({"competencia": mes.strftime("%Y-%m"), "bandeira": nome})
-    return ear, pd.DataFrame(bandeiras)
+    semanas = pd.date_range("2015-12-26", dias[-1], freq="7D")
+    nivel_semana = np.interp(semanas.asi8, dias.asi8, pct)
+    pld = pd.DataFrame(
+        {"semana": semanas.strftime("%Y-%m-%d"), "pld": np.clip(700 * np.exp(-nivel_semana / 18), 60, 700)}
+    )
+    return ear, pd.DataFrame(bandeiras), pld
 
 
 def test_laboratorio_bandeira_logistica_multinomial():
     from dadofacil.modelos import bandeira_previsao as bp
 
-    ear, bandeiras = _energia_sintetica()
-    saida = bp.exportar_de(ear, bandeiras)["laboratorio/bandeira.json"]
+    ear, bandeiras, pld = _energia_sintetica()
+    sem_pld = bp.exportar_de(ear, bandeiras)["laboratorio/bandeira.json"]
+    assert not sem_pld["usa_pld"] and "pld" not in sem_pld["variaveis"]
+    saida = bp.exportar_de(ear, bandeiras, pld)["laboratorio/bandeira.json"]
+    assert saida["usa_pld"] and saida["variaveis"][-1] == "pld"
     v = saida["validacao"]
     assert len(v["meses"]) == 24 and v["meses_teste"][1] == "2025-12"
     assert v["acerto_modelo"] >= v["acerto_mais_comum"] and v["brier_modelo"] < v["brier_frequencia"]
+    assert v["brier_modelo"] < v["brier_repetir"] and 0 <= v["mudancas_pct"] <= 100
     p = saida["previsao"]
+    assert 60 <= p["pld"] <= 700
     assert p["mes"] == "2026-01" and abs(sum(p["probabilidades"].values()) - 100) < 0.5
     # o navegador refaz a mesma conta a partir dos coeficientes
     valores = {
@@ -1240,6 +1250,7 @@ def test_laboratorio_bandeira_logistica_multinomial():
         "anterior": bp.ORDEM[p["bandeira_atual"]],
         "mes_sen": math.sin(2 * math.pi * 1 / 12),
         "mes_cos": math.cos(2 * math.pi * 1 / 12),
+        "pld": math.log(p["pld"]),
     }
     conta = bp.probabilidade(saida, valores)
     assert all(abs(c * 100 - p["probabilidades"][k]) < 0.6 for c, k in zip(conta, saida["classes"], strict=True))
@@ -1417,3 +1428,27 @@ def test_combustiveis_acha_postos_bem_acima_do_normal(tmp_path):
     arquivo = tmp_path / "postos.csv.gz"
     acima.to_csv(arquivo, index=False, compression="gzip")
     assert anp._mes_do_arquivo(arquivo) == "202610"  # compara com o nome AAAAMM dos arquivos de preço
+
+
+def test_ler_pld_da_ccee_fica_com_o_sudeste():
+    from dadofacil.coletores import ons_aneel
+
+    registros = [
+        {"MES_REFERENCIA": "202611", "SUBMERCADO": "SUDESTE", "SEMANA": "28/11/2026", "PLD_MEDIA_SEMANA": "68,5"},
+        {"MES_REFERENCIA": "202611", "SUBMERCADO": "NORDESTE", "SEMANA": "28/11/2026", "PLD_MEDIA_SEMANA": 70},
+        {"MES_REFERENCIA": "202611", "SUBMERCADO": "SUDESTE", "SEMANA": "21/11/2026", "PLD_MEDIA_SEMANA": 120.25},
+    ]
+    df = ons_aneel.ler_pld(registros)
+    assert df.to_dict("records") == [{"semana": "2026-11-21", "pld": 120.25}, {"semana": "2026-11-28", "pld": 68.5}]
+    assert list(ons_aneel.ler_pld([]).columns) == ons_aneel.COLUNAS_PLD
+
+
+def test_pld_da_bandeira_usa_so_semanas_fechadas():
+    from dadofacil.modelos import bandeira_previsao as bp
+
+    pld = bp.pld_semanal(pd.DataFrame({"semana": ["2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07", "2026-11-14"],
+                                       "pld": [100.0, 200.0, 300.0, 400.0, 999.0]}))  # fmt: skip
+    # no dia 19/11 a semana que começou no sábado 14/11 ainda não fechou: entram as 4 anteriores
+    assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-19")) == 250.0
+    assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-20")) == (200 + 300 + 400 + 999) / 4
+    assert bp._pld_no_dia(pld, pd.Timestamp("2026-01-20")) is None

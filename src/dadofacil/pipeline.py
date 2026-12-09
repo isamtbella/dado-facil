@@ -65,7 +65,7 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         _uma("voos", amostra.gerar_voos),
     ),
     "energia": (
-        {"ear": ons_aneel.COLUNAS_EAR, "bandeiras": ons_aneel.COLUNAS_BANDEIRA},
+        {"ear": ons_aneel.COLUNAS_EAR, "bandeiras": ons_aneel.COLUNAS_BANDEIRA, "pld": ons_aneel.COLUNAS_PLD},
         ons_aneel.coletar,
         amostra.gerar_energia,
     ),

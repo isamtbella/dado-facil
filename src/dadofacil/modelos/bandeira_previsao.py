@@ -5,19 +5,27 @@ energia: com os reservatórios das hidrelétricas baixos, entram as térmicas, m
 
 Dados que o site já coleta:
 - energia armazenada nos reservatórios (ONS), por subsistema e dia, somada para o país (SIN) em %;
-- bandeira de cada mês (ANEEL).
+- bandeira de cada mês (ANEEL);
+- preço da energia no mercado de curto prazo (PLD, CCEE), média semanal do Sudeste/Centro-Oeste.
 
 Para prever a bandeira do mês M, o modelo usa só o que se sabia no fim do mês anterior (até o dia 20,
 quando a decisão costuma ser tomada):
 - nível dos reservatórios do país (%);
 - quanto o nível mudou nos 30 dias anteriores (pontos percentuais);
 - a bandeira do mês anterior (a ANEEL raramente pula de verde para vermelha);
-- a época do ano (seno e cosseno do mês, para dezembro ficar perto de janeiro).
+- a época do ano (seno e cosseno do mês, para dezembro ficar perto de janeiro);
+- o PLD médio das semanas fechadas nos 4 anteriores (em log, porque vai de R$ 60 a R$ 700).
+  É a variável que mais ajudou: desde 2022 a ANEEL decide a bandeira olhando o custo de gerar energia,
+  e o PLD mede esse custo. Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao
+  normal da época; nenhum dos dois melhorou a validação.
 
 As bandeiras viram três classes: verde, amarela e vermelha (patamares 1 e 2 e escassez hídrica juntos).
 
-Validação honesta: o modelo é treinado sem os últimos 24 meses e prevê cada um deles. Comparamos com dois
-atalhos: repetir a bandeira do mês anterior e dizer sempre a bandeira mais comum.
+Validação honesta, do jeito que o site roda: para cada um dos últimos 24 meses, o modelo é treinado só
+com os meses anteriores e prevê aquele (origem móvel). Comparamos com dois atalhos: repetir a bandeira do
+mês anterior e dizer sempre a bandeira mais comum. Acertar a cor mais que "repetir" é quase impossível
+(a bandeira muda em pouco mais de um quarto dos meses, e as viradas dão pouco aviso); o ganho do modelo
+está nas chances, medido pelo erro de Brier.
 """
 
 from __future__ import annotations
@@ -34,7 +42,8 @@ CLASSES = ["verde", "amarela", "vermelha"]
 ORDEM = {"verde": 0, "amarela": 1, "vermelha1": 2, "vermelha2": 2, "escassez": 2}
 DIA_DECISAO = 20
 MESES_TESTE = 24
-FEATURES = ["ear", "ear_var30", "anterior", "mes_sen", "mes_cos"]
+FEATURES_BASE = ["ear", "ear_var30", "anterior", "mes_sen", "mes_cos"]
+SEMANAS_PLD = 4
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
          "novembro", "dezembro"]  # fmt: skip
 
@@ -59,8 +68,32 @@ def _no_dia(s: pd.Series, dia: pd.Timestamp) -> float | None:
     return float(antes.iloc[-1])
 
 
-def montar(ear: pd.Series, bandeiras: pd.DataFrame) -> pd.DataFrame:
-    """Uma linha por mês com bandeira conhecida: as variáveis do fim do mês anterior e a classe do mês."""
+def pld_semanal(pld: pd.DataFrame | None) -> pd.Series | None:
+    """PLD por semana (data de início da semana operativa); None se não houver."""
+    if pld is None or pld.empty:
+        return None
+    s = pld.dropna().set_index(pd.to_datetime(pld.dropna()["semana"]))["pld"].astype(float).sort_index()
+    return s if len(s) else None
+
+
+def _pld_no_dia(pld: pd.Series | None, dia: pd.Timestamp) -> float | None:
+    """Média do PLD das semanas já fechadas no dia (começaram até 6 dias antes), as 4 últimas."""
+    if pld is None:
+        return None
+    ultimo = dia - pd.Timedelta(days=6)
+    semanas = pld[(pld.index <= ultimo) & (pld.index > ultimo - pd.Timedelta(days=7 * SEMANAS_PLD))]
+    return float(semanas.mean()) if len(semanas) else None
+
+
+def variaveis(df: pd.DataFrame) -> list[str]:
+    return FEATURES_BASE + (["pld"] if "pld" in df.columns else [])
+
+
+def montar(ear: pd.Series, bandeiras: pd.DataFrame, pld: pd.Series | None = None) -> pd.DataFrame:
+    """Uma linha por mês com bandeira conhecida: as variáveis do fim do mês anterior e a classe do mês.
+
+    Com PLD, ficam só os meses em que ele existe (a coluna "pld" guarda o log, "pld_rs" o valor em R$/MWh).
+    """
     b = bandeiras.dropna(subset=["bandeira"]).copy()
     b["competencia"] = pd.to_datetime(b["competencia"])
     b = b.set_index("competencia").sort_index()
@@ -73,8 +106,15 @@ def montar(ear: pd.Series, bandeiras: pd.DataFrame) -> pd.DataFrame:
         nivel, antes = _no_dia(ear, dia), _no_dia(ear, dia - pd.Timedelta(days=30))
         if nivel is None or antes is None:
             continue
+        extra = {}
+        if pld is not None:
+            preco = _pld_no_dia(pld, dia)
+            if preco is None or preco <= 0:
+                continue
+            extra = {"pld": math.log(preco), "pld_rs": preco}
         linhas.append(
             {
+                **extra,
                 "mes": mes.strftime("%Y-%m"),
                 "ear": nivel,
                 "ear_var30": nivel - antes,
@@ -90,7 +130,7 @@ def montar(ear: pd.Series, bandeiras: pd.DataFrame) -> pd.DataFrame:
 def _treinar(df: pd.DataFrame):
     from sklearn.linear_model import LogisticRegression
 
-    x = df[FEATURES].to_numpy(float)
+    x = df[variaveis(df)].to_numpy(float)
     media, desvio = x.mean(axis=0), x.std(axis=0)
     desvio[desvio == 0] = 1
     modelo = LogisticRegression(C=1.0, max_iter=2000)
@@ -100,7 +140,7 @@ def _treinar(df: pd.DataFrame):
 
 def _probabilidades(modelo, media, desvio, df: pd.DataFrame) -> np.ndarray:
     """Probabilidade das 3 classes, mesmo se alguma não apareceu no treino."""
-    p = modelo.predict_proba((df[FEATURES].to_numpy(float) - media) / desvio)
+    p = modelo.predict_proba((df[variaveis(df)].to_numpy(float) - media) / desvio)
     completo = np.zeros((len(df), 3))
     for i, c in enumerate(modelo.classes_):
         completo[:, c] = p[:, i]
@@ -113,11 +153,12 @@ def _brier(p: np.ndarray, y: np.ndarray) -> float:
 
 
 def avaliar(df: pd.DataFrame) -> dict:
+    """Origem móvel: cada mês de teste é previsto por um modelo treinado só com os meses anteriores a ele."""
     if len(df) < MESES_TESTE + 36:
         raise RuntimeError("Poucos meses com bandeira e reservatório para separar treino e teste")
-    treino, teste = df.iloc[:-MESES_TESTE], df.iloc[-MESES_TESTE:]
-    modelo, media, desvio = _treinar(treino)
-    p = _probabilidades(modelo, media, desvio, teste)
+    inicio = len(df) - MESES_TESTE
+    p = np.vstack([_probabilidades(*_treinar(df.iloc[:i]), df.iloc[i : i + 1]) for i in range(inicio, len(df))])
+    treino, teste = df.iloc[:inicio], df.iloc[inicio:]
     y = teste["classe"].to_numpy(int)
     previsto = p.argmax(axis=1)
     repetir = np.minimum(teste["anterior"].to_numpy(int), 2)
@@ -131,7 +172,9 @@ def avaliar(df: pd.DataFrame) -> dict:
         "acerto_mais_comum": round(float((mais_comum == y).mean()) * 100, 1),
         "mais_comum": CLASSES[mais_comum],
         "brier_modelo": round(_brier(p, y), 3),
+        "brier_repetir": round(_brier(np.eye(3)[repetir], y), 3),
         "brier_frequencia": round(_brier(np.tile(freq, (len(y), 1)), y), 3),
+        "mudancas_pct": round(float((repetir != y).mean()) * 100, 1),
         "meses": [
             [m, CLASSES[int(r)], CLASSES[int(pr)], [round(float(v) * 100) for v in pp]]
             for m, r, pr, pp in zip(teste["mes"], y, previsto, p, strict=True)
@@ -139,7 +182,7 @@ def avaliar(df: pd.DataFrame) -> dict:
     }
 
 
-def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio) -> dict | None:
+def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio, pld: pd.Series | None = None) -> dict | None:
     """Próximo mês ainda sem bandeira anunciada, com o reservatório mais recente até o dia 20 do mês anterior."""
     b = bandeiras.dropna(subset=["bandeira"]).copy()
     b["competencia"] = pd.to_datetime(b["competencia"])
@@ -154,9 +197,16 @@ def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio) -> di
     nivel, antes = float(disponivel.iloc[-1]), _no_dia(ear, dia - pd.Timedelta(days=30))
     if antes is None or (limite - dia).days > 45:
         return None
+    extra = {}
+    if pld is not None:
+        preco = _pld_no_dia(pld, limite) or _pld_no_dia(pld, dia)
+        if preco is None or preco <= 0:
+            return None
+        extra = {"pld": math.log(preco)}
     linha = pd.DataFrame(
         [
             {
+                **extra,
                 "ear": nivel,
                 "ear_var30": nivel - antes,
                 "anterior": ORDEM[ultimo["bandeira"]],
@@ -175,6 +225,7 @@ def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio) -> di
         "bandeira_atual": str(ultimo["bandeira"]),
         "bandeira_atual_mes": ultimo["competencia"].strftime("%Y-%m"),
         "probabilidades": {c: round(float(v) * 100, 1) for c, v in zip(CLASSES, p, strict=True)},
+        **({"pld": round(math.exp(extra["pld"]), 2)} if extra else {}),
     }
 
 
@@ -184,22 +235,26 @@ def ear_normal(ear: pd.Series, mes: int) -> float | None:
     return round(float(s.mean()), 1) if len(s) else None
 
 
-def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame) -> dict[str, dict]:
+def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame, pld_df: pd.DataFrame | None = None) -> dict[str, dict]:
     ear = ear_pais(ear_df)
-    df = montar(ear, bandeiras)
+    pld = pld_semanal(pld_df)
+    df = montar(ear, bandeiras, pld)
+    if pld is not None and len(df) < MESES_TESTE + 36:  # PLD curto demais: segue sem ele
+        log.info("Laboratório (bandeira): PLD com poucos meses, modelo sem ele")
+        pld, df = None, montar(ear, bandeiras)
     try:
         validacao = avaliar(df)
     except RuntimeError as e:
         log.info("Laboratório (bandeira): %s", e)
         return {}
     modelo, media, desvio = _treinar(df)
-    previsao = prever(ear, bandeiras, modelo, media, desvio)
+    previsao = prever(ear, bandeiras, modelo, media, desvio, pld)
     if previsao is None:
         log.info("Laboratório (bandeira): sem reservatório recente para prever")
         return {}
     mes_decisao = (pd.Timestamp(previsao["mes"] + "-01") - pd.offsets.MonthBegin(1)).month
     previsao["ear_normal"] = ear_normal(ear, mes_decisao)
-    coef = np.zeros((3, len(FEATURES)))
+    coef = np.zeros((3, len(variaveis(df))))
     intercepto = np.zeros(3)
     for i, c in enumerate(modelo.classes_):
         coef[c], intercepto[c] = modelo.coef_[i], modelo.intercept_[i]
@@ -214,8 +269,9 @@ def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame) -> dict[str, dict
         "laboratorio/bandeira.json": {
             "data_ref": previsao["ear_data"],
             "modelo": "Regressão logística multinomial (scikit-learn), regularização L2 (C = 1)",
+            "usa_pld": pld is not None,
             "classes": CLASSES,
-            "variaveis": FEATURES,
+            "variaveis": variaveis(df),
             "media": [round(float(v), 5) for v in media],
             "desvio": [round(float(v), 5) for v in desvio],
             "coef": [[round(float(v), 5) for v in linha] for linha in coef],
@@ -235,7 +291,11 @@ def exportar(con) -> dict[str, dict]:
     ).df()
     if ear.empty or bandeiras.empty:
         return {}
-    return exportar_de(ear, bandeiras)
+    try:
+        pld = con.execute("select strftime(semana, '%Y-%m-%d') as semana, pld from staging.stg_pld").df()
+    except Exception:  # noqa: BLE001 - sem a tabela do PLD, o modelo roda só com os reservatórios
+        pld = None
+    return exportar_de(ear, bandeiras, pld)
 
 
 def probabilidade(modelo: dict, valores: dict[str, float]) -> list[float]:

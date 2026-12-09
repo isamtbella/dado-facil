@@ -30,6 +30,14 @@ const NOME_ATUAL: Record<string, string> = {
   escassez: "de escassez hídrica",
 };
 
+/** Como descrever o PLD em palavras (o piso regulatório fica perto de R$ 60/MWh). */
+function nivelPld(v: number): string {
+  if (v < 100) return "baixo, perto do piso";
+  if (v < 250) return "médio";
+  if (v < 450) return "alto";
+  return "muito alto";
+}
+
 /** Mesma conta do modelo: padroniza, soma pontos de cada classe e transforma em probabilidade (softmax). */
 function probabilidades(
   m: ModeloBandeira,
@@ -84,15 +92,24 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
     anterior: ORDEM[p.bandeira_atual] ?? 0,
     mes_sen: Math.sin((2 * Math.PI * alvo) / 12),
     mes_cos: Math.cos((2 * Math.PI * alvo) / 12),
+    pld: Math.log(p.pld ?? 100),
   };
+  const usaPld = modelo.variaveis.includes("pld") && p.pld != null;
   const [ear, setEar] = useState(Math.round(p.ear));
   const [anterior, setAnterior] = useState(base.anterior);
+  const [pld, setPld] = useState(Math.round((p.pld ?? 100) / 10) * 10);
 
   const probs = modelo.classes.map((c) => p.probabilidades[c]);
   const maisProvavel = modelo.classes[probs.indexOf(Math.max(...probs))];
-  const simulado = probabilidades(modelo, { ...base, ear, anterior });
+  const simulado = probabilidades(modelo, {
+    ...base,
+    ear,
+    anterior,
+    ...(usaPld ? { pld: Math.log(pld) } : {}),
+  });
   const v = modelo.validacao;
   const diferenca = p.ear_normal != null ? p.ear - p.ear_normal : null;
+  const refBrier = v.brier_repetir ?? v.brier_frequencia;
 
   return (
     <div className="space-y-6">
@@ -139,6 +156,14 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
                     : `caíram ${numero(-p.ear_var30, 0)} pontos`}
                 .
               </li>
+              {usaPld && p.pld != null && (
+                <li>
+                  O preço da energia no mercado (PLD) estava em{" "}
+                  <strong>R$ {numero(p.pld, 0)} por MWh</strong> nas semanas
+                  anteriores, {nivelPld(p.pld)}. Quanto mais caro gerar energia,
+                  mais a bandeira tende a subir.
+                </li>
+              )}
               <li>
                 A bandeira de {mesAno(`${p.bandeira_atual_mes}-01`)} é{" "}
                 {NOME_ATUAL[p.bandeira_atual] ?? p.bandeira_atual}. A ANEEL
@@ -150,7 +175,9 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
 
         <div className="mt-6 rounded-xl border border-borda p-5">
           <h3 className="font-semibold">
-            E se os reservatórios estivessem diferentes?
+            {usaPld
+              ? "E se os reservatórios ou o preço estivessem diferentes?"
+              : "E se os reservatórios estivessem diferentes?"}
           </h3>
           <div className="mt-3 grid gap-6 lg:grid-cols-2">
             <div className="space-y-4">
@@ -180,6 +207,34 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
                   <span>cheios</span>
                 </div>
               </div>
+              {usaPld && (
+                <div>
+                  <label
+                    htmlFor="sim-pld"
+                    className="block text-sm font-medium text-suave"
+                  >
+                    Preço da energia no mercado (PLD):{" "}
+                    <strong className="text-texto">R$ {pld} por MWh</strong>
+                  </label>
+                  <input
+                    id="sim-pld"
+                    type="range"
+                    min={60}
+                    max={700}
+                    step={10}
+                    value={pld}
+                    onChange={(e) => setPld(Number(e.target.value))}
+                    className="mt-2 w-full accent-marca-700"
+                  />
+                  <div
+                    className="flex justify-between text-xs text-suave"
+                    aria-hidden="true"
+                  >
+                    <span>barato</span>
+                    <span>caro</span>
+                  </div>
+                </div>
+              )}
               <fieldset>
                 <legend className="text-sm font-medium text-suave">
                   Bandeira do mês anterior
@@ -217,10 +272,10 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
           O modelo acerta?
         </h2>
         <p className="mt-1 text-base text-suave">
-          O modelo foi treinado sem os meses de{" "}
-          {mesAno(`${v.meses_teste[0]}-01`)} a{" "}
-          {mesAno(`${v.meses_teste[1]}-01`)} e depois previu cada um deles,
-          sabendo só o que se sabia no fim do mês anterior.
+          Cada mês de {mesAno(`${v.meses_teste[0]}-01`)} a{" "}
+          {mesAno(`${v.meses_teste[1]}-01`)} foi previsto por um modelo treinado
+          só com os meses anteriores a ele, sabendo só o que se sabia no fim do
+          mês anterior. É o mesmo jeito que o site usa o modelo.
         </p>
         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-borda p-4">
@@ -247,14 +302,17 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
           <div className="rounded-xl border border-borda p-4">
             <dt className="text-sm text-suave">As chances fazem sentido?</dt>
             <dd className="mt-1 text-3xl font-bold tabular-nums">
-              {v.brier_modelo < v.brier_frequencia
-                ? `${numero(100 * (1 - v.brier_modelo / v.brier_frequencia), 0)}% menos erro`
+              {v.brier_modelo < refBrier
+                ? `${numero(100 * (1 - v.brier_modelo / refBrier), 0)}% menos erro`
                 : "Não"}
             </dd>
             <dd className="mt-1 text-sm">
-              Comparado com usar só a frequência de cada cor (erro de Brier{" "}
-              {numero(v.brier_modelo, 2)} contra {numero(v.brier_frequencia, 2)}
-              ).
+              Erro de Brier {numero(v.brier_modelo, 2)} contra{" "}
+              {numero(refBrier, 2)} de{" "}
+              {v.brier_repetir != null
+                ? "repetir a bandeira com 100% de certeza"
+                : "usar só a frequência de cada cor"}
+              . Quanto menor, mais as chances batem com o que aconteceu.
             </dd>
           </div>
         </dl>
@@ -262,7 +320,13 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
         <p className="mt-4 text-base">
           {v.acerto_modelo >= v.acerto_repetir
             ? "O modelo acertou a cor tanto ou mais que simplesmente repetir a bandeira do mês anterior."
-            : `Repetir a bandeira do mês anterior acertou mais a cor (${numero(v.acerto_repetir, 0)}% contra ${numero(v.acerto_modelo, 0)}%). A ANEEL costuma manter a bandeira, e o modelo erra mais nas viradas. Onde ele ajuda é nas chances: ${v.brier_modelo < v.brier_frequencia ? "elas fazem mais sentido que as de um palpite pela frequência de cada cor." : "nem isso ele fez melhor neste período."}`}
+            : `Repetir a bandeira do mês anterior acertou mais a cor (${numero(v.acerto_repetir, 0)}% contra ${numero(v.acerto_modelo, 0)}%).`}{" "}
+          {v.acerto_modelo < v.acerto_repetir &&
+            v.mudancas_pct != null &&
+            `A bandeira mudou em ${numero(v.mudancas_pct, 0)}% dos meses de teste, e as viradas dão pouco aviso: acertar a cor mais que "repetir" é muito difícil com dados públicos. `}
+          {v.brier_modelo < refBrier
+            ? "Onde o modelo ajuda é nas chances: elas batem bem mais com o que aconteceu do que apostar tudo em repetir, e sobem antes das viradas."
+            : "Neste período, nem as chances dele foram melhores."}
         </p>
 
         <h3 className="mt-6 text-lg font-semibold">Mês a mês</h3>
@@ -310,9 +374,9 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
           errou.
         </p>
         <p className="mt-5 text-sm text-suave">
-          O modelo não sabe da previsão de chuva, do preço do gás das térmicas
-          nem de mudanças nas regras da ANEEL. Ele mostra o padrão do histórico,
-          não o que a ANEEL vai decidir.
+          O modelo não sabe da previsão de chuva, das decisões do governo sobre
+          as térmicas nem de mudanças nas regras da ANEEL. Ele mostra o padrão
+          do histórico, não o que a ANEEL vai decidir.
         </p>
       </section>
     </div>
