@@ -8,6 +8,7 @@ import { GRUPOS, TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
 const AVULSOS = [
+  { href: "/pergunte/", rotulo: "Pergunte" },
   { href: "/laboratorio/", rotulo: "Laboratório" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
@@ -62,7 +63,7 @@ export function Cabecalho() {
         </Link>
 
         {/* Computador: grupos com menu suspenso */}
-        <nav ref={nav} aria-label="Principal" className="hidden lg:block">
+        <nav ref={nav} aria-label="Principal" className="hidden xl:block">
           <ul className="flex items-center gap-1 text-[0.95rem]">
             {GRUPOS.map((g) => {
               const temas = temasDo(g);
@@ -128,7 +129,7 @@ export function Cabecalho() {
           onClick={() => setAberto((a) => !a)}
           aria-expanded={aberto}
           aria-controls="menu-celular"
-          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto lg:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto xl:hidden"
         >
           {aberto ? (
             <X size={20} aria-hidden="true" />
@@ -143,7 +144,7 @@ export function Cabecalho() {
         <nav
           id="menu-celular"
           aria-label="Principal"
-          className="border-t border-borda lg:hidden"
+          className="border-t border-borda xl:hidden"
         >
           <div className="mx-auto max-w-6xl space-y-4 px-5 py-4">
             {GRUPOS.map((g) => (

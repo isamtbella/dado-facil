@@ -14,6 +14,7 @@ const OUTRAS = [
   "/laboratorio/atraso-de-voos/",
   "/laboratorio/cidades/",
   "/laboratorio/acidentes/",
+  "/pergunte/",
   "/sobre/",
   "/contato/",
 ];
