@@ -31,7 +31,7 @@ export const EXPERIMENTOS: Experimento[] = [
     curto: "bandeira tarifária",
     icone: Zap,
     titulo: "Vem bandeira vermelha na conta de luz?",
-    pergunta: "A chance de cada bandeira tarifária no próximo mês, pelo nível dos reservatórios e o preço da energia no mercado.",
+    pergunta: "A chance de cada bandeira tarifária no próximo mês, pelo nível dos reservatórios e o custo de gerar energia.",
     tecnica: "Regressão logística multinomial",
     desde: "2026-12-08",
   },

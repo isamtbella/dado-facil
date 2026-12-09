@@ -1222,26 +1222,26 @@ def _energia_sintetica(anos: int = 10):
         bandeiras.append({"competencia": mes.strftime("%Y-%m"), "bandeira": nome})
     semanas = pd.date_range("2015-12-26", dias[-1], freq="7D")
     nivel_semana = np.interp(semanas.asi8, dias.asi8, pct)
-    pld = pd.DataFrame(
-        {"semana": semanas.strftime("%Y-%m-%d"), "pld": np.clip(700 * np.exp(-nivel_semana / 18), 60, 700)}
+    cmo = pd.DataFrame(
+        {"semana": semanas.strftime("%Y-%m-%d"), "cmo": np.clip(700 * np.exp(-nivel_semana / 18), 60, 700)}
     )
-    return ear, pd.DataFrame(bandeiras), pld
+    return ear, pd.DataFrame(bandeiras), cmo
 
 
 def test_laboratorio_bandeira_logistica_multinomial():
     from dadofacil.modelos import bandeira_previsao as bp
 
-    ear, bandeiras, pld = _energia_sintetica()
-    sem_pld = bp.exportar_de(ear, bandeiras)["laboratorio/bandeira.json"]
-    assert not sem_pld["usa_pld"] and "pld" not in sem_pld["variaveis"]
-    saida = bp.exportar_de(ear, bandeiras, pld)["laboratorio/bandeira.json"]
-    assert saida["usa_pld"] and saida["variaveis"][-1] == "pld"
+    ear, bandeiras, cmo = _energia_sintetica()
+    sem_cmo = bp.exportar_de(ear, bandeiras)["laboratorio/bandeira.json"]
+    assert not sem_cmo["usa_cmo"] and "cmo" not in sem_cmo["variaveis"]
+    saida = bp.exportar_de(ear, bandeiras, cmo)["laboratorio/bandeira.json"]
+    assert saida["usa_cmo"] and saida["variaveis"][-1] == "cmo"
     v = saida["validacao"]
     assert len(v["meses"]) == 24 and v["meses_teste"][1] == "2025-12"
     assert v["acerto_modelo"] >= v["acerto_mais_comum"] and v["brier_modelo"] < v["brier_frequencia"]
     assert v["brier_modelo"] < v["brier_repetir"] and 0 <= v["mudancas_pct"] <= 100
     p = saida["previsao"]
-    assert 60 <= p["pld"] <= 700
+    assert 0 <= p["cmo"] <= 700
     assert p["mes"] == "2026-01" and abs(sum(p["probabilidades"].values()) - 100) < 0.5
     # o navegador refaz a mesma conta a partir dos coeficientes
     valores = {
@@ -1250,7 +1250,7 @@ def test_laboratorio_bandeira_logistica_multinomial():
         "anterior": bp.ORDEM[p["bandeira_atual"]],
         "mes_sen": math.sin(2 * math.pi * 1 / 12),
         "mes_cos": math.cos(2 * math.pi * 1 / 12),
-        "pld": math.log(p["pld"]),
+        "cmo": math.log(min(max(p["cmo"], 50), 800)),
     }
     conta = bp.probabilidade(saida, valores)
     assert all(abs(c * 100 - p["probabilidades"][k]) < 0.6 for c, k in zip(conta, saida["classes"], strict=True))
@@ -1430,43 +1430,34 @@ def test_combustiveis_acha_postos_bem_acima_do_normal(tmp_path):
     assert anp._mes_do_arquivo(arquivo) == "202610"  # compara com o nome AAAAMM dos arquivos de preço
 
 
-def test_ler_pld_da_ccee_fica_com_o_sudeste():
+def test_ler_cmo_do_ons_fica_com_o_sudeste():
     from dadofacil.coletores import ons_aneel
 
-    registros = [
-        {"MES_REFERENCIA": "202611", "SUBMERCADO": "SUDESTE", "SEMANA": "28/11/2026", "PLD_MEDIA_SEMANA": "68,5"},
-        {"MES_REFERENCIA": "202611", "SUBMERCADO": "NORDESTE", "SEMANA": "28/11/2026", "PLD_MEDIA_SEMANA": 70},
-        {"MES_REFERENCIA": "202611", "SUBMERCADO": "SUDESTE", "SEMANA": "21/11/2026", "PLD_MEDIA_SEMANA": 120.25},
-    ]
-    df = ons_aneel.ler_pld(registros)
-    assert df.to_dict("records") == [{"semana": "2026-11-21", "pld": 120.25}, {"semana": "2026-11-28", "pld": 68.5}]
-    assert list(ons_aneel.ler_pld([]).columns) == ons_aneel.COLUNAS_PLD
+    csv = (
+        "id_subsistema;nom_subsistema;din_instante;val_cmomediasemanal;val_cmoleve;val_cmomedia;val_cmopesada\n"
+        "SE;SUDESTE;2026-11-28;68.5;1;2;3\nNE;NORDESTE;2026-11-28;70;1;2;3\nSE;SUDESTE;2026-11-21;120.25;1;2;3\n"
+    )
+    df = ons_aneel.ler_cmo(csv.encode())
+    assert df.to_dict("records") == [{"semana": "2026-11-21", "cmo": 120.25}, {"semana": "2026-11-28", "cmo": 68.5}]
+    with pytest.raises(RuntimeError, match="mudou"):
+        ons_aneel.ler_cmo(b"a;b\n1;2\n")
 
 
-def test_pld_da_bandeira_usa_so_semanas_fechadas():
+def test_cmo_da_bandeira_usa_so_semanas_fechadas():
     from dadofacil.modelos import bandeira_previsao as bp
 
-    pld = bp.pld_semanal(pd.DataFrame({"semana": ["2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07", "2026-11-14"],
-                                       "pld": [100.0, 200.0, 300.0, 400.0, 999.0]}))  # fmt: skip
+    cmo = bp.cmo_semanal(pd.DataFrame({"semana": ["2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07", "2026-11-14"],
+                                       "cmo": [100.0, 200.0, 300.0, 400.0, 999.0]}))  # fmt: skip
     # no dia 19/11 a semana que começou no sábado 14/11 ainda não fechou: entram as 4 anteriores
-    assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-19")) == 250.0
-    assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-20")) == (200 + 300 + 400 + 999) / 4
-    assert bp._pld_no_dia(pld, pd.Timestamp("2026-01-20")) is None
+    assert bp._cmo_no_dia(cmo, pd.Timestamp("2026-11-19")) == 250.0
+    assert bp._cmo_no_dia(cmo, pd.Timestamp("2026-11-20")) == (200 + 300 + 400 + 999) / 4
+    assert bp._cmo_no_dia(cmo, pd.Timestamp("2026-01-20")) is None
 
 
-def test_bandeira_sem_pld_recente_segue_sem_ele():
+def test_bandeira_sem_cmo_recente_segue_sem_ele():
     from dadofacil.modelos import bandeira_previsao as bp
 
-    ear, bandeiras, pld = _energia_sintetica()
-    velho = pld[pld["semana"] < "2020-01-01"]  # parou de atualizar: não dá para prever o mês que vem com ele
+    ear, bandeiras, cmo = _energia_sintetica()
+    velho = cmo[cmo["semana"] < "2020-01-01"]  # parou de atualizar: não dá para prever o mês que vem com ele
     saida = bp.exportar_de(ear, bandeiras, velho)["laboratorio/bandeira.json"]
-    assert not saida["usa_pld"] and "pld" not in saida["previsao"]
-
-
-def test_pld_pelo_csv_da_ccee():
-    from dadofacil.coletores import ons_aneel
-
-    csv = "MES_REFERENCIA;SUBMERCADO;SEMANA;PLD_MEDIA_SEMANA\n202611;SUDESTE;21/11/2026;120,25\n"
-    csv += "202611;SUL;21/11/2026;99\n"
-    df = ons_aneel.ler_pld(ons_aneel._registros_csv(csv.encode("latin-1")))
-    assert df.to_dict("records") == [{"semana": "2026-11-21", "pld": 120.25}]
+    assert not saida["usa_cmo"] and "cmo" not in saida["previsao"]

@@ -14,8 +14,8 @@ sources:
         description: Energia armazenada nos reservatórios (ONS), por subsistema e dia.
       - name: bandeiras
         description: Bandeira tarifária acionada em cada mês (ANEEL).
-      - name: pld
-        description: Preço da energia no mercado de curto prazo (PLD) do Sudeste/Centro-Oeste, média semanal (CCEE).
+      - name: cmo
+        description: Custo marginal de operação (CMO) do Sudeste/Centro-Oeste, média semanal (ONS).
       - name: emprego
         description: Novo Caged agregado por competência, UF (código IBGE), município e grande setor.
       - name: emprego_perfil

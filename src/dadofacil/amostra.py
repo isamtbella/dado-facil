@@ -194,16 +194,16 @@ def gerar_energia(seed: int = 5, hoje: date = HOJE_QUEIMADAS, anos: int = 10) ->
         m += 1
         if m == 13:
             a, m = a + 1, 1
-    # PLD semanal: mais caro quando os reservatórios do ano estão baixos e na seca
-    pld, d = [], inicio - timedelta(days=inicio.weekday() + 2)  # semanas operativas começam no sábado
+    # CMO semanal (custo de gerar mais energia): mais caro quando os reservatórios do ano estão baixos e na seca
+    cmo, d = [], inicio - timedelta(days=inicio.weekday() + 2)  # semanas operativas começam no sábado
     while d < hoje:
         doy = d.timetuple().tm_yday
         seca = -math.cos(2 * math.pi * (doy - 110) / 365) - 6 * fator_ano.get(d.year, 0.0)
-        pld.append(
-            {"semana": d.isoformat(), "pld": round(max(60.0, 160 * math.exp(0.7 * seca) + rnd.uniform(-15, 15)), 2)}
+        cmo.append(
+            {"semana": d.isoformat(), "cmo": round(max(0.0, 160 * math.exp(0.7 * seca) + rnd.uniform(-40, 40)), 2)}
         )
         d += timedelta(days=7)
-    return {"ear": pd.DataFrame(linhas), "bandeiras": pd.DataFrame(bandeiras), "pld": pd.DataFrame(pld)}
+    return {"ear": pd.DataFrame(linhas), "bandeiras": pd.DataFrame(bandeiras), "cmo": pd.DataFrame(cmo)}
 
 
 # ---------------------------------------------------------------------------------------------

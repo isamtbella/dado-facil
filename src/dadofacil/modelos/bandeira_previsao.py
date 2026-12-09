@@ -6,7 +6,8 @@ energia: com os reservatórios das hidrelétricas baixos, entram as térmicas, m
 Dados que o site já coleta:
 - energia armazenada nos reservatórios (ONS), por subsistema e dia, somada para o país (SIN) em %;
 - bandeira de cada mês (ANEEL);
-- preço da energia no mercado de curto prazo (PLD, CCEE), média semanal do Sudeste/Centro-Oeste.
+- custo marginal de operação (CMO, ONS), média semanal do Sudeste/Centro-Oeste: quanto custa gerar mais
+  1 MWh. É a base do preço da energia no mercado (PLD), que é o CMO limitado entre um piso e um teto.
 
 Para prever a bandeira do mês M, o modelo usa só o que se sabia no fim do mês anterior (até o dia 20,
 quando a decisão costuma ser tomada):
@@ -14,9 +15,11 @@ quando a decisão costuma ser tomada):
 - quanto o nível mudou nos 30 dias anteriores (pontos percentuais);
 - a bandeira do mês anterior (a ANEEL raramente pula de verde para vermelha);
 - a época do ano (seno e cosseno do mês, para dezembro ficar perto de janeiro);
-- o PLD médio das semanas fechadas nos 4 anteriores (em log, porque vai de R$ 60 a R$ 700).
-  É a variável que mais ajudou: desde 2022 a ANEEL decide a bandeira olhando o custo de gerar energia,
-  e o PLD mede esse custo. Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao
+- o CMO médio das 4 semanas fechadas antes da decisão, limitado à faixa de R$ 50 a R$ 800 (perto do piso
+  e do teto do PLD) e em log. É a variável que mais ajudou: a ANEEL decide a bandeira olhando o custo de
+  gerar energia, e o CMO mede esse custo. Testamos também o PLD da CCEE, com resultado igual, mas a API da
+  CCEE recusa acesso a partir do GitHub; o CMO vem do mesmo servidor do ONS que os reservatórios.
+  Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao
   normal da época; nenhum dos dois melhorou a validação.
 
 As bandeiras viram três classes: verde, amarela e vermelha (patamares 1 e 2 e escassez hídrica juntos).
@@ -43,7 +46,8 @@ ORDEM = {"verde": 0, "amarela": 1, "vermelha1": 2, "vermelha2": 2, "escassez": 2
 DIA_DECISAO = 20
 MESES_TESTE = 24
 FEATURES_BASE = ["ear", "ear_var30", "anterior", "mes_sen", "mes_cos"]
-SEMANAS_PLD = 4
+SEMANAS_CMO = 4
+FAIXA_CMO = (50.0, 800.0)  # perto do piso e do teto do PLD: abaixo ou acima disso a conta de luz não muda
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
          "novembro", "dezembro"]  # fmt: skip
 
@@ -68,31 +72,36 @@ def _no_dia(s: pd.Series, dia: pd.Timestamp) -> float | None:
     return float(antes.iloc[-1])
 
 
-def pld_semanal(pld: pd.DataFrame | None) -> pd.Series | None:
-    """PLD por semana (data de início da semana operativa); None se não houver."""
-    if pld is None or pld.empty:
+def cmo_semanal(cmo: pd.DataFrame | None) -> pd.Series | None:
+    """CMO por semana (data de início da semana operativa); None se não houver."""
+    if cmo is None or cmo.empty:
         return None
-    s = pld.dropna().set_index(pd.to_datetime(pld.dropna()["semana"]))["pld"].astype(float).sort_index()
+    s = cmo.dropna().set_index(pd.to_datetime(cmo.dropna()["semana"]))["cmo"].astype(float).sort_index()
     return s if len(s) else None
 
 
-def _pld_no_dia(pld: pd.Series | None, dia: pd.Timestamp) -> float | None:
-    """Média do PLD das semanas já fechadas no dia (começaram até 6 dias antes), as 4 últimas."""
-    if pld is None:
+def _cmo_no_dia(cmo: pd.Series | None, dia: pd.Timestamp) -> float | None:
+    """Média do CMO das semanas já fechadas no dia (começaram até 6 dias antes), as 4 últimas."""
+    if cmo is None:
         return None
     ultimo = dia - pd.Timedelta(days=6)
-    semanas = pld[(pld.index <= ultimo) & (pld.index > ultimo - pd.Timedelta(days=7 * SEMANAS_PLD))]
+    semanas = cmo[(cmo.index <= ultimo) & (cmo.index > ultimo - pd.Timedelta(days=7 * SEMANAS_CMO))]
     return float(semanas.mean()) if len(semanas) else None
 
 
+def _log_cmo(valor: float) -> float:
+    return math.log(min(max(valor, FAIXA_CMO[0]), FAIXA_CMO[1]))
+
+
 def variaveis(df: pd.DataFrame) -> list[str]:
-    return FEATURES_BASE + (["pld"] if "pld" in df.columns else [])
+    return FEATURES_BASE + (["cmo"] if "cmo" in df.columns else [])
 
 
-def montar(ear: pd.Series, bandeiras: pd.DataFrame, pld: pd.Series | None = None) -> pd.DataFrame:
+def montar(ear: pd.Series, bandeiras: pd.DataFrame, cmo: pd.Series | None = None) -> pd.DataFrame:
     """Uma linha por mês com bandeira conhecida: as variáveis do fim do mês anterior e a classe do mês.
 
-    Com PLD, ficam só os meses em que ele existe (a coluna "pld" guarda o log, "pld_rs" o valor em R$/MWh).
+    Com CMO, ficam só os meses em que ele existe (a coluna "cmo" guarda o log do valor limitado à FAIXA_CMO,
+    "cmo_rs" o valor em R$/MWh).
     """
     b = bandeiras.dropna(subset=["bandeira"]).copy()
     b["competencia"] = pd.to_datetime(b["competencia"])
@@ -107,11 +116,11 @@ def montar(ear: pd.Series, bandeiras: pd.DataFrame, pld: pd.Series | None = None
         if nivel is None or antes is None:
             continue
         extra = {}
-        if pld is not None:
-            preco = _pld_no_dia(pld, dia)
-            if preco is None or preco <= 0:
+        if cmo is not None:
+            preco = _cmo_no_dia(cmo, dia)
+            if preco is None:
                 continue
-            extra = {"pld": math.log(preco), "pld_rs": preco}
+            extra = {"cmo": _log_cmo(preco), "cmo_rs": preco}
         linhas.append(
             {
                 **extra,
@@ -182,7 +191,7 @@ def avaliar(df: pd.DataFrame) -> dict:
     }
 
 
-def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio, pld: pd.Series | None = None) -> dict | None:
+def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio, cmo: pd.Series | None = None) -> dict | None:
     """Próximo mês ainda sem bandeira anunciada, com o reservatório mais recente até o dia 20 do mês anterior."""
     b = bandeiras.dropna(subset=["bandeira"]).copy()
     b["competencia"] = pd.to_datetime(b["competencia"])
@@ -198,11 +207,13 @@ def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio, pld: 
     if antes is None or (limite - dia).days > 45:
         return None
     extra = {}
-    if pld is not None:
-        preco = _pld_no_dia(pld, limite) or _pld_no_dia(pld, dia)
-        if preco is None or preco <= 0:
+    if cmo is not None:
+        preco = _cmo_no_dia(cmo, limite)
+        if preco is None:
+            preco = _cmo_no_dia(cmo, dia)
+        if preco is None:
             return None
-        extra = {"pld": math.log(preco)}
+        extra = {"cmo": _log_cmo(preco), "cmo_rs": preco}
     linha = pd.DataFrame(
         [
             {
@@ -225,7 +236,7 @@ def prever(ear: pd.Series, bandeiras: pd.DataFrame, modelo, media, desvio, pld: 
         "bandeira_atual": str(ultimo["bandeira"]),
         "bandeira_atual_mes": ultimo["competencia"].strftime("%Y-%m"),
         "probabilidades": {c: round(float(v) * 100, 1) for c, v in zip(CLASSES, p, strict=True)},
-        **({"pld": round(math.exp(extra["pld"]), 2)} if extra else {}),
+        **({"cmo": round(extra["cmo_rs"], 2)} if extra else {}),
     }
 
 
@@ -235,23 +246,23 @@ def ear_normal(ear: pd.Series, mes: int) -> float | None:
     return round(float(s.mean()), 1) if len(s) else None
 
 
-def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame, pld_df: pd.DataFrame | None = None) -> dict[str, dict]:
+def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame, cmo_df: pd.DataFrame | None = None) -> dict[str, dict]:
     ear = ear_pais(ear_df)
-    pld = pld_semanal(pld_df)
-    df = montar(ear, bandeiras, pld)
-    if pld is not None:
-        # Sem PLD recente não dá para prever o próximo mês com ele: o modelo inteiro segue sem o PLD
+    cmo = cmo_semanal(cmo_df)
+    df = montar(ear, bandeiras, cmo)
+    if cmo is not None:
+        # Sem CMO recente não dá para prever o próximo mês com ele: o modelo inteiro segue sem o CMO
         ultimo_dia = ear.index.max()
-        if len(df) < MESES_TESTE + 36 or _pld_no_dia(pld, ultimo_dia) is None:
-            log.warning("Laboratório (bandeira): PLD curto ou desatualizado, modelo sem ele")
-            pld, df = None, montar(ear, bandeiras)
+        if len(df) < MESES_TESTE + 36 or _cmo_no_dia(cmo, ultimo_dia) is None:
+            log.warning("Laboratório (bandeira): CMO curto ou desatualizado, modelo sem ele")
+            cmo, df = None, montar(ear, bandeiras)
     try:
         validacao = avaliar(df)
     except RuntimeError as e:
         log.info("Laboratório (bandeira): %s", e)
         return {}
     modelo, media, desvio = _treinar(df)
-    previsao = prever(ear, bandeiras, modelo, media, desvio, pld)
+    previsao = prever(ear, bandeiras, modelo, media, desvio, cmo)
     if previsao is None:
         log.info("Laboratório (bandeira): sem reservatório recente para prever")
         return {}
@@ -272,7 +283,7 @@ def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame, pld_df: pd.DataFr
         "laboratorio/bandeira.json": {
             "data_ref": previsao["ear_data"],
             "modelo": "Regressão logística multinomial (scikit-learn), regularização L2 (C = 1)",
-            "usa_pld": pld is not None,
+            "usa_cmo": cmo is not None,
             "classes": CLASSES,
             "variaveis": variaveis(df),
             "media": [round(float(v), 5) for v in media],
@@ -295,10 +306,10 @@ def exportar(con) -> dict[str, dict]:
     if ear.empty or bandeiras.empty:
         return {}
     try:
-        pld = con.execute("select strftime(semana, '%Y-%m-%d') as semana, pld from staging.stg_pld").df()
-    except Exception:  # noqa: BLE001 - sem a tabela do PLD, o modelo roda só com os reservatórios
-        pld = None
-    return exportar_de(ear, bandeiras, pld)
+        cmo = con.execute("select strftime(semana, '%Y-%m-%d') as semana, cmo from staging.stg_cmo").df()
+    except Exception:  # noqa: BLE001 - sem a tabela do CMO, o modelo roda só com os reservatórios
+        cmo = None
+    return exportar_de(ear, bandeiras, cmo)
 
 
 def probabilidade(modelo: dict, valores: dict[str, float]) -> list[float]:

@@ -30,13 +30,17 @@ const NOME_ATUAL: Record<string, string> = {
   escassez: "de escassez hídrica",
 };
 
-/** Como descrever o PLD em palavras (o piso regulatório fica perto de R$ 60/MWh). */
-function nivelPld(v: number): string {
-  if (v < 100) return "baixo, perto do piso";
-  if (v < 250) return "médio";
-  if (v < 450) return "alto";
+/** Como descrever o custo de gerar energia (CMO) em palavras. */
+function nivelCmo(v: number): string {
+  if (v < 60) return "muito baixo: sobra energia barata";
+  if (v < 150) return "baixo";
+  if (v < 300) return "médio";
+  if (v < 500) return "alto";
   return "muito alto";
 }
+
+/** O modelo usa o log do CMO limitado à faixa de R$ 50 a R$ 800 (perto do piso e do teto do PLD). */
+const logCmo = (v: number) => Math.log(Math.min(Math.max(v, 50), 800));
 
 /** Mesma conta do modelo: padroniza, soma pontos de cada classe e transforma em probabilidade (softmax). */
 function probabilidades(
@@ -92,12 +96,12 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
     anterior: ORDEM[p.bandeira_atual] ?? 0,
     mes_sen: Math.sin((2 * Math.PI * alvo) / 12),
     mes_cos: Math.cos((2 * Math.PI * alvo) / 12),
-    pld: Math.log(p.pld ?? 100),
+    cmo: logCmo(p.cmo ?? 100),
   };
-  const usaPld = modelo.variaveis.includes("pld") && p.pld != null;
+  const usaCmo = modelo.variaveis.includes("cmo") && p.cmo != null;
   const [ear, setEar] = useState(Math.round(p.ear));
   const [anterior, setAnterior] = useState(base.anterior);
-  const [pld, setPld] = useState(Math.round((p.pld ?? 100) / 10) * 10);
+  const [cmo, setCmo] = useState(Math.round((p.cmo ?? 100) / 10) * 10);
 
   const probs = modelo.classes.map((c) => p.probabilidades[c]);
   const maisProvavel = modelo.classes[probs.indexOf(Math.max(...probs))];
@@ -105,7 +109,7 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
     ...base,
     ear,
     anterior,
-    ...(usaPld ? { pld: Math.log(pld) } : {}),
+    ...(usaCmo ? { cmo: logCmo(cmo) } : {}),
   });
   const v = modelo.validacao;
   const diferenca = p.ear_normal != null ? p.ear - p.ear_normal : null;
@@ -156,11 +160,11 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
                     : `caíram ${numero(-p.ear_var30, 0)} pontos`}
                 .
               </li>
-              {usaPld && p.pld != null && (
+              {usaCmo && p.cmo != null && (
                 <li>
-                  O preço da energia no mercado (PLD) estava em{" "}
-                  <strong>R$ {numero(p.pld, 0)} por MWh</strong> nas semanas
-                  anteriores, {nivelPld(p.pld)}. Quanto mais caro gerar energia,
+                  O custo de gerar mais energia (CMO, calculado pelo ONS) estava
+                  em <strong>R$ {numero(p.cmo, 0)} por MWh</strong> nas semanas
+                  anteriores, {nivelCmo(p.cmo)}. Quanto mais caro gerar energia,
                   mais a bandeira tende a subir.
                 </li>
               )}
@@ -175,8 +179,8 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
 
         <div className="mt-6 rounded-xl border border-borda p-5">
           <h3 className="font-semibold">
-            {usaPld
-              ? "E se os reservatórios ou o preço estivessem diferentes?"
+            {usaCmo
+              ? "E se os reservatórios ou o custo da energia estivessem diferentes?"
               : "E se os reservatórios estivessem diferentes?"}
           </h3>
           <div className="mt-3 grid gap-6 lg:grid-cols-2">
@@ -207,23 +211,23 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
                   <span>cheios</span>
                 </div>
               </div>
-              {usaPld && (
+              {usaCmo && (
                 <div>
                   <label
-                    htmlFor="sim-pld"
+                    htmlFor="sim-cmo"
                     className="block text-sm font-medium text-suave"
                   >
-                    Preço da energia no mercado (PLD):{" "}
-                    <strong className="text-texto">R$ {pld} por MWh</strong>
+                    Custo de gerar energia (CMO):{" "}
+                    <strong className="text-texto">R$ {cmo} por MWh</strong>
                   </label>
                   <input
-                    id="sim-pld"
+                    id="sim-cmo"
                     type="range"
-                    min={60}
-                    max={700}
+                    min={0}
+                    max={800}
                     step={10}
-                    value={pld}
-                    onChange={(e) => setPld(Number(e.target.value))}
+                    value={cmo}
+                    onChange={(e) => setCmo(Number(e.target.value))}
                     className="mt-2 w-full accent-marca-700"
                   />
                   <div

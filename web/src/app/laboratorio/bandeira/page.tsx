@@ -9,7 +9,7 @@ import { mesAno, numero } from "@/lib/formato";
 export const metadata: Metadata = {
   title: "Laboratório: vem bandeira vermelha na conta de luz?",
   description:
-    "Experimento com regressão logística: a chance de cada bandeira tarifária no próximo mês, a partir do nível dos reservatórios, do preço da energia no mercado e do histórico da ANEEL.",
+    "Experimento com regressão logística: a chance de cada bandeira tarifária no próximo mês, a partir do nível dos reservatórios, do custo de gerar energia e do histórico da ANEEL.",
 };
 
 export default async function PaginaBandeira() {
@@ -31,8 +31,8 @@ export default async function PaginaBandeira() {
         <p className="mt-3 max-w-3xl text-lg text-suave">
           Um modelo estatístico estima a chance de cada bandeira tarifária no
           próximo mês, a partir do nível dos reservatórios das hidrelétricas e
-          do preço da energia no mercado. Não é a decisão da ANEEL: é uma
-          estimativa feita aqui, com a conta e o teste à mostra.
+          do custo de gerar energia. Não é a decisão da ANEEL: é uma estimativa
+          feita aqui, com a conta e o teste à mostra.
         </p>
       </header>
 
@@ -47,7 +47,7 @@ export default async function PaginaBandeira() {
 
       {modelo && (
         <ComoCalculamos
-          fonte={`ONS (energia armazenada nos reservatórios, por dia), ${modelo.usa_pld ? "CCEE (preço da energia no mercado de curto prazo, PLD, por semana), " : ""}ANEEL (bandeira de cada mês), de ${mesAno(`${modelo.meses_treino[0]}-01`)} a ${mesAno(`${modelo.meses_treino[1]}-01`)} (${numero(modelo.linhas_treino)} meses).`}
+          fonte={`ONS (energia armazenada nos reservatórios, por dia), ${modelo.usa_cmo ? "ONS (custo marginal de operação, CMO, por semana), " : ""}ANEEL (bandeira de cada mês), de ${mesAno(`${modelo.meses_treino[0]}-01`)} a ${mesAno(`${modelo.meses_treino[1]}-01`)} (${numero(modelo.linhas_treino)} meses).`}
           itens={[
             {
               titulo: "O que o modelo prevê",
@@ -57,7 +57,7 @@ export default async function PaginaBandeira() {
             {
               titulo: "O que ele usa",
               texto:
-                "Só o que se sabia no fim do mês anterior, até o dia 20, quando a ANEEL costuma decidir: o nível dos reservatórios do país (a soma de todos os subsistemas, em %), quanto ele mudou em 30 dias, a bandeira do mês anterior, a época do ano e, quando disponível, o preço da energia no mercado de curto prazo (PLD do Sudeste, média das 4 semanas fechadas, em log). O PLD foi a variável que mais melhorou o teste: desde 2022 a ANEEL decide a bandeira olhando o custo de gerar energia. Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao normal da época, e nenhum dos dois ajudou.",
+                "Só o que se sabia no fim do mês anterior, até o dia 20, quando a ANEEL costuma decidir: o nível dos reservatórios do país (a soma de todos os subsistemas, em %), quanto ele mudou em 30 dias, a bandeira do mês anterior, a época do ano e o custo de gerar mais energia (CMO do Sudeste, calculado pelo ONS: média das 4 semanas fechadas, limitada entre R$ 50 e R$ 800 por MWh, perto do piso e do teto do preço de mercado, em log). Foi a variável que mais melhorou o teste: a ANEEL decide a bandeira olhando o custo de gerar energia. O preço de mercado (PLD, da CCEE) deu o mesmo resultado, mas o portal da CCEE não aceita o acesso automático do site. Também testamos a chuva que chega aos rios (ENA) e o nível comparado ao normal da época, e nenhum dos dois ajudou.",
             },
             {
               titulo: "O modelo",

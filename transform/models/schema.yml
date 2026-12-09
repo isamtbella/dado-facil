@@ -103,11 +103,11 @@ models:
               arguments:
                 values: [SE, S, NE, N]
 
-  - name: stg_pld
+  - name: stg_cmo
     columns:
       - name: semana
         data_tests: [unique, not_null]
-      - name: pld
+      - name: cmo
         data_tests: [not_null]
 
   - name: stg_dolar
