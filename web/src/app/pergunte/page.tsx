@@ -39,9 +39,11 @@ export default function PaginaPergunte() {
           </li>
         </ol>
         <p className="mt-4 text-base">
-          Por enquanto, o chat conhece os estados e as capitais. Para outras
-          cidades, use as páginas de cada tema. Há um limite de perguntas por
-          dia, para o serviço continuar gratuito.
+          O chat reconhece estados, capitais e as outras cidades. Enchentes e
+          secas têm dados de cada cidade; combustíveis, das principais; dengue,
+          voos e qualidade do ar, das capitais. Quando o tema só tem o estado, a
+          resposta avisa. Há um limite de perguntas por dia, para o serviço
+          continuar gratuito.
         </p>
       </section>
     </div>

@@ -13,7 +13,7 @@ const EXEMPLOS = [
   "A dengue está subindo em Porto Velho?",
   "Quanto está a gasolina em Cuiabá?",
   "Vem bandeira vermelha na conta de luz?",
-  "Teve enchente em Porto Alegre nos últimos anos?",
+  "Teve enchente em Ariquemes nos últimos anos?",
   "Quanto está o dólar?",
 ];
 
