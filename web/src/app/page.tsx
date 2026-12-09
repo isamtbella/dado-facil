@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EXPERIMENTOS, ehNovo, recentes } from "@/lib/laboratorio";
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas";
@@ -71,6 +72,9 @@ function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
 }
 
 export default async function Inicio() {
+  const lab = recentes();
+  const temNovo = lab.some((e) => ehNovo(e));
+  const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
   const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia] =
     await Promise.all([
       lerSituacao(),
@@ -407,13 +411,14 @@ export default async function Inicio() {
         className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-marca-600 bg-marca-50 p-5 no-underline hover:bg-white"
       >
         <FlaskConical size={24} className="text-marca-700" aria-hidden="true" />
-        <span className="rounded-full bg-marca-700 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
-          Novo
-        </span>
+        {temNovo && (
+          <span className="rounded-full bg-marca-700 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+            Novo
+          </span>
+        )}
         <span className="text-lg font-semibold text-marca-800">Laboratório</span>
         <span className="text-left text-base text-suave">
-          Quantos focos de queimada esperar no seu estado? Qual a chance do seu voo atrasar? Experimentos com
-          modelos estatísticos.
+          {EXPERIMENTOS.length} experimentos com modelos estatísticos, com a conta e o teste à mostra: {nomesLab}.
         </span>
         <ArrowRight size={20} className="ml-auto text-marca-700" aria-hidden="true" />
       </Link>
