@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelEnergia } from "@/components/energia/PainelEnergia";
 import { PainelTarifas } from "@/components/energia/PainelTarifas";
@@ -28,6 +29,16 @@ export default async function PaginaEnergia() {
         </p>
         <BotaoRelatorio />
       </header>
+
+      <Link
+        href="/laboratorio/bandeira/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
+      >
+        <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />
+        <span className="font-semibold text-marca-800">Vem bandeira vermelha no próximo mês?</span>
+        <span className="text-suave">Veja a chance de cada cor no Laboratório.</span>
+        <ArrowRight size={18} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
 
       <PainelTarifas tarifas={tarifas} bandeira={resumo.bandeira_atual} />
 

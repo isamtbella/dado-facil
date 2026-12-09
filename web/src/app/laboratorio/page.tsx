@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Flame, FlaskConical, Plane } from "lucide-react";
+import { ArrowRight, Flame, FlaskConical, Plane, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Laboratório",
   description:
-    "Experimentos com modelos estatísticos a partir dos dados abertos: chance de atraso de voo e previsão de focos de queimada, com a conta e o teste à mostra.",
+    "Experimentos com modelos estatísticos a partir dos dados abertos: bandeira tarifária, focos de queimada e atraso de voo, com a conta e o teste à mostra.",
 };
 
 const EXPERIMENTOS = [
+  {
+    href: "/laboratorio/bandeira/",
+    icone: Zap,
+    titulo: "Vem bandeira vermelha na conta de luz?",
+    pergunta: "A chance de cada bandeira tarifária no próximo mês, pelo nível dos reservatórios das hidrelétricas.",
+    tecnica: "Regressão logística multinomial",
+    novo: true,
+  },
   {
     href: "/laboratorio/queimadas/",
     icone: Flame,
@@ -16,7 +24,7 @@ const EXPERIMENTOS = [
     pergunta:
       "Quantos focos esperar no seu estado neste mês, e se o ano está mais seco que o normal.",
     tecnica: "Regressão de Poisson",
-    novo: true,
+    novo: false,
   },
   {
     href: "/laboratorio/atraso-de-voos/",
@@ -46,7 +54,7 @@ export default function PaginaLaboratorio() {
         </p>
       </header>
 
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {EXPERIMENTOS.map((e) => (
           <li key={e.href}>
             <Link

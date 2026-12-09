@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import os
 import subprocess
 import zipfile
@@ -1192,3 +1193,57 @@ def test_economia_exporta_dolar_inflacao_e_grupos(publicado):
     assert ipca["meta"] == {"centro": 3.0, "tolerancia": 1.5, "desde": "2025-01"}
     br = ipca["grupos"]["BR"]
     assert br["nome"] == "Brasil" and [g[0] for g in br["grupos"]] == [str(i) for i in range(1, 10)]
+
+
+def _energia_sintetica(anos: int = 10):
+    """Reservatórios com estação seca e anos secos; a bandeira sobe quando o nível do país cai."""
+    rnd = np.random.default_rng(5)
+    dias = pd.date_range("2016-01-01", f"{2016 + anos - 1}-12-31", freq="D")
+    seco = {a: rnd.normal(0, 8) for a in range(2016, 2016 + anos)}
+    pct = 55 + 22 * np.cos(2 * np.pi * (dias.dayofyear.to_numpy() - 110) / 365) + np.array([seco[d.year] for d in dias])
+    ear = pd.DataFrame(
+        [
+            {
+                "data": d.date(),
+                "local": loc,
+                "ear_max": 100.0,
+                "ear_verificada": float(np.clip(p + rnd.normal(0, 1), 5, 99)),
+            }
+            for d, p in zip(dias, pct, strict=True)
+            for loc in ("SE", "S", "NE", "N")
+        ]
+    )
+    bandeiras, nivel = [], 0
+    for mes in pd.date_range("2016-02-01", dias[-1], freq="MS"):
+        ref = pct[(dias >= mes - pd.Timedelta(days=12)) & (dias < mes)].mean()
+        alvo = 0 if ref > 55 else 1 if ref > 42 else 2
+        nivel = alvo if abs(alvo - nivel) <= 1 else nivel + np.sign(alvo - nivel)  # sobe ou desce um degrau
+        nome = ["verde", "amarela", "vermelha1"][int(nivel)]
+        bandeiras.append({"competencia": mes.strftime("%Y-%m"), "bandeira": nome})
+    return ear, pd.DataFrame(bandeiras)
+
+
+def test_laboratorio_bandeira_logistica_multinomial():
+    from dadofacil.modelos import bandeira_previsao as bp
+
+    ear, bandeiras = _energia_sintetica()
+    saida = bp.exportar_de(ear, bandeiras)["laboratorio/bandeira.json"]
+    v = saida["validacao"]
+    assert len(v["meses"]) == 24 and v["meses_teste"][1] == "2025-12"
+    assert v["acerto_modelo"] >= v["acerto_mais_comum"] and v["brier_modelo"] < v["brier_frequencia"]
+    p = saida["previsao"]
+    assert p["mes"] == "2026-01" and abs(sum(p["probabilidades"].values()) - 100) < 0.5
+    # o navegador refaz a mesma conta a partir dos coeficientes
+    valores = {
+        "ear": p["ear"],
+        "ear_var30": p["ear_var30"],
+        "anterior": bp.ORDEM[p["bandeira_atual"]],
+        "mes_sen": math.sin(2 * math.pi * 1 / 12),
+        "mes_cos": math.cos(2 * math.pi * 1 / 12),
+    }
+    conta = bp.probabilidade(saida, valores)
+    assert all(abs(c * 100 - p["probabilidades"][k]) < 0.6 for c, k in zip(conta, saida["classes"], strict=True))
+    # reservatório mais baixo -> mais chance de vermelha
+    seco = bp.probabilidade(saida, {**valores, "ear": 25})[2]
+    cheio = bp.probabilidade(saida, {**valores, "ear": 85})[2]
+    assert seco > cheio

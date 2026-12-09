@@ -20,7 +20,7 @@ import duckdb
 import pandas as pd
 
 from dadofacil import config
-from dadofacil.modelos import atraso_voos, queimadas_previsao
+from dadofacil.modelos import atraso_voos, bandeira_previsao, queimadas_previsao
 
 
 def _json(caminho: Path, dados) -> None:
@@ -849,11 +849,16 @@ def main() -> None:
             "rodovias": lambda: rodovias(con),
             "laboratorio": atraso_voos.exportar,
             "laboratorio_queimadas": queimadas_previsao.exportar,
+            "laboratorio_bandeira": lambda: bandeira_previsao.exportar(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
             # os modelos do Laboratório treinam com o histórico real: só publicam quando a base é oficial
-            base_do_modelo = {"laboratorio": "voos", "laboratorio_queimadas": "queimadas"}.get(modulo)
+            base_do_modelo = {
+                "laboratorio": "voos",
+                "laboratorio_queimadas": "queimadas",
+                "laboratorio_bandeira": "energia",
+            }.get(modulo)
             if base_do_modelo and origem.get(base_do_modelo, "oficial") != "oficial":
                 continue
             if fonte == "falhou":

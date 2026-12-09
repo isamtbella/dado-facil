@@ -453,3 +453,41 @@ export type DolarInflacao = {
   };
 };
 export const lerDolarInflacao = () => ler<DolarInflacao>("economia/dolar_inflacao.json");
+
+// ---- Laboratório: bandeira tarifária ----
+export type ModeloBandeira = {
+  data_ref: string;
+  modelo: string;
+  classes: string[];
+  variaveis: string[];
+  media: number[];
+  desvio: number[];
+  coef: number[][];
+  intercepto: number[];
+  meses_treino: [string, string];
+  linhas_treino: number;
+  previsao: {
+    mes: string;
+    rotulo: string;
+    ear: number;
+    ear_data: string;
+    ear_var30: number;
+    ear_normal: number | null;
+    bandeira_atual: string;
+    bandeira_atual_mes: string;
+    probabilidades: Record<string, number>;
+  };
+  validacao: {
+    meses_treino: [string, string];
+    meses_teste: [string, string];
+    acerto_modelo: number;
+    acerto_repetir: number;
+    acerto_mais_comum: number;
+    mais_comum: string;
+    brier_modelo: number;
+    brier_frequencia: number;
+    meses: [string, string, string, number[]][];
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado. */
+export const lerModeloBandeira = () => ler<ModeloBandeira>("laboratorio/bandeira.json").catch(() => null);

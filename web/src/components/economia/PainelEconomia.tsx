@@ -24,6 +24,23 @@ const COR_META = "#94a3b8";
 const COR_GRUPO = "#b45309";
 const COR_GRUPO_NEG = "#0f766e";
 
+// Exemplo de orçamento mensal (R$) por grupo do IPCA; a pessoa troca pelos seus números
+const GASTOS_EXEMPLO: Record<string, string> = {
+  "1": "900",
+  "2": "1200",
+  "3": "150",
+  "4": "150",
+  "5": "600",
+  "6": "400",
+  "7": "300",
+  "8": "200",
+  "9": "150",
+};
+const lerReais = (t: string) => {
+  const n = Number(t.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
 const reais = (v: number, casas = 2) => `R$ ${numero(v, casas)}`;
 const pct = (v: number | null | undefined, casas = 1) =>
   v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v, casas)}%`;
@@ -88,6 +105,7 @@ export function PainelEconomia({ dados }: { dados: DolarInflacao }) {
   const mesAnoPassado = `${ipca.mes_ref.ano - 1}-${String(ipca.mes_ref.mes).padStart(2, "0")}-01`;
 
   const g = ipca.grupos[local];
+  const [gastos, setGastos] = useState<Record<string, string>>(GASTOS_EXEMPLO);
   const grupos = g
     ? [...g.grupos]
         .sort((a, b) => b[2] - a[2])
@@ -372,7 +390,9 @@ export function PainelEconomia({ dados }: { dados: DolarInflacao }) {
               <p className="mt-1 text-base text-suave">
                 Inflação em 12 meses por grupo de gastos
                 {ipca.grupos_mes ? `, até ${ipca.grupos_mes.rotulo}` : ""}.
-                Inflação geral em {g.nome}: {pct(g.geral_12m, 2)}.
+                Inflação geral{" "}
+                {g.nome === "Brasil" ? "no Brasil" : `em ${g.nome}`}:{" "}
+                {pct(g.geral_12m, 2)}.
               </p>
             </div>
             <div>
@@ -480,6 +500,100 @@ export function PainelEconomia({ dados }: { dados: DolarInflacao }) {
             metropolitanas. Quem mora em outro lugar pode usar o Brasil ou o
             local mais próximo (para Rondônia, Rio Branco ou Belém).
           </p>
+        </section>
+      )}
+
+      {/* Inflação pessoal */}
+      {g && (
+        <section
+          aria-labelledby="pessoal"
+          className="rounded-2xl border border-borda bg-white p-6 sm:p-7"
+        >
+          <h2 id="pessoal" className="text-2xl font-semibold">
+            Qual é a sua inflação?
+          </h2>
+          <p className="mt-1 text-base text-suave">
+            Cada família gasta de um jeito. Coloque quanto você gasta por mês em
+            cada grupo (os valores abaixo são só um exemplo) e veja a inflação
+            do seu bolso, com os números{" "}
+            {g.nome === "Brasil" ? "do Brasil" : `de ${g.nome}`}.
+          </p>
+          {(() => {
+            const linhas = g.grupos.map(([codigo, nome, a12]) => ({
+              codigo,
+              nome,
+              a12,
+              gasto: lerReais(gastos[codigo] ?? ""),
+            }));
+            const total = linhas.reduce((s, l) => s + l.gasto, 0);
+            const pessoal =
+              total > 0
+                ? linhas.reduce((s, l) => s + l.gasto * l.a12, 0) / total
+                : null;
+            const maior = [...linhas].sort(
+              (a, b) => b.gasto * b.a12 - a.gasto * a.a12,
+            )[0];
+            return (
+              <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_20rem]">
+                <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {linhas.map((l) => (
+                    <div key={l.codigo}>
+                      <label
+                        htmlFor={`gasto-${l.codigo}`}
+                        className="block text-sm font-medium"
+                      >
+                        {l.nome}{" "}
+                        <span className="text-suave">({pct(l.a12, 1)})</span>
+                      </label>
+                      <div className="mt-1 flex items-center rounded-lg border border-borda bg-white px-3">
+                        <span className="text-suave" aria-hidden="true">
+                          R$
+                        </span>
+                        <input
+                          id={`gasto-${l.codigo}`}
+                          inputMode="decimal"
+                          value={gastos[l.codigo] ?? ""}
+                          onChange={(e) =>
+                            setGastos((atual) => ({
+                              ...atual,
+                              [l.codigo]: e.target.value,
+                            }))
+                          }
+                          className="w-full px-2 py-1.5 tabular-nums outline-none"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  className="self-start rounded-xl bg-amber-50 p-5"
+                  aria-live="polite"
+                >
+                  <p className="text-sm font-medium text-suave">
+                    A sua inflação em 12 meses
+                  </p>
+                  <p className="mt-1 text-4xl font-bold tabular-nums text-amber-800">
+                    {pessoal == null ? "—" : `${numero(pessoal, 2)}%`}
+                  </p>
+                  {pessoal != null && g.geral_12m != null && (
+                    <p className="mt-2 text-base">
+                      {Math.abs(pessoal - g.geral_12m) < 0.1
+                        ? "Igual à inflação oficial."
+                        : `${pessoal > g.geral_12m ? "Acima" : "Abaixo"} da inflação oficial (${numero(g.geral_12m, 2)}%).`}{" "}
+                      {maior &&
+                        maior.gasto > 0 &&
+                        maior.a12 > 0 &&
+                        `O que mais pesou: ${maior.nome.toLowerCase()}.`}
+                    </p>
+                  )}
+                  <p className="mt-3 text-sm text-suave">
+                    Gasto mensal informado: {reais(total)}. Os valores ficam só
+                    no seu aparelho.
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       )}
     </div>
