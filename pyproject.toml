@@ -9,6 +9,7 @@ dependencies = [
     "dbt-duckdb>=1.9",
     "py7zr>=0.22",
     "openpyxl>=3.1",
+    "scikit-learn>=1.4",
 ]
 
 [project.optional-dependencies]

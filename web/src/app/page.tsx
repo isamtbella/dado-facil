@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas";
 import { SeletorEstado } from "@/components/SeletorEstado";
@@ -386,6 +388,17 @@ export default async function Inicio() {
       </section>
 
       <CardsTemas cards={[...cards].sort((a, b) => posicaoTema(a.href) - posicaoTema(b.href))} nomesUf={Object.fromEntries(ESTADOS)} />
+
+      <Link
+        href="/laboratorio/"
+        className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-5 no-underline hover:bg-marca-50"
+      >
+        <FlaskConical size={24} className="text-marca-700" aria-hidden="true" />
+        <span className="text-lg font-semibold text-marca-800">Laboratório</span>
+        <span className="text-left text-base text-suave">
+          Experimento com modelo estatístico: qual a chance do seu voo atrasar?
+        </span>
+      </Link>
     </div>
   );
 }

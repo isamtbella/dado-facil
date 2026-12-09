@@ -33,6 +33,9 @@ SIROS = "https://siros.anac.gov.br/siros/registros/diversos/vra/{ano}/VRA_{ano}_
 PORTAL = "https://sistemas.anac.gov.br/dadosabertos/Voos e operações aéreas/Voo Regular Ativo (VRA)/"
 
 COLUNAS = ["mes", "empresa", "origem", "voos", "cancelados", "no_horario", "atrasados", "sem_info"]
+# Para o modelo do Laboratório: voos realizados por aeroporto, companhia, hora prevista e dia da semana
+CHAVES_MODELO = ["mes", "empresa", "origem", "hora", "dia_semana"]
+COLUNAS_MODELO = [*CHAVES_MODELO, "no_horario", "atrasados"]
 TIPOS_LINHA_DOMESTICOS = {"N", "R", "H"}  # nacional, regional e sub-regional (passageiros)
 
 # nome normalizado da coluna no arquivo -> nome interno
@@ -128,6 +131,13 @@ def _datas(serie: pd.Series) -> pd.Series:
 
 def agregar(df: pd.DataFrame, ano: int, mes: int, tolerancia: int | None = None) -> pd.DataFrame:
     """Conta voos por companhia e aeroporto de origem no mês."""
+    return agregar_tudo(df, ano, mes, tolerancia)[0]
+
+
+def agregar_tudo(
+    df: pd.DataFrame, ano: int, mes: int, tolerancia: int | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Totais do mês (para o site) e contagens por hora e dia da semana (para o modelo do Laboratório)."""
     tolerancia = config.VOOS_TOLERANCIA_MIN if tolerancia is None else tolerancia
     if "tipo_linha" in df.columns:
         df = df[df["tipo_linha"].str.strip().str.upper().isin(TIPOS_LINHA_DOMESTICOS)]
@@ -145,12 +155,21 @@ def agregar(df: pd.DataFrame, ano: int, mes: int, tolerancia: int | None = None)
             "cancelados": situacao.eq("cancelado"),
             "no_horario": situacao.eq("realizado") & atraso.le(tolerancia),
             "atrasados": situacao.eq("realizado") & atraso.gt(tolerancia),
+            "hora": prevista.dt.hour,
+            "dia_semana": prevista.dt.day_of_week,  # 0 = segunda
         }
     )
     base["sem_info"] = ~(base["cancelados"] | base["no_horario"] | base["atrasados"])
     base = base[(prevista.dt.year == ano) & (prevista.dt.month == mes)]  # descarta voos de outros meses
     if base.empty:
-        return pd.DataFrame(columns=COLUNAS)
+        return pd.DataFrame(columns=COLUNAS), pd.DataFrame(columns=COLUNAS_MODELO)
+    realizados = base[base["no_horario"] | base["atrasados"]]
+    modelo = (
+        realizados.assign(mes=f"{ano}-{mes:02d}", hora=realizados["hora"].astype(int))
+        .groupby(CHAVES_MODELO)[["no_horario", "atrasados"]]
+        .sum()
+        .reset_index()[COLUNAS_MODELO]
+    )
     saida = base.groupby(["empresa", "origem"]).agg(
         voos=("cancelados", "size"),
         cancelados=("cancelados", "sum"),
@@ -158,7 +177,7 @@ def agregar(df: pd.DataFrame, ano: int, mes: int, tolerancia: int | None = None)
         atrasados=("atrasados", "sum"),
         sem_info=("sem_info", "sum"),
     )
-    return saida.reset_index().assign(mes=f"{ano}-{mes:02d}")[COLUNAS]
+    return saida.reset_index().assign(mes=f"{ano}-{mes:02d}")[COLUNAS], modelo
 
 
 def _meses(hoje: date, n: int) -> list[tuple[int, int]]:
@@ -180,18 +199,23 @@ def coletar(hoje: date | None = None) -> pd.DataFrame:
 
     # A ANAC publica com ~2 meses de atraso: procura alguns meses a mais para achar o mais recente
     candidatos = _meses(hoje, config.VOOS_MESES_HISTORICO + 3)
+    pasta_modelo = pasta / "modelo"
+    pasta_modelo.mkdir(exist_ok=True)
     for ano, mes in candidatos:
         arq = pasta / f"{ano}{mes:02d}.csv.gz"
-        if arq.exists():
+        arq_modelo = pasta_modelo / f"{ano}{mes:02d}.csv.gz"
+        # meses guardados antes do Laboratório existir são baixados de novo, para ter as contagens do modelo
+        if arq.exists() and arq_modelo.exists():
             continue
         conteudo = baixar_mes(ano, mes)
         if conteudo is None:
             log.info("VRA %d-%02d ainda não publicado", ano, mes)
             continue
-        df = agregar(ler_vra(conteudo), ano, mes)
+        df, modelo = agregar_tudo(ler_vra(conteudo), ano, mes)
         if df.empty:
             raise RuntimeError(f"VRA {ano}-{mes:02d} baixado, mas nenhum voo doméstico reconhecido")
         df.to_csv(arq, index=False, compression="gzip")
+        modelo.to_csv(arq_modelo, index=False, compression="gzip")
         log.info("VRA %d-%02d: %d voos", ano, mes, df["voos"].sum())
 
     arquivos = sorted(pasta.glob("*.csv.gz"))[-config.VOOS_MESES_HISTORICO :]

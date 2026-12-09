@@ -20,6 +20,9 @@ A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inici
 - **Postos de saúde**: Unidades Básicas de Saúde, postos e unidades fluviais de cada cidade, com endereço, telefone, turno e mapa, e como funciona a telessaúde no SUS. Fonte: [CNES](https://cnes.datasus.gov.br/) (OpenDataSUS).
 - **Combustíveis e gás**: preço médio da gasolina, etanol, diesel S10 e botijão de gás por cidade e estado, se compensa o etanol, quanto do preço é ICMS e os postos com menor preço na pesquisa. Fonte: [Levantamento de Preços da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
 
+**Laboratório** (experimental, separado dos dados oficiais)
+- **Chance de atraso de voo**: regressão logística (scikit-learn) treinada com o histórico do VRA da ANAC, por aeroporto, companhia, horário, dia da semana e mês. Testada nos dois meses mais recentes (AUC, erro de Brier e calibração) antes de ir para o site, que calcula a probabilidade no navegador a partir dos coeficientes. Código em `src/dadofacil/modelos/atraso_voos.py`.
+
 ## Como funciona
 
 ```

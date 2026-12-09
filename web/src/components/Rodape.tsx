@@ -16,6 +16,12 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
           informações vêm de fontes públicas, citadas em cada página.
         </p>
         <p>
+          <Link href="/laboratorio/" className="font-semibold text-marca-700 hover:underline">
+            Laboratório
+          </Link>
+          : experimentos com modelos estatísticos a partir dos dados abertos.
+        </p>
+        <p>
           Encontrou um problema ou tem uma ideia?{" "}
           <Link href="/contato/" className="font-semibold text-marca-700 hover:underline">
             Fale com a gente

@@ -20,6 +20,7 @@ import duckdb
 import pandas as pd
 
 from dadofacil import config
+from dadofacil.modelos import atraso_voos
 
 
 def _json(caminho: Path, dados) -> None:
@@ -761,6 +762,7 @@ def main() -> None:
             "combustiveis": lambda: _combustiveis(con),
             "ar": lambda: {"queimadas/ar.json": qualidade_ar(con)},
             "rodovias": lambda: rodovias(con),
+            "laboratorio": atraso_voos.exportar,
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -769,6 +771,8 @@ def main() -> None:
                 modulos.setdefault(modulo, {})["falhou_em"] = hoje
                 continue
             dados = exportar_modulo()
+            if not dados:  # módulo sem dados ainda (ex.: Laboratório antes do primeiro treino)
+                continue
             principal = next(iter(dados.values()))
             principal["amostra"] = fonte == "amostra"
             for nome, conteudo in dados.items():

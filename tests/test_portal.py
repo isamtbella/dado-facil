@@ -8,6 +8,7 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -1030,3 +1031,54 @@ def test_cnes_fica_so_com_atencao_primaria_e_liga_ao_censo():
     assert ubs["turno"] == "Atendimentos nos turnos da manha e a tarde"
     fluvial = next(u for u in pv["unidades"] if u["tipo"] == "Unidade fluvial")
     assert fluvial["endereco"] == "Rio Madeira, s/n" and fluvial["lat"] is None
+
+
+# ---- Laboratório: atraso de voos ----
+from dadofacil.modelos import atraso_voos  # noqa: E402
+
+
+def _voos_sinteticos(meses=8, seed=1):
+    """Atraso maior à noite e na companhia XXX, igual nos demais: o modelo tem de achar isso."""
+    rnd = np.random.default_rng(seed)
+    linhas = []
+    for m in range(1, meses + 1):
+        for empresa, efeito_cia in (("AAA", 0.0), ("XXX", 0.8)):
+            for origem in ("SBGR", "SBPV"):
+                for hora in (7, 13, 19):
+                    for dia in range(7):
+                        z = -2.0 + efeito_cia + (1.0 if hora == 19 else 0.0)
+                        n = 200
+                        atrasados = int(rnd.binomial(n, 1 / (1 + np.exp(-z))))
+                        linhas.append([f"2026-{m:02d}", empresa, origem, hora, dia, n - atrasados, atrasados])
+    return pd.DataFrame(linhas, columns=anac_vra.COLUNAS_MODELO)
+
+
+def test_laboratorio_regressao_logistica_acha_os_efeitos(tmp_path, monkeypatch):
+    pasta = tmp_path / "voos" / "modelo"
+    pasta.mkdir(parents=True)
+    df = _voos_sinteticos()
+    for mes, parte in df.groupby("mes"):
+        parte.to_csv(pasta / f"{mes.replace('-', '')}.csv.gz", index=False, compression="gzip")
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    saida = atraso_voos.exportar()["laboratorio/atraso_voos.json"]
+    v = saida["validacao"]
+    assert v["meses_teste"] == ["2026-07", "2026-08"] and v["auc"] > 0.6
+    assert v["brier"] < v["brier_sem_modelo"]  # erra menos que chutar a média
+    noite = {
+        "aeroporto": "SBPV",
+        "companhia": "XXX",
+        "faixa": "Noite (18h às 20h59)",
+        "dia": "Terça",
+        "mes_ano": "Março",
+    }
+    manha = {**noite, "faixa": "Início da manhã (6h às 8h59)", "companhia": "AAA"}
+    p_noite, p_manha = atraso_voos.probabilidade(saida, noite), atraso_voos.probabilidade(saida, manha)
+    assert abs(p_noite - 1 / (1 + np.exp(-(-2.0 + 0.8 + 1.0)))) < 0.05  # perto do verdadeiro (45%)
+    assert abs(p_manha - 1 / (1 + np.exp(2.0))) < 0.03  # perto do verdadeiro (12%)
+    assert [o["valor"] for o in saida["opcoes"]["dia"]][:2] == ["Segunda", "Terça"]
+
+
+def test_vra_guarda_contagens_para_o_modelo():
+    _, modelo = anac_vra.agregar_tudo(anac_vra.ler_vra(VRA_EXEMPLO.encode("utf-8-sig")), 2026, 8, tolerancia=15)
+    assert list(modelo.columns) == anac_vra.COLUNAS_MODELO
+    assert (modelo["no_horario"] + modelo["atrasados"]).sum() > 0

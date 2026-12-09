@@ -370,3 +370,29 @@ export type ResumoUbs = {
 };
 /** Volta null enquanto o CNES ainda não foi baixado (o coletor roda à mão). */
 export const lerResumoUbs = () => ler<ResumoUbs>("ubs/resumo.json").catch(() => null);
+
+// ---- Laboratório: chance de atraso de voo ----
+export type OpcaoModelo = { valor: string; rotulo?: string; voos: number; coef: number };
+export type VariavelModelo = "aeroporto" | "companhia" | "faixa" | "dia" | "mes_ano";
+export type ModeloAtraso = {
+  data_ref: string;
+  tolerancia_min: number;
+  modelo: string;
+  intercepto: number;
+  opcoes: Record<VariavelModelo, OpcaoModelo[]>;
+  voos_treino: number;
+  taxa_media: number;
+  meses: [string, string];
+  validacao: {
+    meses_treino: [string, string];
+    meses_teste: [string, string];
+    voos_teste: number;
+    auc: number;
+    brier: number;
+    brier_sem_modelo: number;
+    taxa_teste: number;
+    calibracao: [number, number][]; // [previsto %, aconteceu %] em 10 faixas
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado (precisa dos meses do VRA com as contagens). */
+export const lerModeloAtraso = () => ler<ModeloAtraso>("laboratorio/atraso_voos.json").catch(() => null);

@@ -249,7 +249,7 @@ export default async function Sobre() {
         </h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
           <li>
-            Os números vêm dos arquivos e das APIs oficiais de cada órgão. Nada é estimado pelo Dado Fácil: as contas
+            Os números vêm dos arquivos e das APIs oficiais de cada órgão. Fora do Laboratório, nada é estimado pelo Dado Fácil: as contas
             só somam, comparam e calculam percentuais a partir do dado oficial.
           </li>
           <li>
