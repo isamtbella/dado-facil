@@ -228,6 +228,11 @@ export const CALCULOS: Record<string, Tema> = {
           "Cada linha da planilha do ministério vira uma farmácia na cidade dela. Linhas repetidas (mesmo CNPJ e endereço) contam uma vez só. O nome da cidade é ligado ao código do IBGE pelo nome.",
       },
       {
+        titulo: "Nome e endereço",
+        texto:
+          "A planilha do ministério traz só a razão social e o endereço sem número. Pelo CNPJ, buscamos nos dados abertos da Receita Federal o nome fantasia (o da fachada), o endereço com número e CEP e a situação da empresa. Farmácias com CNPJ baixado, inapto ou suspenso saem da lista. Sem nome fantasia na Receita, fica a razão social.",
+      },
+      {
         titulo: "Cidades sem farmácia",
         texto: "Todas as cidades do estado (pela lista do Censo 2022) que não aparecem na planilha do ministério.",
       },

@@ -946,7 +946,7 @@ def test_farmacia_popular_le_planilha_e_liga_ao_censo():
     assert list(tabela.columns) == ["cnpj", "razao", "endereco", "bairro", "municipio", "uf"]
     nomes = [("1100205", "Porto Velho"), ("1100015", "Alta Floresta D'Oeste"), ("1100023", "Ariquemes")]
     cidades = {"RO": {fp.normalizar(n): (c, n) for c, n in nomes}}
-    arquivos, nao_achados = fp.montar(tabela, cidades, None, "2026-12-08")
+    arquivos, nao_achados = fp.montar(tabela, cidades, None, "2026-12-08", cnpjs={})
     assert arquivos["farmacia/resumo.json"]["data_lista"] is None
     assert nao_achados == ["CIDADE INEXISTENTE (RO)"]
     assert arquivos["farmacia/resumo.json"]["ufs"]["RO"] == {"farmacias": 2, "municipios_com": 2, "municipios": 3}
@@ -956,3 +956,47 @@ def test_farmacia_popular_le_planilha_e_liga_ao_censo():
          "cnpj": "04509006000140"}
     ]  # fmt: skip
     assert ro["1100023"]["farmacias"] == []  # cidade sem farmácia credenciada
+
+
+def test_farmacia_popular_usa_nome_fantasia_e_endereco_da_receita():
+    bruto = pd.DataFrame(
+        [
+            ["CNPJ", "Razão Social", "Endereço", "Bairro", "Município", "UF"],
+            ["06626253030735", "EMPREENDIMENTOS PAGUE MENOS S/A", "SETE DE SETEMBRO", "CENTRO", "PORTO VELHO", "RO"],
+            ["11111111000111", "FARMACIA FECHADA LTDA", "RUA Y", "CENTRO", "PORTO VELHO", "RO"],
+            ["22222222000122", "SEM CADASTRO NA RECEITA", "RUA Z", "CENTRO", "PORTO VELHO", "RO"],
+        ]
+    )
+    receita = {
+        "06626253030735": {"cnpj": "06626253030735", "fantasia": "PAGUE MENOS", "situacao": "ativa", "tipo": "AVENIDA",
+                           "logradouro": "SETE DE SETEMBRO", "numero": "1500", "complemento": "", "bairro": "CENTRO",
+                           "cep": "76801000", "origem": "Receita Federal, dados abertos do CNPJ de 2026-11"},
+        "11111111000111": {"cnpj": "11111111000111", "fantasia": "", "situacao": "baixada", "origem": "x"},
+    }  # fmt: skip
+    cidades = {"RO": {"porto velho": ("1100205", "Porto Velho")}}
+    arquivos, _ = fp.montar(fp.achar_tabela(bruto), cidades, None, "2026-12-08", cnpjs=receita)
+    resumo = arquivos["farmacia/resumo.json"]
+    assert resumo["fora_receita"] == 1 and resumo["receita"].startswith("Receita Federal")
+    farmacias = arquivos["farmacia/uf/RO.json"]["municipios"][0]["farmacias"]
+    pague = next(f for f in farmacias if f["cnpj"] == "06626253030735")
+    assert pague["nome"] == "Pague Menos" and pague["razao"] == "Empreendimentos Pague Menos S/A"
+    assert (pague["endereco"], pague["bairro"], pague["cep"]) == (
+        "Avenida Sete de Setembro, 1500",
+        "Centro",
+        "76801-000",
+    )
+    assert len(farmacias) == 2  # a baixada saiu; a sem cadastro na Receita fica como veio do ministério
+
+
+def test_receita_cnpj_filtra_estabelecimentos():
+    from dadofacil.coletores import receita_cnpj as rc
+
+    linha = ['"06626253"', '"0307"', '"35"', '"2"', '"PAGUE MENOS"', '"02"', '"20200101"', '"00"', '""', '""',
+             '"20000101"', '"4771701"', '""', '"AVENIDA"', '"SETE DE SETEMBRO"', '"1500"', '""', '"CENTRO"',
+             '"76801000"', '"RO"', '"0003"', '""', '""', '""', '""', '""', '""', '""', '""', '""']  # fmt: skip
+    outra = ["99999999", "0001", "99"] + ['""'] * 27
+    texto = ";".join(linha) + "\n" + ";".join(outra) + "\n"
+    df = rc.filtrar(io.BytesIO(texto.encode("latin-1")), {"06626253030735"})
+    assert len(df) == 1
+    r = df.iloc[0]
+    assert (r["cnpj"], r["fantasia"], r["situacao"], r["numero"]) == ("06626253030735", "PAGUE MENOS", "02", "1500")

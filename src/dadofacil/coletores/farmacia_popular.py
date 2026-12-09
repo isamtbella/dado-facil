@@ -120,12 +120,38 @@ def municipios_censo() -> dict[str, dict[str, tuple[str, str]]]:
     return saida
 
 
+def receita() -> dict[str, dict]:
+    """Dados da Receita por CNPJ (nome fantasia, endereço, situação), se o coletor receita_cnpj já rodou."""
+    caminho = config.CACHE_DIR / "farmacia" / "receita.csv.gz"
+    if not caminho.exists():
+        return {}
+    df = pd.read_csv(caminho, dtype=str).fillna("")
+    return {r["cnpj"]: r for r in df.to_dict("records")}
+
+
+def _endereco_receita(r: dict) -> str:
+    rua = " ".join(p for p in (r.get("tipo", ""), r.get("logradouro", "")) if p).strip()
+    numero = r.get("numero", "").strip()
+    if numero and numero.upper() not in ("S/N", "SN", "0"):
+        rua = f"{rua}, {numero}"
+    elif numero:
+        rua = f"{rua}, s/n"
+    complemento = r.get("complemento", "").strip()
+    return titulo(f"{rua} - {complemento}" if complemento else rua)
+
+
 def montar(
-    tabela: pd.DataFrame, cidades: dict, data_lista: str | None, baixada_em: str | None = None
+    tabela: pd.DataFrame,
+    cidades: dict,
+    data_lista: str | None,
+    baixada_em: str | None = None,
+    cnpjs: dict[str, dict] | None = None,
 ) -> tuple[dict[str, dict], list[str]]:
     """Arquivos do site e a lista de municípios do arquivo que não foram achados no Censo."""
+    cnpjs = receita() if cnpjs is None else cnpjs
     por_uf: dict[str, dict[str, list]] = {}
     nao_achados = set()
+    fora = 0  # CNPJ baixado, inapto ou suspenso na Receita
     vistos = set()
     for r in tabela.to_dict("records"):
         uf = str(r["uf"]).strip().upper()
@@ -143,24 +169,37 @@ def montar(
         if chave in vistos:
             continue
         vistos.add(chave)
-        nome = r.get("nome") if isinstance(r.get("nome"), str) and r.get("nome").strip() else r.get("razao")
+        razao = titulo(r.get("razao"))
+        nome = titulo(r.get("nome")) if isinstance(r.get("nome"), str) and r.get("nome").strip() else razao
+        bairro = titulo(r.get("bairro"))
         cep = re.sub(r"\D", "", str(r.get("cep") or ""))
-        por_uf.setdefault(uf, {}).setdefault(cidade[0], []).append(
-            {
-                "nome": titulo(nome),
-                "endereco": endereco,
-                "bairro": titulo(r.get("bairro")),
-                "cep": f"{cep[:5]}-{cep[5:]}" if len(cep) == 8 else None,
-                "cnpj": cnpj or None,
-            }
-        )
+        rf = cnpjs.get(cnpj)
+        if rf:
+            if rf.get("situacao") not in ("ativa", ""):
+                fora += 1
+                continue
+            nome = titulo(rf["fantasia"]) if rf.get("fantasia", "").strip() else nome
+            endereco = _endereco_receita(rf) or endereco
+            bairro = titulo(rf.get("bairro")) or bairro
+            cep = re.sub(r"\D", "", rf.get("cep", "")) or cep
+        farmacia = {
+            "nome": nome,
+            "endereco": endereco,
+            "bairro": bairro,
+            "cep": f"{cep[:5]}-{cep[5:]}" if len(cep) == 8 else None,
+            "cnpj": cnpj or None,
+        }
+        if razao and normalizar(razao) != normalizar(nome):
+            farmacia["razao"] = razao
+        por_uf.setdefault(uf, {}).setdefault(cidade[0], []).append(farmacia)
     # data_lista: data do arquivo no site do ministério (quando ele informa); baixada_em: quando foi baixado
     fonte = {
         "fonte": "Ministério da Saúde, Programa Farmácia Popular",
         "data_lista": data_lista,
         "baixada_em": baixada_em or date.today().isoformat(),
+        "receita": next((v["origem"] for v in cnpjs.values() if v.get("origem")), None) if cnpjs else None,
     }
-    resumo = {**fonte, "ufs": {}, "total": 0}
+    resumo = {**fonte, "ufs": {}, "total": 0, "fora_receita": fora}
     arquivos: dict[str, dict] = {}
     for uf, nomes in sorted(cidades.items()):
         lista = por_uf.get(uf, {})
@@ -207,6 +246,12 @@ if __name__ == "__main__":
     resumo = arquivos["farmacia/resumo.json"]
     print(f"Data da lista no site: {data_lista or 'não informada'}")
     print(f"{resumo['total']} farmácias em {len(tabela)} linhas do arquivo")
+    if resumo.get("receita"):
+        print(f"Com dados da Receita ({resumo['receita']}): {resumo['fora_receita']} tiradas por CNPJ não ativo")
+    else:
+        print(
+            "Sem dados da Receita ainda: rode python -m dadofacil.coletores.receita_cnpj para nome e endereço completos"
+        )
     print(f"Colunas encontradas: {list(tabela.columns)}")
     ro = resumo["ufs"].get("RO", {})
     print(f"Rondônia: {ro.get('farmacias')} farmácias, {ro.get('municipios_com')} de {ro.get('municipios')} cidades")

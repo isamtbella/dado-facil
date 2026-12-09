@@ -71,7 +71,8 @@ export default async function PaginaFarmacia() {
           <div className="mt-4 space-y-3 text-base">
             <p>
               A lista de farmácias é a que o <strong>Ministério da Saúde</strong> publica com as farmácias e drogarias
-              participantes do programa, com endereço, bairro e cidade.
+              participantes do programa. O nome da fachada, o endereço completo e a situação da empresa vêm dos dados
+              abertos do CNPJ, da <strong>Receita Federal</strong>.
             </p>
             <p>
               Farmácias entram e saem do programa ao longo do ano. Antes de ir, confirme na farmácia ou pelo{" "}

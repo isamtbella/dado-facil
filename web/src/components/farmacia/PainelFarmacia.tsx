@@ -160,6 +160,7 @@ export function PainelFarmacia({ resumo }: { resumo: ResumoFarmacia }) {
               {lista.map((f) => (
                 <li key={`${f.cnpj}-${f.endereco}`} className="rounded-xl border border-borda p-4">
                   <p className="font-semibold">{f.nome}</p>
+                  {f.razao && <p className="text-sm text-suave">{f.razao}</p>}
                   <p className="mt-1 text-base">
                     {f.endereco}
                     {f.bairro && <> · {f.bairro}</>}
@@ -211,6 +212,7 @@ export function PainelFarmacia({ resumo }: { resumo: ResumoFarmacia }) {
               colunas={[
                 { titulo: "Cidade", valor: (f) => f.cidade },
                 { titulo: "Farmácia", valor: (f) => f.nome },
+                { titulo: "Razão social", valor: (f) => f.razao ?? f.nome },
                 { titulo: "Endereço", valor: (f) => f.endereco },
                 { titulo: "Bairro", valor: (f) => f.bairro },
                 { titulo: "CEP", valor: (f) => f.cep },

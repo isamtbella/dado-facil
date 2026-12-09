@@ -326,13 +326,22 @@ export type SaneamentoUf = { uf: string; capital: string | null; municipios: Mun
 export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);
 
 // ---- Farmácia Popular ----
-export type Farmacia = { nome: string; endereco: string; bairro: string; cep: string | null; cnpj: string | null };
+export type Farmacia = {
+  nome: string;
+  razao?: string; // razão social, quando diferente do nome da fachada
+  endereco: string;
+  bairro: string;
+  cep: string | null;
+  cnpj: string | null;
+};
 export type MunicipioFarmacia = { codigo: string; nome: string; farmacias: Farmacia[] };
 export type FarmaciaUf = { uf: string; data_lista: string | null; baixada_em: string; municipios: MunicipioFarmacia[] };
 export type ResumoFarmacia = {
   fonte: string;
   data_lista: string | null; // data do arquivo no site do ministério, quando informada
   baixada_em: string;
+  receita?: string | null; // de onde vieram nome fantasia e endereço (dados abertos do CNPJ)
+  fora_receita?: number; // tiradas por CNPJ baixado, inapto ou suspenso
   total: number;
   ufs: Record<string, { farmacias: number; municipios_com: number; municipios: number }>;
 };
