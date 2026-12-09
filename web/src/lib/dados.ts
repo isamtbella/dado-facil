@@ -518,3 +518,36 @@ export type ModeloDengue = {
 };
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloDengue = () => ler<ModeloDengue>("laboratorio/dengue.json").catch(() => null);
+
+// ---- Laboratório: cidades parecidas ----
+// valores: [moradores, água da rede %, esgoto adequado %, lixo coletado %, postos de saúde por 10 mil]
+export type ValoresCidade = [number, number, number, number, number];
+export type ResumoCidades = {
+  data_ref: string;
+  modelo: string;
+  variaveis: string[];
+  rotulos: string[];
+  cidades: number;
+  k: number;
+  silhueta_por_k: [number, number][];
+  silhueta: number;
+  estabilidade: number;
+  mediana_brasil: ValoresCidade;
+  grupos: { id: number; nome: string; cidades: number; mediana: ValoresCidade; exemplos: string[] }[];
+  ufs: string[];
+};
+export type CidadesUf = {
+  uf: string;
+  cidades: Record<
+    string,
+    {
+      nome: string;
+      grupo: number;
+      valores: ValoresCidade;
+      // [código, nome, UF, distância relativa, ...valores]
+      parecidas: [string, string, string, number, ...ValoresCidade][];
+    }
+  >;
+};
+/** Volta null enquanto o agrupamento ainda não foi feito. */
+export const lerResumoCidades = () => ler<ResumoCidades>("laboratorio/cidades/resumo.json").catch(() => null);

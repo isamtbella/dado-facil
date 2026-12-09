@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Bug, Flame, FlaskConical, Plane, Zap } from "lucide-react";
+import { ArrowRight, Bug, Flame, FlaskConical, MapPinned, Plane, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Laboratório",
   description:
-    "Experimentos com modelos estatísticos a partir dos dados abertos: dengue, bandeira tarifária, focos de queimada e atraso de voo, com a conta e o teste à mostra.",
+    "Experimentos com modelos estatísticos a partir dos dados abertos: dengue, bandeira tarifária, focos de queimada, atraso de voo e cidades parecidas, com a conta e o teste à mostra.",
 };
 
 const EXPERIMENTOS = [
@@ -42,6 +42,14 @@ const EXPERIMENTOS = [
       "Qual a chance de um voo decolar atrasado, pelo aeroporto, companhia, horário, dia e mês.",
     tecnica: "Regressão logística",
     novo: false,
+  },
+  {
+    href: "/laboratorio/cidades/",
+    icone: MapPinned,
+    titulo: "Cidades parecidas com a sua",
+    pergunta: "Grupos de cidades com perfil parecido e as 5 mais parecidas com a sua, para comparar com quem tem o mesmo tamanho.",
+    tecnica: "Agrupamento k-means",
+    novo: true,
   },
 ];
 

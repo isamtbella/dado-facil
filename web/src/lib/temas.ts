@@ -33,6 +33,7 @@ export function nomePagina(caminho: string): string {
   if (c === "/") return "Página inicial";
   const extras = [
     { href: "/laboratorio/dengue/", rotulo: "Laboratório: dengue" },
+    { href: "/laboratorio/cidades/", rotulo: "Laboratório: cidades parecidas" },
     { href: "/laboratorio/bandeira/", rotulo: "Laboratório: bandeira tarifária" },
     { href: "/laboratorio/queimadas/", rotulo: "Laboratório: queimadas" },
     { href: "/laboratorio/atraso-de-voos/", rotulo: "Laboratório: atraso de voos" },

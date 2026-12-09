@@ -1272,3 +1272,33 @@ def test_laboratorio_dengue_poisson_bate_repetir_a_ultima_semana():
     assert pvh["nome"] == "Porto Velho" and len(pvh["previsao"]) == 4 and len(pvh["historico"]) == 16
     assert all(b <= e <= a for _, e, b, a in pvh["previsao"])
     assert pvh["previsao"][0][0] == (pd.Timestamp(pvh["historico"][-1][0]) + pd.Timedelta(weeks=1)).strftime("%Y-%m-%d")
+
+
+def test_laboratorio_cidades_kmeans_e_vizinhos(tmp_path):
+    from dadofacil.modelos import cidades_parecidas as cp
+
+    rnd = np.random.default_rng(4)
+    for uf, cod, (agua0, esgoto0) in (("RO", 11, (55, 10)), ("SP", 35, (95, 85)), ("PI", 22, (75, 5))):
+        san, ubs = [], []
+        for i in range(120):
+            pop = int(np.exp(rnd.normal(9.5, 1.2)))
+            agua = float(np.clip(agua0 + rnd.normal(0, 8), 5, 100))
+            esgoto = float(np.clip(esgoto0 + rnd.normal(0, 8), 0, 100))
+            codigo = f"{cod}{i:04d}0"
+            san.append({"codigo": codigo, "nome": f"C{uf}{i}", "pop": pop, "total": [agua, esgoto, esgoto, 80.0]})
+            ubs.append({"codigo": codigo[:6], "unidades": [{}] * max(1, pop // 3000)})
+        for sub, conteudo in (("saneamento", {"uf": uf, "municipios": san}), ("ubs", {"uf": uf, "municipios": ubs})):
+            (tmp_path / sub / "uf").mkdir(parents=True, exist_ok=True)
+            (tmp_path / sub / "uf" / f"{uf}.json").write_text(json.dumps(conteudo), encoding="utf-8")
+    df = cp.carregar(tmp_path)
+    assert len(df) == 360 and {"tamanho", "ubs"} <= set(df.columns)
+    saida = cp.exportar_de(df)
+    resumo = saida["laboratorio/cidades/resumo.json"]
+    assert 4 <= resumo["k"] <= 8 and sum(g["cidades"] for g in resumo["grupos"]) == 360
+    assert len({g["nome"] for g in resumo["grupos"]}) == resumo["k"]  # nomes não se repetem
+    assert resumo["silhueta"] > 0.2 and resumo["estabilidade"] > 0.5
+    ro = saida["laboratorio/cidades/uf/RO.json"]["cidades"]
+    primeira = next(iter(ro.values()))
+    assert len(primeira["parecidas"]) == 5
+    distancias = [p[3] for p in primeira["parecidas"]]
+    assert distancias == sorted(distancias)  # da mais para a menos parecida
