@@ -644,34 +644,43 @@ from dadofacil.coletores import ibge_saneamento as san  # noqa: E402
 
 META_ESGOTO = {
     "variaveis": [
-        {"id": 1, "nome": "Percentual de moradores", "unidade": "%"},
-        {"id": 2, "nome": "Moradores em domicílios particulares permanentes ocupados", "unidade": "Pessoas"},
+        {
+            "id": 1000382,
+            "nome": "Moradores em domicílios particulares permanentes ocupados - percentual",
+            "unidade": "%",
+        },
+        {"id": 382, "nome": "Moradores em domicílios particulares permanentes ocupados", "unidade": "Pessoas"},
     ],
     "classificacoes": [
         {
-            "id": 58,
-            "nome": "Grupos de idade",
-            "categorias": [{"id": 95253, "nome": "Total"}, {"id": 1, "nome": "0 a 4 anos"}],
-        },
-        {
-            "id": 86,
-            "nome": "Cor ou raça",
+            "id": 458,
+            "nome": "Existência de banheiro ou sanitário e número de banheiros de uso exclusivo do domicílio",
             "categorias": [
-                {"id": 95251, "nome": "Total"},
-                {"id": 2776, "nome": "Branca"},
-                {"id": 2777, "nome": "Preta"},
-                {"id": 2779, "nome": "Parda"},
-                {"id": 2780, "nome": "Indígena"},
+                {"id": 72117, "nivel": 0, "nome": "Total"},
+                {"id": 12032, "nivel": 1, "nome": "Tinham banheiro de uso exclusivo do domicílio"},
             ],
         },
         {
             "id": 11558,
             "nome": "Tipo de esgotamento sanitário",
             "categorias": [
-                {"id": 46290, "nome": "Total"},
-                {"id": 92855, "nome": "Rede geral, rede pluvial ou fossa ligada à rede"},
-                {"id": 92856, "nome": "Fossa séptica ou fossa filtro não ligada à rede"},
-                {"id": 92857, "nome": "Fossa rudimentar ou buraco"},
+                {"id": 46292, "nivel": 0, "nome": "Total"},
+                {"id": 46290, "nivel": 1, "nome": "Rede geral, rede pluvial ou fossa ligada à rede"},
+                {"id": 72110, "nivel": 2, "nome": "Rede geral ou pluvial"},
+                {"id": 72111, "nivel": 2, "nome": "Fossa séptica ou fossa filtro ligada à rede"},
+                {"id": 72112, "nivel": 1, "nome": "Fossa séptica ou fossa filtro não ligada à rede"},
+                {"id": 72113, "nivel": 1, "nome": "Fossa rudimentar ou buraco"},
+            ],
+        },
+        {"id": 58, "nome": "Grupo de idade", "categorias": [{"id": 95253, "nivel": 0, "nome": "Total"}]},
+        {
+            "id": 86,
+            "nome": "Cor ou raça",
+            "categorias": [
+                {"id": 95251, "nivel": 0, "nome": "Total"},
+                {"id": 2776, "nivel": 1, "nome": "Branca"},
+                {"id": 2779, "nivel": 1, "nome": "Parda"},
+                {"id": 2780, "nivel": 1, "nome": "Indígena"},
             ],
         },
     ],
@@ -681,7 +690,7 @@ META_ESGOTO = {
 def _resultado(cor_id, cor_nome, tema_id, tema_nome, valores):
     return {
         "classificacoes": [
-            {"id": "58", "nome": "Grupos de idade", "categoria": {"95253": "Total"}},
+            {"id": "458", "nome": "Banheiro", "categoria": {"72117": "Total"}},
             {"id": "86", "nome": "Cor ou raça", "categoria": {cor_id: cor_nome}},
             {"id": "11558", "nome": "Tipo de esgotamento sanitário", "categoria": {tema_id: tema_nome}},
         ],
@@ -693,9 +702,10 @@ def _resultado(cor_id, cor_nome, tema_id, tema_nome, valores):
 
 def test_saneamento_consulta_escolhe_moradores_e_categorias():
     variavel, info = san.montar_consulta(META_ESGOTO, r"tipo de esgotamento sanitario", san.TEMAS["esgoto"][2])
-    assert variavel == "2"
-    assert info["classificacao"] == "58[95253]|86[all]|11558[46290,92855,92856]"
-    assert info["categorias"] == {"esgoto_rede": {"92855"}, "esgoto_adequado": {"92855", "92856"}}
+    assert variavel == "382"
+    # subcategorias de nível 2 ficam de fora para não contar a mesma pessoa duas vezes
+    assert info["classificacao"] == "458[72117]|11558[46290,46292,72112]|58[95253]|86[all]"
+    assert info["categorias"] == {"esgoto_rede": {"46290"}, "esgoto_adequado": {"46290", "72112"}}
 
 
 def test_saneamento_soma_categorias_e_calcula_percentuais():
@@ -704,11 +714,11 @@ def test_saneamento_soma_categorias_e_calcula_percentuais():
     resposta = [
         {
             "resultados": [
-                _resultado("95251", "Total", "46290", "Total", [(*pv, "1000")]),
-                _resultado("95251", "Total", "92855", "Rede geral", [(*pv, "300")]),
-                _resultado("95251", "Total", "92856", "Fossa séptica", [(*pv, "200")]),
-                _resultado("2780", "Indígena", "46290", "Total", [(*pv, "50")]),
-                _resultado("2780", "Indígena", "92855", "Rede geral", [(*pv, "-")]),
+                _resultado("95251", "Total", "46292", "Total", [(*pv, "1000")]),
+                _resultado("95251", "Total", "46290", "Rede geral", [(*pv, "300")]),
+                _resultado("95251", "Total", "72112", "Fossa séptica", [(*pv, "200")]),
+                _resultado("2780", "Indígena", "46292", "Total", [(*pv, "50")]),
+                _resultado("2780", "Indígena", "46290", "Rede geral", [(*pv, "-")]),
             ]
         }
     ]
@@ -777,3 +787,40 @@ def test_saneamento_descobre_tabela_pelo_nome():
     assert san.descobrir_tabela(catalogo, san.TEMAS["lixo"][0], None) == 9999
     with pytest.raises(RuntimeError):
         san.descobrir_tabela([], san.TEMAS["lixo"][0], None)
+
+
+def test_saneamento_categorias_reais_de_agua_e_lixo():
+    """Nomes das categorias como vêm da API do IBGE (tabelas 6894 e 9541)."""
+
+    def meta(cid, nome, cats):
+        return {
+            "variaveis": [
+                {"id": 382, "nome": "Moradores em domicílios particulares permanentes ocupados", "unidade": "Pessoas"}
+            ],
+            "classificacoes": [
+                {"id": cid, "nome": nome, "categorias": [{"id": i, "nivel": n, "nome": c} for i, n, c in cats]},
+                {"id": 58, "nome": "Grupo de idade", "categorias": [{"id": 95253, "nivel": 0, "nome": "Total"}]},
+                {"id": 86, "nome": "Cor ou raça", "categorias": [{"id": 95251, "nivel": 0, "nome": "Total"}]},
+            ],
+        }
+
+    nome_agua = "Existência de ligação à rede geral de distribuição de água e principal forma de abastecimento de água"
+    agua = meta(1821, nome_agua, [
+        (72129, 0, "Total"),
+        (72144, 1, "Possui ligação à rede geral e a utiliza como forma principal"),
+        (72145, 1, "Possui ligação à rede geral, mas utiliza principalmente outra forma"),
+        (72146, 2, "Possui ligação à rede geral, mas utiliza principalmente outra forma - Poço profundo ou artesiano"),
+        (72153, 1, "Não possui ligação com a rede geral"),
+    ])  # fmt: skip
+    _, info = san.montar_consulta(agua, san.TEMAS["agua"][3], san.TEMAS["agua"][2])
+    assert info["categorias"] == {"agua": {"72144"}}
+
+    lixo = meta(67, "Destino do lixo", [
+        (10972, 0, "Total"),
+        (2520, 1, "Coletado"),
+        (72120, 2, "Coletado no domicílio por serviço de limpeza"),
+        (72121, 2, "Depositado em caçamba de serviço de limpeza"),
+        (72122, 1, "Queimado na propriedade"),
+    ])  # fmt: skip
+    _, info = san.montar_consulta(lixo, san.TEMAS["lixo"][3], san.TEMAS["lixo"][2])
+    assert info["categorias"] == {"lixo": {"2520"}}

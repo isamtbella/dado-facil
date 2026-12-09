@@ -41,7 +41,7 @@ TEMAS = {
         r"^moradores .* por existencia de ligacao a rede geral .* principal forma de abastecimento de agua, "
         r"segundo grupos de idade e cor ou raca$",
         6894,
-        {"agua": r"^rede geral"},
+        {"agua": r"^possui ligacao a rede geral e a utiliza como forma principal"},
         r"principal forma de abastecimento",
     ),
     "esgoto": (
@@ -103,6 +103,8 @@ def montar_consulta(meta: dict, tema_padrao: str, indicadores: dict[str, str]) -
     for c in meta["classificacoes"]:
         nome = normalizar(c["nome"])
         cats = {str(k["id"]): normalizar(k["nome"]) for k in c["categorias"]}
+        # Só o primeiro nível: as subcategorias (nível 2) já estão somadas na categoria-mãe
+        primeiro_nivel = {str(k["id"]) for k in c["categorias"] if k.get("nivel") in (None, 1)}
         total = next((i for i, n in cats.items() if n == "total"), None)
         if nome.startswith("cor ou raca"):
             info["cor"] = str(c["id"])
@@ -111,7 +113,7 @@ def montar_consulta(meta: dict, tema_padrao: str, indicadores: dict[str, str]) -
             info["tema"] = str(c["id"])
             escolhidas = {total} if total else set()
             for ind, padrao in indicadores.items():
-                ids = [i for i, n in cats.items() if i != total and re.search(padrao, n)]
+                ids = [i for i, n in cats.items() if i != total and i in primeiro_nivel and re.search(padrao, n)]
                 if not ids:
                     raise RuntimeError(f"Categoria de {ind} não encontrada em '{c['nome']}'")
                 info["categorias"][ind] = set(ids)
