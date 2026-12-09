@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
-import { ICMS_COMBUSTIVEIS, ICMS_GERAL, IPVA, KG_BOTIJAO, icmsEm } from "@/lib/impostos";
+import { ICMS_COMBUSTIVEIS, ICMS_CONFERIDO, ICMS_GERAL, IPVA, KG_BOTIJAO, icmsEm } from "@/lib/impostos";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const NOMES_UF = Object.fromEntries(ESTADOS);
 const pct = (v: number) => `${numero(v, v % 1 ? 1 : 0)}%`;
@@ -134,6 +135,23 @@ export function PainelImpostos() {
           </table>
         </div>
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<readonly [string, string]>
+          arquivo={["impostos", "estados", ICMS_CONFERIDO]}
+          linhas={ESTADOS}
+          fonte={`Leis estaduais e Confaz, conferidos à mão em ${ICMS_CONFERIDO}`}
+          colunas={[
+            { titulo: "Estado", valor: ([, nome]) => nome },
+            { titulo: "UF", valor: ([s]) => s },
+            { titulo: "ICMS geral (%)", valor: ([s]) => ICMS_GERAL[s]?.aliquota },
+            { titulo: "Lei do ICMS", valor: ([s]) => ICMS_GERAL[s]?.lei },
+            { titulo: "ICMS em vigor desde", valor: ([s]) => ICMS_GERAL[s]?.desde },
+            { titulo: "IPVA carro", valor: ([s]) => IPVA[s]?.carro },
+            { titulo: "IPVA moto", valor: ([s]) => IPVA[s]?.moto },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">ICMS geral e IPVA de todos os estados.</span>
+      </div>
     </div>
   );
 }

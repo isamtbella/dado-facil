@@ -1,11 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { MensalEmprego, MunicipioEmprego, PerfilEmprego, ResumoEmprego, SetorEmprego } from "@/lib/dados";
+import type {
+  LocalEmprego,
+  MensalEmprego,
+  MunicipioEmprego,
+  PerfilEmprego,
+  ResumoEmprego,
+  SetorEmprego,
+} from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO, GraficoSaldo } from "./GraficoSaldo";
 import { PerfilContratados } from "./PerfilContratados";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const sinal = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v)}`);
 const moeda = (v: number | null) => (v == null ? "—" : `R$ ${numero(v)}`);
@@ -171,8 +179,31 @@ export function PainelEmprego({
       </div>
 
       {perfil[local] && (
-        <PerfilContratados sexo={perfil[local].sexo ?? []} raca={perfil[local].raca ?? []} noLocal={noLocal} />
+        <PerfilContratados
+          sexo={perfil[local].sexo ?? []}
+          raca={perfil[local].raca ?? []}
+          noLocal={noLocal}
+          nomeLocal={local === "BR" ? "Brasil" : sel.nome}
+        />
       )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<LocalEmprego>
+          arquivo={["emprego", "estados", resumo.mes_ref.rotulo]}
+          linhas={resumo.locais}
+          fonte={`Novo Caged (Ministério do Trabalho e Emprego), ${resumo.mes_ref.rotulo}`}
+          colunas={[
+            { titulo: "Local", valor: (l) => l.nome },
+            { titulo: `Saldo em ${resumo.mes_ref.rotulo}`, valor: (l) => l.saldo_mes },
+            { titulo: "Admissões no mês", valor: (l) => l.admissoes_mes },
+            { titulo: "Desligamentos no mês", valor: (l) => l.desligamentos_mes },
+            { titulo: "Saldo em 12 meses", valor: (l) => l.saldo_12m },
+            { titulo: "Admissões em 12 meses", valor: (l) => l.admissoes_12m },
+            { titulo: "Salário médio de admissão em 12 meses (R$)", valor: (l) => l.salario_medio_admissao },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Brasil e todos os estados.</span>
+      </div>
 
       {/* Passo 3: todos os estados */}
       <details className="rounded-xl border border-borda bg-white p-4">

@@ -6,6 +6,7 @@ import type { Nivel, Series, Situacao, SituacaoCapital, Tendencia } from "@/lib/
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { GraficoSemanal } from "./GraficoSemanal";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const DOENCAS = [
   { id: "dengue", rotulo: "Dengue" },
@@ -287,6 +288,28 @@ export function PainelArboviroses({
           mais casos, mas em queda e com clima desfavorável, fica em verde.
         </p>
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<SituacaoCapital>
+          arquivo={["dengue e chikungunya", nomeDoenca, `semana ${situacao.semana_referencia.semana}-${situacao.semana_referencia.ano}`]}
+          linhas={alfabetica}
+          fonte={`InfoDengue (Fiocruz e FGV), semana ${situacao.semana_referencia.semana} de ${situacao.semana_referencia.ano}`}
+          colunas={[
+            { titulo: "Capital", valor: (c) => c.capital },
+            { titulo: "UF", valor: (c) => c.uf },
+            { titulo: "Doença", valor: () => nomeDoenca },
+            { titulo: "Semana epidemiológica", valor: (c) => c.se },
+            { titulo: "Nível de alerta", valor: (c) => c.nivel_rotulo },
+            { titulo: "Casos estimados na semana", valor: (c) => c.casos_estimados },
+            { titulo: "Casos por 100 mil habitantes", valor: (c) => c.incidencia_100mil },
+            { titulo: "Casos nas últimas 4 semanas", valor: (c) => c.casos_4sem },
+            { titulo: "Variação contra as 4 semanas anteriores (%)", valor: (c) => c.variacao_pct },
+            { titulo: "Tendência", valor: (c) => TENDENCIA[c.tendencia].rotulo },
+            { titulo: "Casos estimados no ano", valor: (c) => c.casos_no_ano },
+            { titulo: "População", valor: (c) => c.populacao },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">As 27 capitais, com a doença escolhida.</span>
+      </div>
     </div>
   );
 }

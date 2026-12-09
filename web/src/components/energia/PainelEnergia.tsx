@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ResumoEnergia, SerieEnergia } from "@/lib/dados";
+import type { LocalEnergia, ResumoEnergia, SerieEnergia } from "@/lib/dados";
 import { dataBR, numero } from "@/lib/formato";
 import { Bandeirinha, COR_BANDEIRA, SIGNIFICADO } from "./Bandeira";
 import {
@@ -11,6 +11,7 @@ import {
   GraficoReservatorios,
   type PontoReservatorio,
 } from "./GraficoReservatorios";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -194,6 +195,22 @@ export function PainelEnergia({ resumo, serie }: { resumo: ResumoEnergia; serie:
             ))}
         </ul>
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<LocalEnergia>
+          arquivo={["reservatorios", resumo.data_ref]}
+          linhas={resumo.locais}
+          fonte={`ONS, energia armazenada, ${resumo.data_ref}`}
+          colunas={[
+            { titulo: "Região", valor: (l) => l.nome },
+            { titulo: "Nível (%)", valor: (l) => l.pct },
+            { titulo: "Mesmo dia do ano anterior (%)", valor: (l) => l.pct_ano_anterior },
+            { titulo: "Média desse dia nos anos anteriores (%)", valor: (l) => l.media_historica },
+            { titulo: "Mínimo desse dia nos anos anteriores (%)", valor: (l) => l.minimo_historico },
+            { titulo: "Parte da capacidade do país (%)", valor: (l) => l.participacao_pct },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Brasil e as quatro regiões.</span>
+      </div>
     </div>
   );
 }

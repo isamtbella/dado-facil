@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
-import type { BlocoRodovias, ResumoRodovias, RodoviasUf } from "@/lib/dados";
+import type { BlocoRodovias, ResumoRodovias, RodoviasUf, TrechoRodovia } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { dataBR, mesAno, numero } from "@/lib/formato";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const COR = "#be123c";
 const NOMES_UF = Object.fromEntries(ESTADOS);
@@ -239,6 +240,42 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
         Dados até {dataBR(resumo.data_ref)}. Valem só para as rodovias federais (BRs) atendidas pela PRF; estradas
         estaduais e ruas das cidades não entram. Mortes contadas no local do acidente ({ano} é parcial).
       </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<{ nome: string; k: Pick<BlocoRodovias, "ano" | "ano_anterior" | "doze_meses"> }>
+          arquivo={["rodovias", "estados", resumo.data_ref]}
+          linhas={[
+            { nome: "Brasil", k: resumo.brasil },
+            ...ESTADOS.filter(([s]) => resumo.ufs[s]).map(([s, nome]) => ({ nome, k: resumo.ufs[s] })),
+          ]}
+          fonte={`PRF, dados abertos de acidentes, até ${resumo.data_ref}`}
+          colunas={[
+            { titulo: "Local", valor: (l) => l.nome },
+            { titulo: `Mortes em ${ano} (até ${resumo.data_ref})`, valor: (l) => l.k.ano.mortos },
+            { titulo: `Acidentes em ${ano}`, valor: (l) => l.k.ano.acidentes },
+            { titulo: `Feridos graves em ${ano}`, valor: (l) => l.k.ano.feridos_graves },
+            { titulo: "Mortes no mesmo período do ano anterior", valor: (l) => l.k.ano_anterior.mortos },
+            { titulo: "Acidentes no mesmo período do ano anterior", valor: (l) => l.k.ano_anterior.acidentes },
+            { titulo: "Mortes em 12 meses", valor: (l) => l.k.doze_meses.mortos },
+            { titulo: "Acidentes em 12 meses", valor: (l) => l.k.doze_meses.acidentes },
+          ]}
+        />
+        <BotaoBaixar<TrechoRodovia>
+          rotulo={`Trechos mais perigosos (${onde})`}
+          arquivo={["rodovias", "trechos", onde, resumo.data_ref]}
+          linhas={b.trechos}
+          fonte={`PRF, dados abertos de acidentes, 12 meses até ${resumo.data_ref}`}
+          colunas={[
+            { titulo: "UF", valor: (t) => t.uf },
+            { titulo: "Rodovia", valor: (t) => t.br },
+            { titulo: "Do km", valor: (t) => t.km_inicio },
+            { titulo: "Ao km", valor: (t) => t.km_fim },
+            { titulo: "Cidade mais frequente", valor: (t) => t.municipio },
+            { titulo: "Mortes em 12 meses", valor: (t) => t.mortos },
+            { titulo: "Acidentes em 12 meses", valor: (t) => t.acidentes },
+            { titulo: "Feridos graves em 12 meses", valor: (t) => t.feridos_graves },
+          ]}
+        />
+      </div>
     </div>
   );
 }

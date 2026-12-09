@@ -6,6 +6,7 @@ import type { ItemAlimento, PontoAlimentos, ResumoAlimentos } from "@/lib/dados"
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_COMIDA, COR_GERAL, GraficoInflacao } from "./GraficoInflacao";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 // Itens do dia a dia, pelo começo do nome no IPCA
 const CESTA = [
@@ -270,6 +271,22 @@ export function PainelAlimentos({
           </button>
         )}
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<ItemAlimento>
+          arquivo={["alimentos", sel.nome, resumo.mes_ref.rotulo]}
+          linhas={lista}
+          fonte={`IBGE, IPCA (tabela 7060), ${resumo.mes_ref.rotulo}`}
+          colunas={[
+            { titulo: "Local", valor: () => sel.nome },
+            { titulo: "Alimento", valor: (i) => i[0] },
+            { titulo: "Código IPCA", valor: (i) => i[1] },
+            { titulo: "Nível", valor: (i) => i[2] },
+            { titulo: "Variação em 12 meses (%)", valor: (i) => i[3] },
+            { titulo: `Variação em ${resumo.mes_ref.rotulo} (%)`, valor: (i) => i[4] },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Todos os alimentos do lugar escolhido.</span>
+      </div>
     </div>
   );
 }

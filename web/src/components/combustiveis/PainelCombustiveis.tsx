@@ -8,6 +8,7 @@ import { ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
 import { COR_ETANOL, COR_GASOLINA, GraficoCombustiveis } from "./GraficoCombustiveis";
 import { QuadroImpostos } from "./QuadroImpostos";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const PRODUTOS: { chave: ChaveCombustivel; nome: string; unidade: string }[] = [
   { chave: "gasolina", nome: "Gasolina comum", unidade: "por litro" },
@@ -335,6 +336,46 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
           </table>
         </div>
       </details>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<{ nome: string; produtos: Produtos }>
+          arquivo={["combustiveis", uf && dadosUf ? NOMES_UF[uf] : "estados", resumo.mes_ref.rotulo]}
+          linhas={
+            uf && dadosUf
+              ? Object.entries(dadosUf.cidades)
+                  .map(([nome, c]) => ({ nome, produtos: c.produtos }))
+                  .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+              : [
+                  { nome: "Brasil", produtos: resumo.brasil },
+                  ...ESTADOS.filter(([s]) => resumo.ufs[s]).map(([s, nome]) => ({ nome, produtos: resumo.ufs[s] })),
+                ]
+          }
+          fonte={`ANP, Levantamento de Preços de Combustíveis, ${resumo.mes_ref.rotulo}`}
+          colunas={[
+            { titulo: uf && dadosUf ? "Cidade" : "Local", valor: (l) => l.nome },
+            ...PRODUTOS.flatMap((p) => [
+              {
+                titulo: `${p.nome} - preço médio (R$ ${p.unidade})`,
+                valor: (l: { produtos: Produtos }) => l.produtos[p.chave]?.preco,
+              },
+              {
+                titulo: `${p.nome} - postos pesquisados`,
+                valor: (l: { produtos: Produtos }) => l.produtos[p.chave]?.postos,
+              },
+              {
+                titulo: `${p.nome} - variação no mês (%)`,
+                valor: (l: { produtos: Produtos }) => l.produtos[p.chave]?.var_mes,
+              },
+              {
+                titulo: `${p.nome} - variação em 12 meses (%)`,
+                valor: (l: { produtos: Produtos }) => l.produtos[p.chave]?.var_12m,
+              },
+            ]),
+          ]}
+        />
+        <span className="text-left text-sm text-suave">
+          {uf && dadosUf ? `Todas as cidades pesquisadas em ${NOMES_UF[uf]}.` : "Brasil e todos os estados."}
+        </span>
+      </div>
     </div>
   );
 }

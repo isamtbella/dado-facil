@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { GrupoEmprego } from "@/lib/dados";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO } from "./GraficoSaldo";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const NOMES: Record<string, string> = {
   homem: "Homens",
@@ -68,10 +69,12 @@ export function PerfilContratados({
   sexo,
   raca,
   noLocal,
+  nomeLocal,
 }: {
   sexo: GrupoEmprego[];
   raca: GrupoEmprego[];
   noLocal: string;
+  nomeLocal: string;
 }) {
   const h = sexo.find((g) => g.grupo === "homem")?.salario_medio_admissao;
   const m = sexo.find((g) => g.grupo === "mulher")?.salario_medio_admissao;
@@ -107,6 +110,25 @@ export function PerfilContratados({
           />
         )}
         {raca.length > 0 && <Grupos grupos={raca} titulo="Por cor ou raça" />}
+      </div>
+      <div className="mt-5">
+        <BotaoBaixar<GrupoEmprego & { dimensao: string }>
+          arquivo={["emprego", "sexo e cor ou raca", nomeLocal]}
+          linhas={[
+            ...sexo.map((g) => ({ ...g, dimensao: "Sexo" })),
+            ...raca.map((g) => ({ ...g, dimensao: "Cor ou raça" })),
+          ]}
+          fonte="Novo Caged (Ministério do Trabalho e Emprego), últimos 12 meses"
+          colunas={[
+            { titulo: "Local", valor: () => nomeLocal },
+            { titulo: "Recorte", valor: (g) => g.dimensao },
+            { titulo: "Grupo", valor: (g) => NOMES[g.grupo] ?? g.grupo },
+            { titulo: "Admissões em 12 meses", valor: (g) => g.admissoes },
+            { titulo: "Desligamentos em 12 meses", valor: (g) => g.desligamentos },
+            { titulo: "Saldo em 12 meses", valor: (g) => g.saldo },
+            { titulo: "Salário médio de admissão (R$)", valor: (g) => g.salario_medio_admissao },
+          ]}
+        />
       </div>
       <p className="mt-5 text-left text-sm text-suave">
         A média compara quem entrou no emprego, não pessoas na mesma função: parte da diferença vem dos cargos e setores

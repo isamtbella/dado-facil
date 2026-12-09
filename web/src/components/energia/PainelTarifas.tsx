@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Bandeira, Tarifas } from "@/lib/dados";
+import type { Bandeira, Distribuidora, Tarifas } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { dataBR, numero } from "@/lib/formato";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const reais = (v: number, casas = 2) => `R$ ${numero(v, casas)}`;
 
@@ -134,6 +135,22 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
           ))}
         </ol>
       </details>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <BotaoBaixar<Distribuidora>
+          arquivo={["tarifas", "distribuidoras", tarifas.data_ref]}
+          linhas={tarifas.distribuidoras}
+          fonte={`ANEEL, tarifas homologadas (B1 residencial, sem impostos e sem bandeira), ${tarifas.data_ref}`}
+          colunas={[
+            { titulo: "Distribuidora", valor: (d) => d.sigla },
+            { titulo: "UF", valor: (d) => d.uf },
+            { titulo: "Tipo", valor: (d) => d.concessionaria ? "Concessionária" : "Permissionária" },
+            { titulo: "Tarifa (R$/kWh, sem impostos)", valor: (d) => d.tarifa_kwh },
+            { titulo: "Em vigor desde", valor: (d) => d.inicio },
+            { titulo: "Último reajuste (%)", valor: (d) => d.reajuste_pct },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Todas as distribuidoras.</span>
+      </div>
     </section>
   );
 }

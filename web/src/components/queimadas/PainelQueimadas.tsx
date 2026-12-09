@@ -2,10 +2,11 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
-import type { MensalQueimadas, MunicipiosQueimadas, ResumoQueimadas, SituacaoMedia } from "@/lib/dados";
+import type { LocalQueimadas, MensalQueimadas, MunicipiosQueimadas, ResumoQueimadas, SituacaoMedia } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_ANTERIOR, COR_ATUAL, COR_MEDIA, GraficoMensal, type LinhaMes } from "./GraficoMensal";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -268,6 +269,34 @@ export function PainelQueimadas({
           </div>
         </details>
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<LocalQueimadas>
+          arquivo={["queimadas", "estados", resumo.periodo.rotulo]}
+          linhas={resumo.locais}
+          fonte={`Programa Queimadas (INPE), satélite de referência, ${resumo.periodo.rotulo}`}
+          colunas={[
+            { titulo: "Local", valor: (l) => l.nome },
+            { titulo: "UF", valor: (l) => l.uf },
+            { titulo: `Focos em ${resumo.periodo.rotulo}`, valor: (l) => l.focos_periodo },
+            { titulo: "Focos no mesmo período do ano anterior", valor: (l) => l.focos_ano_anterior },
+            { titulo: "Variação contra o ano anterior (%)", valor: (l) => l.var_ano_anterior_pct },
+            { titulo: "Média do período nos 10 anos anteriores", valor: (l) => l.media_historica },
+            { titulo: "Variação contra a média (%)", valor: (l) => l.var_media_pct },
+            {
+              titulo: "Situação",
+              valor: (l) =>
+                ({
+                  acima: "Acima da média",
+                  abaixo: "Abaixo da média",
+                  proximo: "Perto da média",
+                  sem_base: "Sem base",
+                })[l.situacao],
+            },
+            { titulo: "Focos no mês em andamento", valor: (l) => l.focos_mes_andamento },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Brasil e todos os estados.</span>
+      </div>
     </div>
   );
 }

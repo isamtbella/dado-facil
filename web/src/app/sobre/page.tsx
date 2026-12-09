@@ -239,6 +239,10 @@ export default async function Sobre() {
             Cada página tem, no fim, o bloco <strong>Como calculamos</strong>, com a fonte exata e a conta de cada
             número.
           </li>
+          <li>
+            Os dados de cada página podem ser baixados no botão <strong>Baixar dados (CSV)</strong>, que abre no
+            Excel ou no Google Planilhas, com a fonte e a data no fim do arquivo.
+          </li>
         </ul>
       </section>
 

@@ -6,6 +6,8 @@ import type { BlocoSaneamento, ColetaSeletiva, CorRaca, ResumoSaneamento, Saneam
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { numero } from "@/lib/formato";
+import type { Coluna } from "@/lib/csv";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const NOMES_UF = Object.fromEntries(ESTADOS);
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${numero(v, 1)}%`);
@@ -56,6 +58,22 @@ const FONTES = [
   "Outra",
 ];
 
+type LinhaCsv = { nome: string; codigo: string; b: BlocoSaneamento; seletiva?: number | null };
+const NOMES_INDICADORES = ["água da rede", "esgoto em rede", "esgoto em rede ou fossa séptica", "lixo coletado"];
+const COLUNAS_CSV: Coluna<LinhaCsv>[] = [
+  { titulo: "Local", valor: (l) => l.nome },
+  { titulo: "Código IBGE", valor: (l) => l.codigo },
+  { titulo: "Moradores (Censo 2022)", valor: (l) => l.b.pop },
+  ...NOMES_INDICADORES.map((n, i) => ({ titulo: `% ${n}`, valor: (l: LinhaCsv) => l.b.total?.[i] })),
+  { titulo: "% coleta seletiva (SINISA)", valor: (l) => l.seletiva },
+  ...CORES.flatMap((c) =>
+    NOMES_INDICADORES.map((n, i) => ({
+      titulo: `% ${n} - ${c.nome.toLowerCase()}`,
+      valor: (l: LinhaCsv) => l.b[c.chave]?.[i],
+    })),
+  ),
+];
+
 const CODIGO_UF: Record<string, string> = {
   RO: "11", AC: "12", AM: "13", RR: "14", PA: "15", AP: "16", TO: "17", MA: "21", PI: "22", CE: "23", RN: "24",
   PB: "25", PE: "26", AL: "27", SE: "28", BA: "29", MG: "31", ES: "32", RJ: "33", SP: "35", PR: "41", SC: "42",
@@ -81,7 +99,7 @@ function textoSeletiva(s: ColetaSeletiva, cidade: string | null, uf: string | nu
   return `Coleta seletiva: ${numero(tem)} de ${numero(responderam.length)} cidades que responderam ao SINISA (${s.ano}) têm.`;
 }
 
-type Coluna = "nome" | typeof AGUA | typeof ESGOTO | typeof LIXO;
+type Ordenavel = "nome" | typeof AGUA | typeof ESGOTO | typeof LIXO;
 
 export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
   const [uf, setUf] = useState("");
@@ -94,7 +112,7 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
       .then(setSeletiva)
       .catch(() => {});
   }, []);
-  const [ordem, setOrdem] = useState<{ coluna: Coluna; desc: boolean }>({ coluna: ESGOTO, desc: false });
+  const [ordem, setOrdem] = useState<{ coluna: Ordenavel; desc: boolean }>({ coluna: ESGOTO, desc: false });
   const salvar = useUfPreferida((u) => {
     if (u === "" || resumo.ufs[u]) setUf(u);
   });
@@ -142,6 +160,16 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
     });
   }, [municipios, ordem]);
 
+  const linhasCsv: LinhaCsv[] = uf
+    ? municipios.map((m) => ({ nome: m.nome, codigo: m.codigo, b: m, seletiva: seletiva?.municipios[m.codigo] }))
+    : [
+        { nome: "Brasil", codigo: "1", b: resumo.brasil },
+        ...ESTADOS.filter(([s]) => resumo.ufs[s]).map(([s, nome]) => ({
+          nome,
+          codigo: CODIGO_UF[s],
+          b: resumo.ufs[s],
+        })),
+      ];
   const coresComDado = CORES.filter((c) => b[c.chave]);
   // Fontes com pelo menos 0,5% das pessoas, da maior para a menor
   const fontes = (b.fontes ?? [])
@@ -265,6 +293,18 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
           </div>
         )}
       </section>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar
+          arquivo={["saneamento", uf ? NOMES_UF[uf] : "estados"]}
+          colunas={COLUNAS_CSV}
+          linhas={linhasCsv}
+          fonte="IBGE, Censo Demográfico 2022; coleta seletiva: SINISA (Ministério das Cidades)"
+        />
+        <span className="text-left text-sm text-suave">
+          {uf ? `Todas as cidades de ${NOMES_UF[uf]}` : "Todos os estados e o Brasil"}, com os números por cor ou raça.
+        </span>
+      </div>
 
       <section aria-labelledby="cor-raca" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <h2 id="cor-raca" className="text-2xl font-semibold">

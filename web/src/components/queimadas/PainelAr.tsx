@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { pontosParaRotular, rotulos } from "@/components/graficos/rotulos";
-import type { QualidadeAr } from "@/lib/dados";
+import type { CapitalAr, QualidadeAr } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { dataBR, mesAno, numero } from "@/lib/formato";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const COR = "#9a3412";
 
@@ -161,6 +162,22 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
         cerca de 45 km, não é medição de estação: mostra bem episódios de fumaça, mas não o ar de um bairro. O limite
         usado é o recomendado pela OMS para a média de 24 horas.
       </p>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <BotaoBaixar<CapitalAr>
+          arquivo={["qualidade do ar", "capitais", ar.data_ref]}
+          linhas={ar.capitais}
+          fonte={`CAMS (Copernicus) via Open-Meteo, PM2.5 estimado, até ${ar.data_ref}`}
+          colunas={[
+            { titulo: "Capital", valor: (c) => c.capital },
+            { titulo: "UF", valor: (c) => c.uf },
+            { titulo: "PM2.5 médio nos últimos 7 dias (µg/m³)", valor: (c) => c.media_7d },
+            { titulo: "PM2.5 máximo nos últimos 7 dias (µg/m³)", valor: (c) => c.max_7d },
+            { titulo: `Dias acima de ${ar.limite} µg/m³ em 30 dias`, valor: (c) => c.dias_acima_30d },
+            { titulo: `Dias acima de ${ar.limite} µg/m³ em 12 meses`, valor: (c) => c.dias_acima_12m },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">As 27 capitais.</span>
+      </div>
     </section>
   );
 }

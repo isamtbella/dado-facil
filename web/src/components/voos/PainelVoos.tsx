@@ -5,6 +5,7 @@ import type { CompanhiasVoos, LocalVoos, MensalVoos, ResumoVoos } from "@/lib/da
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { GraficoPontualidade } from "./GraficoPontualidade";
+import { BotaoBaixar } from "@/components/BotaoBaixar";
 
 const nomeExtra = (a: LocalVoos) => (a.cidade && a.nome !== a.cidade ? `${a.nome} ` : "");
 const rotuloAeroporto = (a: LocalVoos) =>
@@ -200,6 +201,25 @@ export function PainelVoos({
           ))}
         </ul>
       </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <BotaoBaixar<LocalVoos>
+          arquivo={["voos", "aeroportos", resumo.mes_ref.rotulo]}
+          linhas={resumo.locais}
+          fonte={`ANAC, Voo Regular Ativo (VRA), ${resumo.mes_ref.rotulo}`}
+          colunas={[
+            { titulo: "Local", valor: (l) => l.nome },
+            { titulo: "IATA", valor: (l) => l.iata },
+            { titulo: "Cidade", valor: (l) => l.cidade },
+            { titulo: "UF", valor: (l) => l.uf },
+            { titulo: "Voos no mês", valor: (l) => l.voos },
+            { titulo: `% no horário (até ${resumo.tolerancia_min} min)`, valor: (l) => l.pct_no_horario },
+            { titulo: "% atrasados", valor: (l) => l.pct_atrasados },
+            { titulo: "% cancelados", valor: (l) => l.pct_cancelados },
+            { titulo: "% no horário no mesmo mês do ano anterior", valor: (l) => l.pct_ano_anterior },
+          ]}
+        />
+        <span className="text-left text-sm text-suave">Brasil e todos os aeroportos.</span>
+      </div>
     </div>
   );
 }
