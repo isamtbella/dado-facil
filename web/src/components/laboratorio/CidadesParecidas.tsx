@@ -382,7 +382,7 @@ export function CidadesParecidas({ resumo }: { resumo: ResumoCidades }) {
             </dd>
             <dd className="mt-1 text-sm">
               Vai de −1 a 1: quanto cada cidade está mais perto do próprio grupo
-              do que do grupo vizinho. Acima de 0,25, os grupos são
+              do que do grupo vizinho. A partir de 0,25, os grupos são
               razoavelmente separados; cidades na fronteira entre dois grupos
               são normais. Testamos de {resumo.silhueta_por_k[0][0]} a{" "}
               {resumo.silhueta_por_k.at(-1)![0]} grupos e ficamos com {resumo.k}
