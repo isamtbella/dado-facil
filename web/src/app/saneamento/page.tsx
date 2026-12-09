@@ -47,6 +47,11 @@ export default async function PaginaSaneamento() {
               <strong>Lixo coletado:</strong> o serviço de limpeza recolhe na porta ou em caçamba. Lixo queimado,
               enterrado ou jogado em terreno não entra.
             </li>
+            <li>
+              <strong>Coleta seletiva:</strong> parte da população atendida pela coleta de recicláveis separados,
+              segundo o que a prefeitura informou ao SINISA, do Ministério das Cidades. Prefeituras que não responderam
+              aparecem como “não informou”.
+            </li>
           </ul>
         </article>
 
@@ -58,6 +63,10 @@ export default async function PaginaSaneamento() {
               Os percentuais contam pessoas, não casas.
             </p>
             <p>É uma foto de 2022: obras feitas depois disso não aparecem.</p>
+            <p>
+              A coleta seletiva vem do <strong>SINISA</strong>, o sistema de informações de saneamento do Ministério das
+              Cidades, com dados que cada prefeitura informa uma vez por ano.
+            </p>
           </div>
           <a
             href="https://sidra.ibge.gov.br/pesquisa/censo-demografico/demografico-2022/universo-caracteristicas-dos-domicilios"
@@ -66,6 +75,14 @@ export default async function PaginaSaneamento() {
             className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
           >
             Tabelas do Censo 2022 no IBGE <ExternalLink size={18} aria-hidden="true" />
+          </a>
+          <a
+            href="https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/resultados-sinisa-2025"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+          >
+            Resultados do SINISA <ExternalLink size={18} aria-hidden="true" />
           </a>
         </article>
       </section>

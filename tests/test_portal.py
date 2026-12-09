@@ -891,3 +891,23 @@ def test_saneamento_fontes_de_agua_somam_os_dois_grupos():
 
     dados = {"total": {"total_agua": 200, "agua": 100, "total_fontes": 200, "poco_profundo": 60, "rio": 40}}
     assert san.bloco(dados)["fontes"] == [50.0, 30.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0]
+
+
+# ---- Coleta seletiva (SINISA) ----
+from dadofacil.coletores import sinisa_coleta_seletiva as sinisa  # noqa: E402
+
+
+def test_sinisa_acha_indicador_e_codigo_pelo_conteudo():
+    linhas = [["Ministério das Cidades", None, None, None], [None, None, None, None]]
+    linhas.append(["Código IBGE", "Município", "IRS0001 - Cobertura coleta", "IRS0005 - Cobertura coleta seletiva"])
+    linhas += [[f"{1100000 + i}", f"Cidade {i}", 90, f"{i},5"] for i in range(12)]
+    linhas.append(["1100205", "Porto Velho", 95, None])  # sem resposta
+    linhas.append([110001, "Código de 6 dígitos", 80, 150])  # acima de 100% vira 100
+    bruto = pd.DataFrame(linhas)
+    tabela = sinisa.achar_tabela(bruto)
+    saida = sinisa.montar(tabela, {"110001": "1100015"})
+    m = saida["municipios"]
+    assert m["1100003"] == 3.5
+    assert "1100205" not in m
+    assert m["1100015"] == 100.0
+    assert sinisa.achar_tabela(pd.DataFrame([["sem indicador", 1]])) is None

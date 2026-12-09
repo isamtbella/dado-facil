@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Droplets, Recycle, Toilet } from "lucide-react";
-import type { BlocoSaneamento, CorRaca, ResumoSaneamento, SaneamentoUf } from "@/lib/dados";
+import type { BlocoSaneamento, ColetaSeletiva, CorRaca, ResumoSaneamento, SaneamentoUf } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { numero } from "@/lib/formato";
@@ -56,12 +56,44 @@ const FONTES = [
   "Outra",
 ];
 
+const CODIGO_UF: Record<string, string> = {
+  RO: "11", AC: "12", AM: "13", RR: "14", PA: "15", AP: "16", TO: "17", MA: "21", PI: "22", CE: "23", RN: "24",
+  PB: "25", PE: "26", AL: "27", SE: "28", BA: "29", MG: "31", ES: "32", RJ: "33", SP: "35", PR: "41", SC: "42",
+  RS: "43", MS: "50", MT: "51", GO: "52", DF: "53",
+}; // prettier-ignore
+
+/** Frase da coleta seletiva: a cobertura na cidade, ou quantas cidades do estado (ou do país) têm. */
+function textoSeletiva(s: ColetaSeletiva, cidade: string | null, uf: string | null, codigosUf: string[]) {
+  if (cidade) {
+    const v = s.municipios[cidade];
+    if (v == null) return `Coleta seletiva: a prefeitura não informou ao SINISA (${s.ano}).`;
+    if (v === 0) return `Coleta seletiva: a prefeitura informou que não tem (${s.ano}).`;
+    return `Coleta seletiva atende ${numero(v, 1)}% da população, segundo a prefeitura (${s.ano}).`;
+  }
+  const codigos = uf
+    ? codigosUf.length
+      ? codigosUf
+      : Object.keys(s.municipios).filter((c) => c.startsWith(CODIGO_UF[uf]))
+    : Object.keys(s.municipios);
+  const responderam = codigos.filter((c) => s.municipios[c] != null);
+  const tem = responderam.filter((c) => s.municipios[c] > 0).length;
+  if (!responderam.length) return "Coleta seletiva: nenhuma prefeitura informou ao SINISA.";
+  return `Coleta seletiva: ${numero(tem)} de ${numero(responderam.length)} cidades que responderam ao SINISA (${s.ano}) têm.`;
+}
+
 type Coluna = "nome" | typeof AGUA | typeof ESGOTO | typeof LIXO;
 
 export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
   const [uf, setUf] = useState("");
   const [dadosUf, setDadosUf] = useState<SaneamentoUf | null>(null);
   const [municipio, setMunicipio] = useState("");
+  const [seletiva, setSeletiva] = useState<ColetaSeletiva | null>(null);
+  useEffect(() => {
+    fetch("/dados/saneamento/coleta_seletiva.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setSeletiva)
+      .catch(() => {});
+  }, []);
   const [ordem, setOrdem] = useState<{ coluna: Coluna; desc: boolean }>({ coluna: ESGOTO, desc: false });
   const salvar = useUfPreferida((u) => {
     if (u === "" || resumo.ufs[u]) setUf(u);
@@ -186,6 +218,16 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
                 {t.i === ESGOTO && (
                   <p className="mt-2 text-base">
                     Contando também a fossa séptica: <strong>{pct(b.total?.[ESGOTO_ADEQUADO])}</strong>
+                  </p>
+                )}
+                {t.i === LIXO && seletiva && (
+                  <p className="mt-2 text-base">
+                    {textoSeletiva(
+                      seletiva,
+                      cidade?.codigo ?? null,
+                      uf ? uf : null,
+                      municipios.map((m) => m.codigo),
+                    )}
                   </p>
                 )}
                 {comparacoes.length > 0 && (

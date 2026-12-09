@@ -320,6 +320,7 @@ export type ResumoSaneamento = {
   ufs: Record<string, BlocoSaneamento>;
 };
 export type MunicipioSaneamento = BlocoSaneamento & { codigo: string; nome: string };
+export type ColetaSeletiva = { fonte: string; ano: number; municipios: Record<string, number> };
 export type SaneamentoUf = { uf: string; capital: string | null; municipios: MunicipioSaneamento[] };
 /** Volta null enquanto os dados do Censo ainda não foram gerados (o coletor roda uma vez, à mão). */
 export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);
