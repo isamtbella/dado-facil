@@ -1302,3 +1302,40 @@ def test_laboratorio_cidades_kmeans_e_vizinhos(tmp_path):
     assert len(primeira["parecidas"]) == 5
     distancias = [p[3] for p in primeira["parecidas"]]
     assert distancias == sorted(distancias)  # da mais para a menos parecida
+
+
+def test_laboratorio_gravidade_acidentes_aprende_que_a_madrugada_e_mais_grave():
+    from dadofacil.modelos import gravidade_acidentes as ga
+
+    rnd = np.random.default_rng(11)
+    n = 30_000
+    datas = pd.to_datetime("2025-01-01") + pd.to_timedelta(rnd.integers(0, 600, n), unit="D")
+    hora = rnd.integers(0, 24, n)
+    br = rnd.choice(["364", "116", "101", "040"], n)
+    chance = 0.12 + 0.18 * (hora < 6) + 0.08 * (br == "364")  # madrugada e BR-364 mais graves
+    grave = rnd.random(n) < chance
+    acidentes = pd.DataFrame(
+        {
+            "data": datas,
+            "hora": hora,
+            "uf": rnd.choice(["RO", "SP"], n),
+            "br": br,
+            "mortos": grave.astype(int),
+            "feridos_graves": 0,
+        }
+    )
+    saida = ga.exportar_de(acidentes, {"RO": "Rondônia", "SP": "São Paulo"})["laboratorio/gravidade_acidentes.json"]
+    v = saida["validacao"]
+    assert v["auc"] > 0.6 and v["brier"] < v["brier_sem_modelo"]
+    faixas = {o["valor"]: o["coef"] for o in saida["opcoes"]["faixa"]}
+    assert faixas["Madrugada (0h às 5h59)"] == max(faixas.values())
+    assert [o["valor"] for o in saida["opcoes"]["uf"]] == ["RO", "SP"] and saida["opcoes"]["uf"][0][
+        "rotulo"
+    ] == "Rondônia"
+    madrugada = ga.probabilidade(
+        saida, {"uf": "RO", "rodovia": "BR-364", "faixa": "Madrugada (0h às 5h59)", "dia": "Domingo"}
+    )
+    tarde = ga.probabilidade(
+        saida, {"uf": "RO", "rodovia": "BR-364", "faixa": "Tarde (12h às 17h59)", "dia": "Domingo"}
+    )
+    assert madrugada > tarde

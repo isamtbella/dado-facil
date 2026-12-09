@@ -551,3 +551,31 @@ export type CidadesUf = {
 };
 /** Volta null enquanto o agrupamento ainda não foi feito. */
 export const lerResumoCidades = () => ler<ResumoCidades>("laboratorio/cidades/resumo.json").catch(() => null);
+
+// ---- Laboratório: gravidade dos acidentes ----
+export type VariavelGravidade = "uf" | "rodovia" | "faixa" | "dia";
+export type ModeloGravidade = {
+  data_ref: string;
+  modelo: string;
+  intercepto: number;
+  opcoes: Record<
+    VariavelGravidade,
+    { valor: string; rotulo: string; acidentes: number; graves_pct: number; coef: number }[]
+  >;
+  rodovias_uf: Record<string, string[]>;
+  acidentes_treino: number;
+  taxa_media: number;
+  meses: [string, string];
+  validacao: {
+    meses_treino: [string, string];
+    meses_teste: [string, string];
+    acidentes_teste: number;
+    auc: number;
+    brier: number;
+    brier_sem_modelo: number;
+    taxa_teste: number;
+    calibracao: [number, number][];
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado. */
+export const lerModeloGravidade = () => ler<ModeloGravidade>("laboratorio/gravidade_acidentes.json").catch(() => null);

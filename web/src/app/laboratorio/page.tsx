@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Bug, Flame, FlaskConical, MapPinned, Plane, Zap } from "lucide-react";
+import { ArrowRight, Bug, Car, Flame, FlaskConical, MapPinned, Plane, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Laboratório",
   description:
-    "Experimentos com modelos estatísticos a partir dos dados abertos: dengue, bandeira tarifária, focos de queimada, atraso de voo e cidades parecidas, com a conta e o teste à mostra.",
+    "Experimentos com modelos estatísticos a partir dos dados abertos: dengue, bandeira tarifária, focos de queimada, atraso de voo, cidades parecidas e gravidade dos acidentes, com a conta e o teste à mostra.",
 };
 
 const EXPERIMENTOS = [
@@ -49,6 +49,14 @@ const EXPERIMENTOS = [
     titulo: "Cidades parecidas com a sua",
     pergunta: "Grupos de cidades com perfil parecido e as 5 mais parecidas com a sua, para comparar com quem tem o mesmo tamanho.",
     tecnica: "Agrupamento k-means",
+    novo: true,
+  },
+  {
+    href: "/laboratorio/acidentes/",
+    icone: Car,
+    titulo: "Quando o acidente na estrada é mais grave?",
+    pergunta: "A chance de um acidente numa rodovia federal ter morte ou ferido grave, pelo horário, dia, rodovia e estado.",
+    tecnica: "Regressão logística",
     novo: true,
   },
 ];

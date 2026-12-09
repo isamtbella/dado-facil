@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelRodovias } from "@/components/rodovias/PainelRodovias";
 import { lerResumoRodovias } from "@/lib/dados";
@@ -27,6 +28,16 @@ export default async function PaginaRodovias() {
         </p>
         <BotaoRelatorio />
       </header>
+
+      <Link
+        href="/laboratorio/acidentes/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
+      >
+        <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />
+        <span className="font-semibold text-marca-800">Quando o acidente é mais grave?</span>
+        <span className="text-suave">Veja a chance por horário, dia e rodovia no Laboratório.</span>
+        <ArrowRight size={18} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
 
       <PainelRodovias resumo={resumo} />
 
