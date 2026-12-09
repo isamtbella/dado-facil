@@ -29,6 +29,7 @@ import pandas as pd
 
 from dadofacil import config
 from dadofacil.http import NAVEGADOR
+from dadofacil.texto import corrigir
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +83,7 @@ def titulo(texto) -> str:
             palavras.append(b)
         else:
             palavras.append(b[:1].upper() + b[1:])
-    return " ".join(palavras)
+    return corrigir(" ".join(palavras))
 
 
 def achar_tabela(bruto: pd.DataFrame) -> pd.DataFrame | None:

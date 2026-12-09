@@ -953,7 +953,7 @@ def test_farmacia_popular_le_planilha_e_liga_ao_censo():
     assert arquivos["farmacia/resumo.json"]["ufs"]["RO"] == {"farmacias": 2, "municipios_com": 2, "municipios": 3}
     ro = {m["codigo"]: m for m in arquivos["farmacia/uf/RO.json"]["municipios"]}
     assert ro["1100205"]["farmacias"] == [
-        {"nome": "Drogaria Sao Jose Ltda - ME", "endereco": "Rua Dom Pedro II, 100", "bairro": "Centro", "cep": None,
+        {"nome": "Drogaria São José Ltda - ME", "endereco": "Rua Dom Pedro II, 100", "bairro": "Centro", "cep": None,
          "cnpj": "04509006000140"}
     ]  # fmt: skip
     assert ro["1100023"]["farmacias"] == []  # cidade sem farmácia credenciada
@@ -1090,3 +1090,16 @@ def test_cnes_aceita_arquivo_com_codificacao_misturada():
     dados = texto.encode("utf-8").replace(b"RIO MADEIRA", b"RIO\xa0MADEIRA")
     aps = cnes_ubs.ler(dados, "cnes.csv")
     assert "UBS SÃO JOÃO" in set(aps["nome"]) and len(aps) == 2
+
+
+def test_corrige_acentos_perdidos_nos_cadastros():
+    from dadofacil.texto import corrigir
+
+    assert corrigir("Farmcias Pague Menos") == "Farmácias Pague Menos"
+    assert corrigir("Unidade de Saude da Familia Sao Joao") == "Unidade de Saúde da Família São João"
+    assert corrigir("UBS SAO JOSE") == "UBS SÃO JOSÉ"
+    assert corrigir("Rua Para, 10") == "Rua Para, 10"  # palavras ambíguas ficam como estão
+    assert fp.titulo("FARMCIAS PAGUE MENOS") == "Farmácias Pague Menos"
+    assert cnes_ubs.titulo("UNIDADE DE SAUDE DA FAMILIA AGENOR DE CARVALHO") == (
+        "Unidade de Saúde da Família Agenor de Carvalho"
+    )
