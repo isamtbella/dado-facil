@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PIX_CHAVE } from "@/lib/apoio";
 import { dataBR } from "@/lib/formato";
 import { LinkContato } from "./contato/LinkContato";
 
@@ -22,6 +23,15 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
           </Link>
           : experimentos com modelos estatísticos a partir dos dados abertos.
         </p>
+        {PIX_CHAVE && (
+          <p>
+            O site é gratuito.{" "}
+            <Link href="/sobre/#apoie" className="font-semibold text-marca-700 hover:underline">
+              Apoie com Pix
+            </Link>
+            .
+          </p>
+        )}
         <p>
           Encontrou um problema ou tem uma ideia?{" "}
           <LinkContato className="font-semibold text-marca-700 hover:underline">Fale com a gente</LinkContato>

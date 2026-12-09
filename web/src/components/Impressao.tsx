@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Logo } from "./Logo";
 
 /**
  * Versão para PDF/impressão: um cabeçalho que só aparece no papel (título da página, data e endereço)
@@ -32,11 +33,14 @@ export function Impressao() {
   }, []);
 
   return (
-    <div className="hidden border-b-2 border-marca-700 pb-3 print:block">
-      <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Relatório · Dado Fácil</p>
-      <p className="mt-1 text-sm text-suave">
-        Gerado em {info.data} · {info.endereco}
-      </p>
+    <div className="hidden items-center gap-3 border-b-2 border-marca-700 pb-3 print:flex">
+      <Logo tamanho={32} />
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Relatório · Dado Fácil</p>
+        <p className="mt-1 text-sm text-suave">
+          Gerado em {info.data} · {info.endereco}
+        </p>
+      </div>
     </div>
   );
 }

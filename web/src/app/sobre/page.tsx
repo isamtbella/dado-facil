@@ -18,6 +18,8 @@ import {
 } from "@/lib/dados";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR } from "@/lib/formato";
+import { ApoiePix } from "@/components/ApoiePix";
+import { PORTFOLIO_URL } from "@/lib/apoio";
 
 export const metadata: Metadata = { title: "Sobre" };
 
@@ -191,13 +193,20 @@ export default async function Sobre() {
           seguem atualizados.
         </p>
         <p>
-          É um projeto independente, sem vínculo com órgãos públicos. Encontrou algum problema ou tem uma sugestão
-          de tema?{" "}
+          É um projeto independente, feito por{" "}
+          <a href={PORTFOLIO_URL} className="font-semibold text-marca-700 hover:underline">
+            Isabella Carvalho
+          </a>
+          , sem vínculo com órgãos públicos. Encontrou algum problema ou tem uma sugestão de tema?{" "}
           <Link href="/contato/" className="font-semibold text-marca-700 hover:underline">
             Fale com a gente
           </Link>
           .
         </p>
+      </div>
+
+      <div id="apoie" className="mt-6 max-w-3xl scroll-mt-24">
+        <ApoiePix />
       </div>
 
       <section aria-labelledby="fontes" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">

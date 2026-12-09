@@ -55,6 +55,7 @@ export function BotaoBaixar<T>({
             `Fonte: ${fonte}`,
             `Página: ${window.location.origin}${window.location.pathname}`,
             `Baixado em ${new Date().toLocaleDateString("pt-BR")}. Como cada número é calculado: veja "Como calculamos" na página.`,
+            "Feito com Dado Fácil (dado-facil.vercel.app). Pode usar e compartilhar, citando a fonte.",
           ]),
         )
       }
