@@ -37,7 +37,6 @@ def publicado(tmp_path_factory) -> Path:
     mp = pytest.MonkeyPatch()
     mp.setattr(config, "DUCKDB_PATH", banco)
     mp.setattr(config, "PUBLICADO_DIR", destino)
-
     pipeline.rodar(sample=True)
     subprocess.run(
         ["dbt", "build", "--profiles-dir", ".", "--quiet"],
@@ -45,7 +44,12 @@ def publicado(tmp_path_factory) -> Path:
         env={**os.environ, "DUCKDB_PATH": str(banco)},
         check=True,
     )
-    exportar.main()
+    # como no CI, onde o cache pode ter voos reais: o Laboratório não pode entrar numa rodada de amostra
+    from dadofacil.modelos import atraso_voos as lab
+
+    with pytest.MonkeyPatch.context() as so_aqui:
+        so_aqui.setattr(lab, "exportar", lambda: {"laboratorio/atraso_voos.json": {"data_ref": "2026-10-01"}})
+        exportar.main()
     yield destino
     mp.undo()
 
@@ -98,6 +102,7 @@ def test_series_em_ordem_e_com_niveis_validos(publicado):
 def test_metadados_marca_amostra_e_mantem_data_sem_mudanca(publicado):
     meta = _ler(publicado, "metadados.json")
     assert meta["amostra"] is True
+    assert "laboratorio" not in meta["modulos"]
     # Simula uma publicação antiga: com os mesmos dados, a data não pode mudar
     meta["atualizado_em"] = "2020-01-01"
     (publicado / "metadados.json").write_text(json.dumps(meta), encoding="utf-8")

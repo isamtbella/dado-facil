@@ -766,6 +766,10 @@ def main() -> None:
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
+            if modulo == "laboratorio":
+                # o modelo treina com o histórico real de voos: só publica quando os voos são oficiais
+                if origem.get("voos", "oficial") != "oficial":
+                    continue
             if fonte == "falhou":
                 print(f"{modulo}: coleta falhou, mantida a versão publicada anterior.")
                 modulos.setdefault(modulo, {})["falhou_em"] = hoje
