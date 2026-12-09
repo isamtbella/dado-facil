@@ -239,9 +239,12 @@ def exportar_de(ear_df: pd.DataFrame, bandeiras: pd.DataFrame, pld_df: pd.DataFr
     ear = ear_pais(ear_df)
     pld = pld_semanal(pld_df)
     df = montar(ear, bandeiras, pld)
-    if pld is not None and len(df) < MESES_TESTE + 36:  # PLD curto demais: segue sem ele
-        log.info("Laboratório (bandeira): PLD com poucos meses, modelo sem ele")
-        pld, df = None, montar(ear, bandeiras)
+    if pld is not None:
+        # Sem PLD recente não dá para prever o próximo mês com ele: o modelo inteiro segue sem o PLD
+        ultimo_dia = ear.index.max()
+        if len(df) < MESES_TESTE + 36 or _pld_no_dia(pld, ultimo_dia) is None:
+            log.warning("Laboratório (bandeira): PLD curto ou desatualizado, modelo sem ele")
+            pld, df = None, montar(ear, bandeiras)
     try:
         validacao = avaliar(df)
     except RuntimeError as e:

@@ -1452,3 +1452,21 @@ def test_pld_da_bandeira_usa_so_semanas_fechadas():
     assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-19")) == 250.0
     assert bp._pld_no_dia(pld, pd.Timestamp("2026-11-20")) == (200 + 300 + 400 + 999) / 4
     assert bp._pld_no_dia(pld, pd.Timestamp("2026-01-20")) is None
+
+
+def test_bandeira_sem_pld_recente_segue_sem_ele():
+    from dadofacil.modelos import bandeira_previsao as bp
+
+    ear, bandeiras, pld = _energia_sintetica()
+    velho = pld[pld["semana"] < "2020-01-01"]  # parou de atualizar: não dá para prever o mês que vem com ele
+    saida = bp.exportar_de(ear, bandeiras, velho)["laboratorio/bandeira.json"]
+    assert not saida["usa_pld"] and "pld" not in saida["previsao"]
+
+
+def test_pld_pelo_csv_da_ccee():
+    from dadofacil.coletores import ons_aneel
+
+    csv = "MES_REFERENCIA;SUBMERCADO;SEMANA;PLD_MEDIA_SEMANA\n202611;SUDESTE;21/11/2026;120,25\n"
+    csv += "202611;SUL;21/11/2026;99\n"
+    df = ons_aneel.ler_pld(ons_aneel._registros_csv(csv.encode("latin-1")))
+    assert df.to_dict("records") == [{"semana": "2026-11-21", "pld": 120.25}]

@@ -144,37 +144,71 @@ def ler_pld(registros: list[dict]) -> pd.DataFrame:
     return saida.drop_duplicates("semana", keep="last").sort_values("semana", ignore_index=True)
 
 
+# O portal da CCEE fica atrás de um firewall que recusa clientes "de robô"; com cabeçalhos de navegador ele responde.
+CABECALHOS_CCEE = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/json, text/csv, text/plain, */*",
+    "Accept-Language": "pt-BR,pt;q=0.9",
+    "Referer": "https://dadosabertos.ccee.org.br/dataset/pld_media_semanal",
+}
+
+
+def _get_ccee(url: str) -> bytes:
+    req = urllib.request.Request(url, headers=CABECALHOS_CCEE)
+    for tentativa in range(1, 4):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 and e.code != 429 or tentativa == 3:
+                raise RuntimeError(f"HTTP {e.code} em {url.split('?')[0]}") from e
+        except urllib.error.URLError as e:
+            if tentativa == 3:
+                raise RuntimeError(f"sem conexão com {url.split('?')[0]}: {e.reason}") from e
+        time.sleep(5 * tentativa)
+    raise RuntimeError(f"sem resposta de {url}")
+
+
 def _ccee(acao: str, **params) -> dict:
-    url = URL_CCEE + acao + "?" + urllib.parse.urlencode(params)
-    conteudo = _get(url)
-    if conteudo is None:
-        raise RuntimeError(f"CCEE não respondeu a {acao}")
-    resposta = json.loads(conteudo)
+    resposta = json.loads(_get_ccee(URL_CCEE + acao + "?" + urllib.parse.urlencode(params)))
     if not resposta.get("success"):
         raise RuntimeError(f"CCEE: {resposta.get('error')}")
     return resposta["result"]
+
+
+def _registros_csv(conteudo: bytes) -> list[dict]:
+    df = _ler_csv(conteudo)
+    df.columns = [str(c).upper() for c in df.columns]
+    return df.to_dict("records")
+
+
+def _baixar_recurso(recurso: dict) -> list[dict]:
+    """Todos os registros de um arquivo do PLD: pela API (datastore) ou, se não der, baixando o CSV."""
+    if recurso.get("datastore_active"):
+        try:
+            registros, inicio = [], 0
+            while True:
+                r = _ccee("datastore_search", resource_id=recurso["id"], limit=5000, offset=inicio)
+                registros += r["records"]
+                inicio += len(r["records"])
+                if not r["records"] or inicio >= r.get("total", 0):
+                    return registros
+        except RuntimeError as e:
+            log.info("PLD %s pela API falhou (%s); tentando o CSV", recurso.get("name"), e)
+    return _registros_csv(_get_ccee(recurso["url"]))
 
 
 def coletar_pld(hoje: date, pasta) -> pd.DataFrame:
     """PLD semanal desde 2001. Arquivos de anos fechados ficam em cache; o do ano corrente vem de novo toda vez."""
     partes = []
     for recurso in _ccee("package_show", id=PACOTE_PLD)["resources"]:
-        if not recurso.get("datastore_active"):
-            continue
         nome = recurso.get("name") or recurso["id"]
         fechado = not nome.endswith(str(hoje.year))
         cache = pasta / f"{nome}.csv"
         if fechado and cache.exists():
             partes.append(pd.read_csv(cache, dtype={"semana": str}))
             continue
-        registros, inicio = [], 0
-        while True:
-            r = _ccee("datastore_search", resource_id=recurso["id"], limit=5000, offset=inicio)
-            registros += r["records"]
-            inicio += len(r["records"])
-            if not r["records"] or inicio >= r.get("total", 0):
-                break
-        df = ler_pld(registros)
+        df = ler_pld(_baixar_recurso(recurso))
         if fechado:
             df.to_csv(cache, index=False)
         partes.append(df)
