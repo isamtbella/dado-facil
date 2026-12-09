@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { nomePagina } from "@/lib/temas";
 
 declare global {
   interface Window {
@@ -18,7 +19,14 @@ const SCRIPT = "https://tally.so/widgets/embed.js";
 export function FormularioTally({ id }: { id: string }) {
   const url = `https://tally.so/embed/${id}?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1`;
 
+  const quadro = useRef<HTMLIFrameElement>(null);
+
   useEffect(() => {
+    // página de onde a pessoa veio (?de=/caminho/), enviada ao campo oculto "pagina" do Tally
+    const de = new URLSearchParams(window.location.search).get("de");
+    if (de && quadro.current) {
+      quadro.current.dataset.tallySrc = `${url}&pagina=${encodeURIComponent(nomePagina(de))}`;
+    }
     const carregar = () => {
       if (window.Tally) {
         window.Tally.loadEmbeds();
@@ -47,10 +55,11 @@ export function FormularioTally({ id }: { id: string }) {
       script?.removeEventListener("error", carregar);
       window.clearTimeout(reserva);
     };
-  }, []);
+  }, [url]);
 
   return (
     <iframe
+      ref={quadro}
       data-tally-src={url}
       loading="lazy"
       width="100%"

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dataBR } from "@/lib/formato";
+import { LinkContato } from "./contato/LinkContato";
 
 export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
   return (
@@ -23,9 +24,7 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
         </p>
         <p>
           Encontrou um problema ou tem uma ideia?{" "}
-          <Link href="/contato/" className="font-semibold text-marca-700 hover:underline">
-            Fale com a gente
-          </Link>
+          <LinkContato className="font-semibold text-marca-700 hover:underline">Fale com a gente</LinkContato>
         </p>
       </div>
     </footer>

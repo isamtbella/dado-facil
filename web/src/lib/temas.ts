@@ -20,3 +20,15 @@ export const posicaoTema = (href: string) => {
   const i = TEMAS.findIndex((t) => t.href === href);
   return i < 0 ? TEMAS.length : i;
 };
+
+/** Nome da página para o formulário de contato, a partir do endereço (temas novos entram sozinhos). */
+export function nomePagina(caminho: string): string {
+  const c = caminho.endsWith("/") ? caminho : `${caminho}/`;
+  if (c === "/") return "Página inicial";
+  const extras = [
+    { href: "/laboratorio/", rotulo: "Laboratório" },
+    { href: "/sobre/", rotulo: "Sobre" },
+  ];
+  const tema = [...TEMAS, ...extras].find((t) => c.startsWith(t.href));
+  return tema?.rotulo ?? c;
+}
