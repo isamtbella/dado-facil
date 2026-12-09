@@ -11,6 +11,7 @@ import {
   lerQualidadeAr,
   lerResumoRodovias,
   lerResumoFarmacia,
+  lerResumoUbs,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -35,7 +36,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -50,6 +51,7 @@ export default async function Sobre() {
       lerResumoRodovias(),
       lerResumoSaneamento(),
       lerResumoFarmacia(),
+      lerResumoUbs(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -157,6 +159,19 @@ export default async function Sobre() {
             dados: rotuloListaFarmacia(farmacia),
             modulo: "farmacia",
             fixo: "Atualizada à mão",
+          },
+        ]
+      : []),
+    ...(ubs
+      ? [
+          {
+            tema: "Postos de saúde",
+            href: "/saude/postos-de-saude/",
+            fonte: "CNES (Ministério da Saúde)",
+            ritmo: "mensal",
+            dados: `baixado em ${dataBR(ubs.baixado_em)}`,
+            modulo: "ubs",
+            fixo: "Atualizado à mão",
           },
         ]
       : []),

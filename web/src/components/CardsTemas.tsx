@@ -14,6 +14,7 @@ import {
   Plane,
   Receipt,
   ShoppingBasket,
+  Stethoscope,
   Zap,
 } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
@@ -35,7 +36,8 @@ export type CardTema = {
     | "rodovias"
     | "impostos"
     | "saneamento"
-    | "farmacia";
+    | "farmacia"
+    | "ubs";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -53,6 +55,7 @@ const ICONES = {
   impostos: Receipt,
   saneamento: Droplets,
   farmacia: Pill,
+  ubs: Stethoscope,
 };
 
 export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Record<string, string> }) {

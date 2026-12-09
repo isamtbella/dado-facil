@@ -243,4 +243,25 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  ubs: {
+    fonte:
+      "Relação dos estabelecimentos do CNES (Cadastro Nacional de Estabelecimentos de Saúde), publicada no OpenDataSUS.",
+    itens: [
+      {
+        titulo: "Quais unidades entram",
+        texto:
+          "Do cadastro inteiro (hospitais, clínicas, laboratórios...), ficam só os tipos da atenção primária: posto de saúde, centro de saúde/Unidade Básica de Saúde e unidade móvel fluvial. Unidades marcadas como desativadas saem.",
+      },
+      {
+        titulo: "Endereço, telefone e turno",
+        texto:
+          "Como estão no cadastro, informados por cada prefeitura. O turno é o período em que a unidade diz atender (por exemplo, manhã e tarde).",
+      },
+      {
+        titulo: "Ver no mapa",
+        texto:
+          "Quando o cadastro tem a localização (latitude e longitude), o mapa abre no ponto exato. Sem ela, o Google Maps procura pelo nome e endereço.",
+      },
+    ],
+  },
 };

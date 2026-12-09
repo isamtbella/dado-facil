@@ -9,6 +9,7 @@ import {
   lerResumoEnergia,
   lerResumoQueimadas,
   lerResumoFarmacia,
+  lerResumoUbs,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -67,7 +68,7 @@ function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
 }
 
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -80,6 +81,7 @@ export default async function Inicio() {
       lerResumoRodovias(),
       lerResumoSaneamento(),
       lerResumoFarmacia(),
+      lerResumoUbs(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -275,6 +277,32 @@ export default async function Inicio() {
                     onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf,
                     destaque: `${numero(e.farmacias)} farmácias credenciadas`,
                     detalhe: `${numero(e.municipios_com)} de ${numero(e.municipios)} cidades têm pelo menos uma`,
+                  }
+                : null;
+            }),
+          },
+        ]
+      : []),
+    ...(ubs
+      ? [
+          {
+            href: "/saude/postos-de-saude/",
+            categoria: "Saúde",
+            titulo: "Postos de saúde",
+            icone: "ubs" as const,
+            dataDados: `CNES de ${dataBR(ubs.baixado_em)}`,
+            brasil: {
+              onde: "Brasil",
+              destaque: `${numero(ubs.total)} UBS e postos de saúde`,
+              detalhe: "endereço, telefone e turno de cada unidade",
+            },
+            porUf: porUf((uf) => {
+              const e = ubs.ufs[uf];
+              return e
+                ? {
+                    onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf,
+                    destaque: `${numero(e.unidades)} UBS e postos de saúde`,
+                    detalhe: `em ${numero(e.municipios_com)} de ${numero(e.municipios)} cidades`,
                   }
                 : null;
             }),

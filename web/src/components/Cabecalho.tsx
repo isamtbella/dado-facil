@@ -7,13 +7,13 @@ import { Menu, X } from "lucide-react";
 import { TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
-const LINKS = [...TEMAS, { href: "/sobre/", rotulo: "Sobre" }];
+const LINKS: { href: string; rotulo: string; curto?: string }[] = [...TEMAS, { href: "/sobre/", rotulo: "Sobre" }];
 
 export function Cabecalho() {
   const [aberto, setAberto] = useState(false);
   const caminho = usePathname();
 
-  const itens = (classeLink: string) =>
+  const itens = (classeLink: string, curto = false) =>
     LINKS.map((l) => {
       const ativo = caminho?.startsWith(l.href.replace(/\/$/, ""));
       return (
@@ -24,7 +24,7 @@ export function Cabecalho() {
             aria-current={ativo ? "page" : undefined}
             className={`${classeLink} ${ativo ? "bg-marca-50 text-marca-800" : "text-suave"}`}
           >
-            {l.rotulo}
+            {curto ? (l.curto ?? l.rotulo) : l.rotulo}
           </Link>
         </li>
       );
@@ -42,9 +42,9 @@ export function Cabecalho() {
         </Link>
 
         {/* Computador: menu em linha */}
-        <nav aria-label="Principal" className="hidden min-[1720px]:block">
+        <nav aria-label="Principal" className="hidden min-[1520px]:block">
           <ul className="flex gap-0.5 text-[0.9rem]">
-            {itens("whitespace-nowrap rounded-lg px-2 py-2 font-medium hover:bg-marca-50 hover:text-marca-800")}
+            {itens("whitespace-nowrap rounded-lg px-2 py-2 font-medium hover:bg-marca-50 hover:text-marca-800", true)}
           </ul>
         </nav>
 
@@ -54,7 +54,7 @@ export function Cabecalho() {
           onClick={() => setAberto((a) => !a)}
           aria-expanded={aberto}
           aria-controls="menu-celular"
-          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto min-[1720px]:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto min-[1520px]:hidden"
         >
           {aberto ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           Menu
@@ -62,7 +62,7 @@ export function Cabecalho() {
       </div>
 
       {aberto && (
-        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda min-[1720px]:hidden">
+        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda min-[1520px]:hidden">
           <ul className="mx-auto grid max-w-6xl gap-1 px-5 py-3 text-lg">
             {itens("block rounded-lg px-3 py-3 font-medium hover:bg-marca-50")}
           </ul>

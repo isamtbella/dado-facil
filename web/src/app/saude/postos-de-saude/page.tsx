@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import { ExternalLink } from "lucide-react";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { PainelUbs } from "@/components/ubs/PainelUbs";
+import { CALCULOS } from "@/lib/calculos";
+import { lerResumoUbs } from "@/lib/dados";
+
+export const metadata: Metadata = {
+  title: "Postos de saúde perto de você",
+  description:
+    "Endereço, telefone e turno de atendimento das Unidades Básicas de Saúde e postos de saúde da sua cidade, e como funciona o atendimento a distância pelo SUS.",
+};
+
+export default async function PaginaUbs() {
+  const resumo = await lerResumoUbs();
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-8">
+      <header className="mb-6">
+        <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Saúde</p>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Postos de saúde perto de você</h1>
+        <p className="mt-3 max-w-3xl text-lg text-suave">
+          Onde ficam as Unidades Básicas de Saúde (UBS) e os postos de saúde da sua cidade, a porta de entrada do SUS
+          para consultas, vacinas, pré-natal, curativos e remédios.
+        </p>
+        <BotaoRelatorio />
+      </header>
+
+      {resumo ? (
+        <PainelUbs resumo={resumo} />
+      ) : (
+        <p className="rounded-2xl border border-borda bg-white p-6 text-lg">
+          Os dados desta página estão sendo preparados.
+        </p>
+      )}
+
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Atendimento a distância pelo SUS</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
+            <li>
+              No SUS, a telessaúde passa pela UBS: a equipe do posto pode falar por vídeo com especialistas, pedir
+              laudos de exames a distância e acompanhar o paciente sem que ele precise viajar.
+            </li>
+            <li>
+              Pelo aplicativo <strong>Meu SUS Digital</strong> dá para ver a unidade de referência, o histórico de
+              vacinas e de atendimentos e, em parte das cidades, marcar consulta na UBS pelo celular.
+            </li>
+            <li>A telessaúde não substitui a consulta presencial: ela complementa o atendimento.</li>
+          </ul>
+          <a
+            href="https://www.gov.br/saude/pt-br/composicao/seidigi/sus-digital/telessaude"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+          >
+            Telessaúde no Ministério da Saúde <ExternalLink size={18} aria-hidden="true" />
+          </a>
+        </article>
+
+        <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
+          <h2 className="text-2xl font-semibold">Sobre os dados</h2>
+          <div className="mt-4 space-y-3 text-base">
+            <p>
+              Os endereços vêm do <strong>CNES</strong>, o cadastro oficial de todos os estabelecimentos de saúde do
+              país, mantido pelo Ministério da Saúde com o que cada prefeitura informa.
+            </p>
+            <p>
+              Entram os postos de saúde, as Unidades Básicas de Saúde e as unidades fluviais, que atendem comunidades
+              ribeirinhas. O cadastro pode ter unidades que mudaram de endereço ou horário: confirme antes de ir.
+            </p>
+          </div>
+          <a
+            href="https://cnes.datasus.gov.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+          >
+            Consultar no CNES <ExternalLink size={18} aria-hidden="true" />
+          </a>
+        </article>
+      </section>
+
+      <ComoCalculamos {...CALCULOS.ubs} />
+    </div>
+  );
+}

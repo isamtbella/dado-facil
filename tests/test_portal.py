@@ -1000,3 +1000,33 @@ def test_receita_cnpj_filtra_estabelecimentos():
     assert len(df) == 1
     r = df.iloc[0]
     assert (r["cnpj"], r["fantasia"], r["situacao"], r["numero"]) == ("06626253030735", "PAGUE MENOS", "02", "1500")
+
+
+# ---- Postos de saúde (CNES) ----
+from dadofacil.coletores import cnes_ubs  # noqa: E402
+
+CNES_EXEMPLO = (
+    "CO_CNES;CO_UNIDADE;CO_UF;CO_IBGE;NO_RAZAO_SOCIAL;NO_FANTASIA;TP_UNIDADE;NO_LOGRADOURO;NU_ENDERECO;"
+    "NO_COMPLEMENTO;NO_BAIRRO;CO_CEP;NU_TELEFONE;NU_LATITUDE;NU_LONGITUDE;DS_TURNO_ATENDIMENTO\n"
+    "2808056;1100202808056;11;110020;SEMUSA;UBS AGENOR DE CARVALHO;2;RUA JATUARANA;1234;;AGENOR DE CARVALHO;"
+    "76820000;6932111234;-8,7612;-63,8567;ATENDIMENTOS NOS TURNOS DA MANHA E A TARDE\n"
+    "2808057;1100202808057;11;110020;SEMUSA;UNIDADE FLUVIAL PV;32;RIO MADEIRA;S/N;;BAIXO MADEIRA;;;;;\n"
+    "2808058;1100202808058;11;110020;HOSPITAL X;HOSPITAL DE BASE;5;AV X;1;;CENTRO;;;;;\n"
+)
+
+
+def test_cnes_fica_so_com_atencao_primaria_e_liga_ao_censo():
+    aps = cnes_ubs.ler(CNES_EXEMPLO.encode("latin-1"), "cnes.csv")
+    assert sorted(aps["tipo"]) == ["02", "32"]  # o hospital (tipo 05) sai
+    cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110001": ("1100015", "Alta Floresta D'Oeste", "RO")}
+    arquivos, sem_cidade = cnes_ubs.montar(aps, cidades, "2026-12-08")
+    assert sem_cidade == 0
+    assert arquivos["ubs/resumo.json"]["ufs"]["RO"] == {"unidades": 2, "municipios_com": 1, "municipios": 2}
+    pv = next(m for m in arquivos["ubs/uf/RO.json"]["municipios"] if m["codigo"] == "1100205")
+    ubs = next(u for u in pv["unidades"] if u["tipo"] == "Unidade Básica de Saúde")
+    assert ubs["nome"] == "UBS Agenor de Carvalho"
+    assert (ubs["endereco"], ubs["cep"], ubs["telefone"]) == ("Rua Jatuarana, 1234", "76820-000", "(69) 3211-1234")
+    assert (ubs["lat"], ubs["lon"]) == (-8.7612, -63.8567)
+    assert ubs["turno"] == "Atendimentos nos turnos da manha e a tarde"
+    fluvial = next(u for u in pv["unidades"] if u["tipo"] == "Unidade fluvial")
+    assert fluvial["endereco"] == "Rio Madeira, s/n" and fluvial["lat"] is None
