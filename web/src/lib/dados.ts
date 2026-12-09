@@ -324,3 +324,16 @@ export type ColetaSeletiva = { fonte: string; ano: number; municipios: Record<st
 export type SaneamentoUf = { uf: string; capital: string | null; municipios: MunicipioSaneamento[] };
 /** Volta null enquanto os dados do Censo ainda não foram gerados (o coletor roda uma vez, à mão). */
 export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);
+
+// ---- Farmácia Popular ----
+export type Farmacia = { nome: string; endereco: string; bairro: string; cep: string | null; cnpj: string | null };
+export type MunicipioFarmacia = { codigo: string; nome: string; farmacias: Farmacia[] };
+export type FarmaciaUf = { uf: string; data_lista: string; municipios: MunicipioFarmacia[] };
+export type ResumoFarmacia = {
+  fonte: string;
+  data_lista: string;
+  total: number;
+  ufs: Record<string, { farmacias: number; municipios_com: number; municipios: number }>;
+};
+/** Volta null enquanto a lista do ministério ainda não foi baixada (o coletor roda à mão). */
+export const lerResumoFarmacia = () => ler<ResumoFarmacia>("farmacia/resumo.json").catch(() => null);

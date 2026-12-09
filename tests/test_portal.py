@@ -911,3 +911,47 @@ def test_sinisa_acha_indicador_e_codigo_pelo_conteudo():
     assert "1100205" not in m
     assert m["1100015"] == 100.0
     assert sinisa.achar_tabela(pd.DataFrame([["sem indicador", 1]])) is None
+
+
+# ---- Farmácia Popular ----
+from dadofacil.coletores import farmacia_popular as fp  # noqa: E402
+
+
+def test_farmacia_popular_le_planilha_e_liga_ao_censo():
+    bruto = pd.DataFrame(
+        [
+            ["Farmácias participantes do Programa Farmácia Popular do Brasil", None, None, None, None, None],
+            ["CNPJ", "Razão Social", "Endereço", "Bairro", "Município", "UF"],
+            [
+                "04.509.006/0001-40",
+                "DROGARIA SAO JOSE LTDA - ME",
+                "RUA DOM PEDRO II, 100",
+                "CENTRO",
+                "PORTO VELHO",
+                "RO",
+            ],
+            [
+                "04.509.006/0001-40",
+                "DROGARIA SAO JOSE LTDA - ME",
+                "RUA DOM PEDRO II, 100",
+                "CENTRO",
+                "PORTO VELHO",
+                "RO",
+            ],
+            ["11.111.111/0001-11", "FARMACIA DO POVO", "AV BRASIL, 5", "JARDIM", "ALTA FLORESTA DOESTE", "RO"],
+            ["22.222.222/0001-22", "OUTRA", "RUA X", "Y", "CIDADE INEXISTENTE", "RO"],
+        ]
+    )
+    tabela = fp.achar_tabela(bruto)
+    assert list(tabela.columns) == ["cnpj", "razao", "endereco", "bairro", "municipio", "uf"]
+    nomes = [("1100205", "Porto Velho"), ("1100015", "Alta Floresta D'Oeste"), ("1100023", "Ariquemes")]
+    cidades = {"RO": {fp.normalizar(n): (c, n) for c, n in nomes}}
+    arquivos, nao_achados = fp.montar(tabela, cidades, "2026-11-30")
+    assert nao_achados == ["CIDADE INEXISTENTE (RO)"]
+    assert arquivos["farmacia/resumo.json"]["ufs"]["RO"] == {"farmacias": 2, "municipios_com": 2, "municipios": 3}
+    ro = {m["codigo"]: m for m in arquivos["farmacia/uf/RO.json"]["municipios"]}
+    assert ro["1100205"]["farmacias"] == [
+        {"nome": "Drogaria Sao Jose Ltda - ME", "endereco": "Rua Dom Pedro II, 100", "bairro": "Centro", "cep": None,
+         "cnpj": "04509006000140"}
+    ]  # fmt: skip
+    assert ro["1100023"]["farmacias"] == []  # cidade sem farmácia credenciada

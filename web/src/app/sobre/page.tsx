@@ -10,6 +10,7 @@ import {
   lerResumoVoos,
   lerQualidadeAr,
   lerResumoRodovias,
+  lerResumoFarmacia,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -33,7 +34,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -47,6 +48,7 @@ export default async function Sobre() {
       lerQualidadeAr(),
       lerResumoRodovias(),
       lerResumoSaneamento(),
+      lerResumoFarmacia(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -141,6 +143,19 @@ export default async function Sobre() {
             dados: String(saneamento.ano),
             modulo: "saneamento",
             fixo: "Último Censo",
+          },
+        ]
+      : []),
+    ...(farmacia
+      ? [
+          {
+            tema: "Farmácia Popular",
+            href: "/saude/farmacia-popular/",
+            fonte: "Ministério da Saúde",
+            ritmo: "sem data fixa",
+            dados: `lista de ${dataBR(farmacia.data_lista)}`,
+            modulo: "farmacia",
+            fixo: "Atualizada à mão",
           },
         ]
       : []),

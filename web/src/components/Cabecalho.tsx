@@ -32,7 +32,7 @@ export function Cabecalho() {
 
   return (
     <header className="border-b border-borda bg-white print:hidden">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-4">
+      <div className="mx-auto flex max-w-[1760px] items-center justify-between gap-3 px-4 py-4">
         <Link href="/" className="flex items-center gap-3 no-underline" onClick={() => setAberto(false)}>
           <Logo />
           <span className="whitespace-nowrap text-xl leading-tight">
@@ -42,7 +42,7 @@ export function Cabecalho() {
         </Link>
 
         {/* Computador: menu em linha */}
-        <nav aria-label="Principal" className="hidden min-[1480px]:block">
+        <nav aria-label="Principal" className="hidden min-[1720px]:block">
           <ul className="flex gap-0.5 text-[0.9rem]">
             {itens("whitespace-nowrap rounded-lg px-2 py-2 font-medium hover:bg-marca-50 hover:text-marca-800")}
           </ul>
@@ -54,7 +54,7 @@ export function Cabecalho() {
           onClick={() => setAberto((a) => !a)}
           aria-expanded={aberto}
           aria-controls="menu-celular"
-          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto min-[1480px]:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto min-[1720px]:hidden"
         >
           {aberto ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           Menu
@@ -62,7 +62,7 @@ export function Cabecalho() {
       </div>
 
       {aberto && (
-        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda min-[1480px]:hidden">
+        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda min-[1720px]:hidden">
           <ul className="mx-auto grid max-w-6xl gap-1 px-5 py-3 text-lg">
             {itens("block rounded-lg px-3 py-3 font-medium hover:bg-marca-50")}
           </ul>

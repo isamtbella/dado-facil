@@ -10,6 +10,7 @@ import {
   Droplets,
   Flame,
   Fuel,
+  Pill,
   Plane,
   Receipt,
   ShoppingBasket,
@@ -33,7 +34,8 @@ export type CardTema = {
     | "combustiveis"
     | "rodovias"
     | "impostos"
-    | "saneamento";
+    | "saneamento"
+    | "farmacia";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -50,6 +52,7 @@ const ICONES = {
   rodovias: Car,
   impostos: Receipt,
   saneamento: Droplets,
+  farmacia: Pill,
 };
 
 export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Record<string, string> }) {

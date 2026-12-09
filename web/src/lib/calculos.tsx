@@ -219,4 +219,23 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  farmacia: {
+    fonte: "Planilha de farmácias participantes do Programa Farmácia Popular, publicada pelo Ministério da Saúde.",
+    itens: [
+      {
+        titulo: "Lista de farmácias",
+        texto:
+          "Cada linha da planilha do ministério vira uma farmácia na cidade dela. Linhas repetidas (mesmo CNPJ e endereço) contam uma vez só. O nome da cidade é ligado ao código do IBGE pelo nome.",
+      },
+      {
+        titulo: "Cidades sem farmácia",
+        texto: "Todas as cidades do estado (pela lista do Censo 2022) que não aparecem na planilha do ministério.",
+      },
+      {
+        titulo: "Ver no mapa",
+        texto:
+          "Abre a busca do endereço no Google Maps. O ponto no mapa é a localização que o Google acha para aquele endereço, e pode não ser exata.",
+      },
+    ],
+  },
 };

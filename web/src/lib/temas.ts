@@ -5,6 +5,7 @@ export const TEMAS = [
   { href: "/energia/reservatorios/", rotulo: "Conta de luz" },
   { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya" },
   { href: "/trabalho/emprego/", rotulo: "Emprego" },
+  { href: "/saude/farmacia-popular/", rotulo: "Farmácia Popular" },
   { href: "/impostos/", rotulo: "Impostos" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça" },
   { href: "/transporte/rodovias/", rotulo: "Rodovias" },

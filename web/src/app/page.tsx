@@ -8,6 +8,7 @@ import {
   lerResumoEmprego,
   lerResumoEnergia,
   lerResumoQueimadas,
+  lerResumoFarmacia,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -65,7 +66,7 @@ function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
 }
 
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -77,6 +78,7 @@ export default async function Inicio() {
       lerResumoCombustiveis(),
       lerResumoRodovias(),
       lerResumoSaneamento(),
+      lerResumoFarmacia(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -249,6 +251,32 @@ export default async function Inicio() {
                 ? resumoSaneamento(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, saneamento.ufs[uf])
                 : null,
             ),
+          },
+        ]
+      : []),
+    ...(farmacia
+      ? [
+          {
+            href: "/saude/farmacia-popular/",
+            categoria: "Saúde",
+            titulo: "Farmácia Popular",
+            icone: "farmacia" as const,
+            dataDados: `lista de ${dataBR(farmacia.data_lista)}`,
+            brasil: {
+              onde: "Brasil",
+              destaque: `${numero(farmacia.total)} farmácias credenciadas`,
+              detalhe: "remédios de graça com receita, documento e CPF",
+            },
+            porUf: porUf((uf) => {
+              const e = farmacia.ufs[uf];
+              return e
+                ? {
+                    onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf,
+                    destaque: `${numero(e.farmacias)} farmácias credenciadas`,
+                    detalhe: `${numero(e.municipios_com)} de ${numero(e.municipios)} cidades têm pelo menos uma`,
+                  }
+                : null;
+            }),
           },
         ]
       : []),
