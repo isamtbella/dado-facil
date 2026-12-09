@@ -8,8 +8,22 @@ import { Rodape } from "@/components/Rodape";
 import { lerMetadados } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: { default: "Dado Fácil", template: "%s · Dado Fácil" },
-  description: "Dados públicos do dia a dia, em linguagem simples: fáceis de entender e de acompanhar.",
+  metadataBase: new URL("https://dado-facil.vercel.app"),
+  title: { default: "Dado Fácil: dados públicos em linguagem simples", template: "%s · Dado Fácil" },
+  description:
+    "Dados públicos do dia a dia, em linguagem simples: dengue, queimadas, preço dos alimentos e combustíveis, dólar e inflação, emprego, conta de luz, saneamento e mais, com a fonte oficial de cada número.",
+  applicationName: "Dado Fácil",
+  keywords: ["dados abertos", "dados públicos", "linguagem simples", "dengue", "inflação", "queimadas", "Dado Fácil"],
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Dado Fácil",
+    title: "Dado Fácil: dados públicos em linguagem simples",
+    description: "Dados públicos do dia a dia, explicados em linguagem simples, com a fonte oficial de cada número.",
+  },
+  alternates: { canonical: "./" },
+  // código de verificação do Google Search Console (Configurações > Verificação de propriedade > Tag HTML)
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICACAO || undefined },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
