@@ -1033,7 +1033,7 @@ def test_cnes_fica_so_com_atencao_primaria_e_liga_ao_censo():
     assert ubs["nome"] == "UBS Agenor de Carvalho"
     assert (ubs["endereco"], ubs["cep"], ubs["telefone"]) == ("Rua Jatuarana, 1234", "76820-000", "(69) 3211-1234")
     assert (ubs["lat"], ubs["lon"]) == (-8.7612, -63.8567)
-    assert ubs["turno"] == "Atendimentos nos turnos da manha e a tarde"
+    assert ubs["turno"] == "Atendimentos nos turnos da manhã e a tarde"
     fluvial = next(u for u in pv["unidades"] if u["tipo"] == "Unidade fluvial")
     assert fluvial["endereco"] == "Rio Madeira, s/n" and fluvial["lat"] is None
 
@@ -1104,6 +1104,8 @@ def test_corrige_acentos_perdidos_nos_cadastros():
     assert corrigir("Unidade de Saude da Familia Sao Joao") == "Unidade de Saúde da Família São João"
     assert corrigir("UBS SAO JOSE") == "UBS SÃO JOSÉ"
     assert corrigir("Rua Para, 10") == "Rua Para, 10"  # palavras ambíguas ficam como estão
+    assert corrigir("Atendimentos nos turnos da manha e a tarde") == "Atendimentos nos turnos da manhã e a tarde"
+    assert cnes_ubs._frase("ATENDIMENTO CONTINUO DE 24 HORAS/DIA") == "Atendimento contínuo de 24 horas/dia"
     assert fp.titulo("FARMCIAS PAGUE MENOS") == "Farmácias Pague Menos"
     assert cnes_ubs.titulo("UNIDADE DE SAUDE DA FAMILIA AGENOR DE CARVALHO") == (
         "Unidade de Saúde da Família Agenor de Carvalho"

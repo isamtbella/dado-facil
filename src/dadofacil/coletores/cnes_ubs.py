@@ -156,7 +156,7 @@ def _endereco(r: dict) -> str:
 
 def _frase(v) -> str | None:
     t = str(v or "").strip()
-    return t[:1].upper() + t[1:].lower() if t and t.lower() != "nan" else None
+    return corrigir(t[:1].upper() + t[1:].lower()) if t and t.lower() != "nan" else None
 
 
 def _telefone(v) -> str | None:

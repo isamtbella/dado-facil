@@ -27,6 +27,9 @@ CORRECOES = {
     "terezinha": "terezinha", "cristovao": "cristóvão", "tome": "tomé", "luis": "luís",
     "atencao": "atenção", "primaria": "primária", "estrategia": "estratégia", "unidade": "unidade",
     "posto": "posto", "fluvial": "fluvial", "movel": "móvel", "itinerante": "itinerante",
+    # horários de atendimento (CNES)
+    "manha": "manhã", "manhas": "manhãs", "horario": "horário", "horarios": "horários", "sabado": "sábado",
+    "sabados": "sábados", "domingos": "domingos", "intermitentes": "intermitentes", "continuo": "contínuo",
 }  # fmt: skip
 
 
