@@ -80,6 +80,7 @@ def ler(conteudo: bytes) -> pd.DataFrame:
     df = df.rename(columns={nomes[c]: novo for c, novo in COLUNAS.items()})
     for c in ("codigo", "municipio", "uf", "tipo", "grupo", "status", "protocolo"):
         df[c] = df[c].str.strip()
+    df["uf"] = df["uf"].str.upper()  # alguns registros vêm com a sigla em minúsculas ("pa")
     df["codigo"] = df["codigo"].str.extract(r"(\d{7})", expand=False)
     df["data"] = pd.to_datetime(df["data"].str[:10], format="%d/%m/%Y", errors="coerce")
     for c in NUMEROS:
@@ -179,6 +180,7 @@ def baixar(pasta: Path | None = None) -> tuple[pd.DataFrame, str]:
     if cache.exists():
         log.info("Atlas %s já baixado: usando a cópia em %s", nome, cache)
         df = pd.read_csv(cache, dtype={"codigo": str}, parse_dates=["data"])
+        df["uf"] = df["uf"].str.upper()
         return df, nome
     log.info("Baixando %s", url)
     df = ler(abrir(url, timeout=600))

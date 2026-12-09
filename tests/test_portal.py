@@ -1473,7 +1473,7 @@ def _atlas_csv() -> bytes:
         "P2;Porto Velho;RO;Norte;;04/07/2024;14110;x;Estiagem e Seca;Climatológico;1100205;Reconhecido;;0;0;0;460000",
         "P3;Porto Velho;RO;Norte;;26/05/2010;0;x;Outros;Outros;1100205;Registro;;1;0;0;0",
         "P3;Porto Velho;RO;Norte;;26/05/2010;0;x;Outros;Outros;1100205;Registro;;1;0;0;0",  # repetido
-        "P4;Ariquemes;RO;Norte;;01/02/2024;12200;x;Enxurradas;Hidrológico;1100023;Registro;;0;3;7;10.00",
+        "P4;Ariquemes;ro;Norte;;01/02/2024;12200;x;Enxurradas;Hidrológico;1100023;Registro;;0;3;7;10.00",
         "P5;Rio Branco;AC;Norte;;05/03/2023;12100;x;Inundações;Hidrológico;1200401;Reconhecido;;2;10;20;30",
         "P6;Sem data;AC;Norte;;;12100;x;Inundações;Hidrológico;1200401;Reconhecido;;0;0;0;0",
     ]
