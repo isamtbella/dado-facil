@@ -1,18 +1,23 @@
 // Temas do site em ordem alfabética: a mesma ordem vale para o menu e para os cards da página inicial
-// curto: nome menor no menu do computador, onde o espaço é contado (no celular vai o nome inteiro)
-export const TEMAS: { href: string; rotulo: string; curto?: string }[] = [
-  { href: "/alimentacao/precos/", rotulo: "Alimentos" },
-  { href: "/combustiveis/precos/", rotulo: "Combustíveis" },
-  { href: "/energia/reservatorios/", rotulo: "Conta de luz" },
-  { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya", curto: "Dengue" },
-  { href: "/trabalho/emprego/", rotulo: "Emprego" },
-  { href: "/saude/farmacia-popular/", rotulo: "Farmácia Popular", curto: "Farmácia" },
-  { href: "/impostos/", rotulo: "Impostos" },
-  { href: "/saude/postos-de-saude/", rotulo: "Postos de saúde" },
-  { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas" },
-  { href: "/transporte/rodovias/", rotulo: "Rodovias" },
-  { href: "/saneamento/", rotulo: "Saneamento" },
-  { href: "/transporte/voos/", rotulo: "Voos" },
+// grupo: em qual menu suspenso o tema aparece (tema novo só precisa entrar aqui)
+export type Grupo = "Saúde" | "Dinheiro e trabalho" | "Meio ambiente" | "Transporte";
+
+/** Grupos do menu, na ordem em que aparecem. */
+export const GRUPOS: Grupo[] = ["Saúde", "Dinheiro e trabalho", "Meio ambiente", "Transporte"];
+
+export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo }[] = [
+  { href: "/alimentacao/precos/", rotulo: "Alimentos", grupo: "Dinheiro e trabalho" },
+  { href: "/combustiveis/precos/", rotulo: "Combustíveis", grupo: "Dinheiro e trabalho" },
+  { href: "/energia/reservatorios/", rotulo: "Conta de luz", grupo: "Dinheiro e trabalho" },
+  { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya", curto: "Dengue", grupo: "Saúde" },
+  { href: "/trabalho/emprego/", rotulo: "Emprego", grupo: "Dinheiro e trabalho" },
+  { href: "/saude/farmacia-popular/", rotulo: "Farmácia Popular", curto: "Farmácia", grupo: "Saúde" },
+  { href: "/impostos/", rotulo: "Impostos", grupo: "Dinheiro e trabalho" },
+  { href: "/saude/postos-de-saude/", rotulo: "Postos de saúde", grupo: "Saúde" },
+  { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },
+  { href: "/transporte/rodovias/", rotulo: "Rodovias", grupo: "Transporte" },
+  { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },
+  { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
 ];
 
 /** Posição do tema na ordem do menu (temas desconhecidos vão para o fim). */

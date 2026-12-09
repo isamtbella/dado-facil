@@ -1,43 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
-import { TEMAS } from "@/lib/temas";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { GRUPOS, TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
-const LINKS: { href: string; rotulo: string; curto?: string }[] = [
-  ...TEMAS,
-  { href: "/laboratorio/", rotulo: "Laboratório", curto: "Lab" },
+const AVULSOS = [
+  { href: "/laboratorio/", rotulo: "Laboratório" },
   { href: "/sobre/", rotulo: "Sobre" },
 ];
 
-export function Cabecalho() {
-  const [aberto, setAberto] = useState(false);
-  const caminho = usePathname();
+const temasDo = (grupo: string) => TEMAS.filter((t) => t.grupo === grupo);
 
-  const itens = (classeLink: string, curto = false) =>
-    LINKS.map((l) => {
-      const ativo = caminho?.startsWith(l.href.replace(/\/$/, ""));
-      return (
-        <li key={l.href}>
-          <Link
-            href={l.href}
-            onClick={() => setAberto(false)}
-            aria-current={ativo ? "page" : undefined}
-            className={`${classeLink} ${ativo ? "bg-marca-50 text-marca-800" : "text-suave"}`}
-          >
-            {curto ? (l.curto ?? l.rotulo) : l.rotulo}
-          </Link>
-        </li>
-      );
-    });
+export function Cabecalho() {
+  const [aberto, setAberto] = useState(false); // menu do celular
+  const [grupoAberto, setGrupoAberto] = useState<string | null>(null); // menu suspenso do computador
+  const nav = useRef<HTMLElement>(null);
+  const caminho = usePathname() ?? "";
+
+  const ativo = (href: string) => caminho.startsWith(href.replace(/\/$/, ""));
+  const fechar = () => {
+    setAberto(false);
+    setGrupoAberto(null);
+  };
+
+  // Fecha o menu suspenso ao clicar fora ou apertar Esc
+  useEffect(() => {
+    if (!grupoAberto) return;
+    const fora = (e: MouseEvent) => {
+      if (nav.current && !nav.current.contains(e.target as Node))
+        setGrupoAberto(null);
+    };
+    const esc = (e: KeyboardEvent) =>
+      e.key === "Escape" && setGrupoAberto(null);
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [grupoAberto]);
+
+  const classeAtivo = (sim: boolean) =>
+    sim ? "bg-marca-50 text-marca-800" : "text-suave";
 
   return (
     <header className="border-b border-borda bg-white print:hidden">
-      <div className="mx-auto flex max-w-[1760px] items-center justify-between gap-3 px-4 py-4">
-        <Link href="/" className="flex items-center gap-3 no-underline" onClick={() => setAberto(false)}>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+        <Link
+          href="/"
+          className="flex items-center gap-3 no-underline"
+          onClick={fechar}
+        >
           <Logo />
           <span className="whitespace-nowrap text-xl leading-tight">
             <strong className="font-bold text-marca-700">Dado</strong>{" "}
@@ -45,10 +61,64 @@ export function Cabecalho() {
           </span>
         </Link>
 
-        {/* Computador: menu em linha */}
-        <nav aria-label="Principal" className="hidden min-[1580px]:block">
-          <ul className="flex gap-0.5 text-[0.9rem]">
-            {itens("whitespace-nowrap rounded-lg px-2 py-2 font-medium hover:bg-marca-50 hover:text-marca-800", true)}
+        {/* Computador: grupos com menu suspenso */}
+        <nav ref={nav} aria-label="Principal" className="hidden lg:block">
+          <ul className="flex items-center gap-1 text-[0.95rem]">
+            {GRUPOS.map((g) => {
+              const temas = temasDo(g);
+              const algumAtivo = temas.some((t) => ativo(t.href));
+              const estaAberto = grupoAberto === g;
+              const id = `grupo-${g.replace(/\W+/g, "-")}`;
+              return (
+                <li key={g} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={estaAberto}
+                    aria-controls={id}
+                    onClick={() => setGrupoAberto(estaAberto ? null : g)}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(algumAtivo)}`}
+                  >
+                    {g}
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={`transition-transform ${estaAberto ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {estaAberto && (
+                    <ul
+                      id={id}
+                      className="absolute left-0 top-full z-20 mt-1 min-w-56 rounded-xl border border-borda bg-white p-1.5 shadow-lg"
+                    >
+                      {temas.map((t) => (
+                        <li key={t.href}>
+                          <Link
+                            href={t.href}
+                            onClick={fechar}
+                            aria-current={ativo(t.href) ? "page" : undefined}
+                            className={`block rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(ativo(t.href))}`}
+                          >
+                            {t.rotulo}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+            {AVULSOS.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  onClick={fechar}
+                  aria-current={ativo(l.href) ? "page" : undefined}
+                  className={`whitespace-nowrap rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(ativo(l.href))}`}
+                >
+                  {l.rotulo}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -58,18 +128,60 @@ export function Cabecalho() {
           onClick={() => setAberto((a) => !a)}
           aria-expanded={aberto}
           aria-controls="menu-celular"
-          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto min-[1580px]:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto lg:hidden"
         >
-          {aberto ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          {aberto ? (
+            <X size={20} aria-hidden="true" />
+          ) : (
+            <Menu size={20} aria-hidden="true" />
+          )}
           Menu
         </button>
       </div>
 
       {aberto && (
-        <nav id="menu-celular" aria-label="Principal" className="border-t border-borda min-[1580px]:hidden">
-          <ul className="mx-auto grid max-w-6xl gap-1 px-5 py-3 text-lg">
-            {itens("block rounded-lg px-3 py-3 font-medium hover:bg-marca-50")}
-          </ul>
+        <nav
+          id="menu-celular"
+          aria-label="Principal"
+          className="border-t border-borda lg:hidden"
+        >
+          <div className="mx-auto max-w-6xl space-y-4 px-5 py-4">
+            {GRUPOS.map((g) => (
+              <div key={g}>
+                <p className="px-3 text-sm font-semibold uppercase tracking-wider text-marca-700">
+                  {g}
+                </p>
+                <ul className="mt-1 grid gap-1 text-lg sm:grid-cols-2">
+                  {temasDo(g).map((t) => (
+                    <li key={t.href}>
+                      <Link
+                        href={t.href}
+                        onClick={fechar}
+                        aria-current={ativo(t.href) ? "page" : undefined}
+                        className={`block rounded-lg px-3 py-2.5 font-medium hover:bg-marca-50 ${classeAtivo(ativo(t.href))}`}
+                      >
+                        {t.rotulo}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <ul className="grid gap-1 border-t border-borda pt-3 text-lg sm:grid-cols-2">
+              {AVULSOS.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={fechar}
+                    aria-current={ativo(l.href) ? "page" : undefined}
+                    className={`block rounded-lg px-3 py-2.5 font-medium hover:bg-marca-50 ${classeAtivo(ativo(l.href))}`}
+                  >
+                    {l.rotulo}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </nav>
       )}
     </header>
