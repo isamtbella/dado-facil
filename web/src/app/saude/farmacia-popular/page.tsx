@@ -27,6 +27,14 @@ export default async function PaginaFarmacia() {
         <BotaoRelatorio />
       </header>
 
+      {resumo && (
+        <p className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left text-base text-amber-950">
+          <strong>Atenção:</strong> a lista vem do Ministério da Saúde, que não informa de quando ela é. Ela tem{" "}
+          {resumo.total.toLocaleString("pt-BR")} farmácias, menos que as mais de 31 mil que o governo já divulgou, então
+          pode estar desatualizada. Antes de ir, confirme com a farmácia ou pelo Disque Saúde 136.
+        </p>
+      )}
+
       {resumo ? (
         <PainelFarmacia resumo={resumo} />
       ) : (
