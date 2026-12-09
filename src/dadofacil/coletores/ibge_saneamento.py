@@ -58,6 +58,17 @@ TEMAS = {
     ),
 }
 INDICADORES = ["agua", "esgoto_rede", "esgoto_adequado", "lixo"]
+# De onde vem a água quando não é a rede: subcategorias (nível 2) da tabela de água, somando quem tem
+# ligação com a rede mas usa outra fonte e quem não tem ligação. Só para o total de moradores.
+FONTES_AGUA = {
+    "poco_profundo": r" - poco profundo",
+    "poco_raso": r" - poco raso",
+    "nascente": r" - fonte, nascente",
+    "rio": r" - rios",
+    "chuva": r" - agua da chuva",
+    "carro_pipa": r" - carro-pipa",
+    "outra_fonte": r" - outra$",
+}
 CORES = ("total", "branca", "preta", "parda", "indigena", "amarela")
 
 
@@ -94,7 +105,9 @@ def descobrir_tabela(catalogo: list[dict], padrao: str, conhecido: int | None) -
     return max(achadas)  # as do Censo 2022 têm os números mais altos
 
 
-def montar_consulta(meta: dict, tema_padrao: str, indicadores: dict[str, str]) -> tuple[str, dict]:
+def montar_consulta(
+    meta: dict, tema_padrao: str, indicadores: dict[str, str], nivel: int = 1, so_total_cor: bool = False
+) -> tuple[str, dict]:
     """Escolhe a variável (moradores) e as categorias: cor ou raça inteira, o tema com o total e as
     categorias que contam, e "Total" nas outras classificações (idade, banheiro...)."""
     variaveis = [v for v in meta["variaveis"] if normalizar(v["nome"]).startswith("moradores")]
@@ -103,17 +116,17 @@ def montar_consulta(meta: dict, tema_padrao: str, indicadores: dict[str, str]) -
     for c in meta["classificacoes"]:
         nome = normalizar(c["nome"])
         cats = {str(k["id"]): normalizar(k["nome"]) for k in c["categorias"]}
-        # Só o primeiro nível: as subcategorias (nível 2) já estão somadas na categoria-mãe
-        primeiro_nivel = {str(k["id"]) for k in c["categorias"] if k.get("nivel") in (None, 1)}
+        # Um nível só: as subcategorias (nível 2) já estão somadas na categoria-mãe
+        do_nivel = {str(k["id"]) for k in c["categorias"] if k.get("nivel") in (None, nivel)}
         total = next((i for i, n in cats.items() if n == "total"), None)
         if nome.startswith("cor ou raca"):
             info["cor"] = str(c["id"])
-            partes.append(f"{c['id']}[all]")
+            partes.append(f"{c['id']}[{total}]" if so_total_cor else f"{c['id']}[all]")
         elif re.search(tema_padrao, nome):
             info["tema"] = str(c["id"])
             escolhidas = {total} if total else set()
             for ind, padrao in indicadores.items():
-                ids = [i for i, n in cats.items() if i != total and i in primeiro_nivel and re.search(padrao, n)]
+                ids = [i for i, n in cats.items() if i != total and i in do_nivel and re.search(padrao, n)]
                 if not ids:
                     raise RuntimeError(f"Categoria de {ind} não encontrada em '{c['nome']}'")
                 info["categorias"][ind] = set(ids)
@@ -189,10 +202,12 @@ def baixar() -> dict[str, dict]:
     catalogo = _get(API) or []  # catálogo de todas as tabelas, com os nomes
     ufs = _ufs()
     locais: dict[str, dict] = {}
-    for tema, (padrao_tabela, conhecido, indicadores, padrao_class) in TEMAS.items():
+    passadas = [(tema, *cfg, 1, False) for tema, cfg in TEMAS.items()]
+    passadas.append(("fontes", *TEMAS["agua"][:2], FONTES_AGUA, TEMAS["agua"][3], 2, True))
+    for tema, padrao_tabela, conhecido, indicadores, padrao_class, nivel, so_total in passadas:
         tabela = descobrir_tabela(catalogo, padrao_tabela, conhecido)
         meta = _get(f"{API}/{tabela}/metadados")
-        variavel, info = montar_consulta(meta, padrao_class, indicadores)
+        variavel, info = montar_consulta(meta, padrao_class, indicadores, nivel, so_total)
         log.info("%s: tabela %s, variável %s, %s", tema, tabela, variavel, info["classificacao"])
         consultas = ["N1[all]", "N3[all]"] + [f"N6[N3[{c}]]" for c in ufs]
         for loc in consultas:
@@ -234,13 +249,25 @@ def bloco(dados: dict) -> dict:
         ]
         if cor != "total":
             saida.setdefault("pop_cor", {})[cor] = d.get("total_agua")
+    t = dados.get("total", {})
+    if t.get("total_fontes"):
+        # [rede, poço profundo, poço raso, nascente, rio, chuva, carro-pipa, outra], em %
+        saida["fontes"] = [_pct(t.get("agua"), t.get("total_agua"))] + [
+            _pct(t.get(f, 0), t["total_fontes"]) for f in FONTES_AGUA
+        ]
     return saida
 
 
 def montar_arquivos(locais: dict[str, dict]) -> dict[str, dict]:
     ufs, capitais = _ufs(), _capitais()
     fonte = {"fonte": "IBGE, Censo Demográfico 2022 (resultados do universo)", "ano": 2022}
-    resumo = {**fonte, "indicadores": INDICADORES, "brasil": bloco(locais.get("1", {})), "ufs": {}}
+    resumo = {
+        **fonte,
+        "indicadores": INDICADORES,
+        "fontes_agua": ["rede", *FONTES_AGUA],
+        "brasil": bloco(locais.get("1", {})),
+        "ufs": {},
+    }
     arquivos: dict[str, dict] = {}
     for codigo, uf in sorted(ufs.items(), key=lambda x: x[1]):
         if codigo not in locais:
@@ -278,8 +305,10 @@ if __name__ == "__main__":
     for cor in CORES:
         if cor in br:
             print(f"  {cor:9} {br[cor]}")
+    print("Brasil, de onde vem a água (rede, poço profundo, poço raso, nascente, rio, chuva, carro-pipa, outra):")
+    print(f"  {br.get('fontes')}")
     municipios_ro = arquivos.get("saneamento/uf/RO.json", {}).get("municipios", [])
     ro = next((m for m in municipios_ro if m["codigo"] == "1100205"), None)
     if ro:
-        print(f"Porto Velho: {ro.get('total')}")
+        print(f"Porto Velho: {ro.get('total')}  água: {ro.get('fontes')}")
     print(f"{len(arquivos)} arquivos gravados em {config.PUBLICADO_DIR / 'saneamento'}")

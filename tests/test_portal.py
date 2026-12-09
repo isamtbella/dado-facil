@@ -824,3 +824,42 @@ def test_saneamento_categorias_reais_de_agua_e_lixo():
     ])  # fmt: skip
     _, info = san.montar_consulta(lixo, san.TEMAS["lixo"][3], san.TEMAS["lixo"][2])
     assert info["categorias"] == {"lixo": {"2520"}}
+
+
+def test_saneamento_fontes_de_agua_somam_os_dois_grupos():
+    cats = [
+        (72129, 0, "Total"),
+        (72144, 1, "Possui ligação à rede geral e a utiliza como forma principal"),
+        (72145, 1, "Possui ligação à rede geral, mas utiliza principalmente outra forma"),
+        (72146, 2, "Possui ligação à rede geral, mas utiliza principalmente outra forma - Poço profundo ou artesiano"),
+        (
+            72147,
+            2,
+            "Possui ligação à rede geral, mas utiliza principalmente outra forma - Poço raso, freático ou cacimba",
+        ),
+        (72152, 2, "Possui ligação à rede geral, mas utiliza principalmente outra forma - Outra"),
+        (72153, 1, "Não possui ligação com a rede geral"),
+        (72154, 2, "Não possui ligação com a rede geral - Poço profundo ou artesiano"),
+        (72156, 2, "Não possui ligação com a rede geral - Fonte, nascente ou mina"),
+        (72157, 2, "Não possui ligação com a rede geral - Carro-pipa"),
+        (72158, 2, "Não possui ligação com a rede geral - Água da chuva armazenada"),
+        (72159, 2, "Não possui ligação com a rede geral - Rios, açudes, córregos, lagos e igarapés"),
+        (72160, 2, "Não possui ligação com a rede geral - Outra"),
+    ]
+    meta = {
+        "variaveis": [{"id": 382, "nome": "Moradores em domicílios", "unidade": "Pessoas"}],
+        "classificacoes": [
+            {"id": 1821, "nome": "Existência de ligação à rede geral e principal forma de abastecimento de água",
+             "categorias": [{"id": i, "nivel": n, "nome": c} for i, n, c in cats]},
+            {"id": 86, "nome": "Cor ou raça", "categorias": [{"id": 95251, "nivel": 0, "nome": "Total"},
+                                                             {"id": 2776, "nivel": 1, "nome": "Branca"}]},
+        ],
+    }  # fmt: skip
+    _, info = san.montar_consulta(meta, san.TEMAS["agua"][3], san.FONTES_AGUA, nivel=2, so_total_cor=True)
+    assert info["classificacao"] == "1821[72129,72146,72147,72152,72154,72156,72157,72158,72159,72160]|86[95251]"
+    assert info["categorias"]["poco_profundo"] == {"72146", "72154"}
+    assert info["categorias"]["outra_fonte"] == {"72152", "72160"}
+    assert info["categorias"]["rio"] == {"72159"}
+
+    dados = {"total": {"total_agua": 200, "agua": 100, "total_fontes": 200, "poco_profundo": 60, "rio": 40}}
+    assert san.bloco(dados)["fontes"] == [50.0, 30.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0]

@@ -45,6 +45,17 @@ const CORES: { chave: Exclude<CorRaca, "total">; nome: string }[] = [
   { chave: "amarela", nome: "Amarelas" },
 ];
 
+const FONTES = [
+  "Rede geral",
+  "Poço profundo ou artesiano",
+  "Poço raso ou cacimba",
+  "Nascente ou mina",
+  "Rio, lago ou igarapé",
+  "Água da chuva",
+  "Carro-pipa",
+  "Outra",
+];
+
 type Coluna = "nome" | typeof AGUA | typeof ESGOTO | typeof LIXO;
 
 export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
@@ -100,6 +111,11 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
   }, [municipios, ordem]);
 
   const coresComDado = CORES.filter((c) => b[c.chave]);
+  // Fontes com pelo menos 0,5% das pessoas, da maior para a menor
+  const fontes = (b.fontes ?? [])
+    .map((v, i) => ({ nome: FONTES[i], v: v ?? 0 }))
+    .filter((f) => f.v >= 0.5)
+    .sort((x, y) => y.v - x.v);
 
   return (
     <div className="space-y-6">
@@ -186,6 +202,26 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
             );
           })}
         </div>
+
+        {fontes.length > 0 && (
+          <div className="mt-6 text-left">
+            <h3 className="text-lg font-semibold">De onde vem a água em {onde}</h3>
+            <p className="mt-1 text-base text-suave">Principal fonte de água da casa, em % das pessoas.</p>
+            <ul className="mt-3 grid gap-x-8 gap-y-3 md:grid-cols-2">
+              {fontes.map((f) => (
+                <li key={f.nome}>
+                  <div className="flex justify-between gap-3 text-base">
+                    <span>{f.nome}</span>
+                    <span className="font-semibold tabular-nums">{pct(f.v)}</span>
+                  </div>
+                  <div className="mt-1 h-2.5 rounded-full bg-slate-100" aria-hidden="true">
+                    <div className="h-2.5 rounded-full bg-marca-600" style={{ width: `${f.v}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="cor-raca" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">

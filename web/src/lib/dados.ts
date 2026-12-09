@@ -300,6 +300,8 @@ export type IndicadoresSaneamento = [number | null, number | null, number | null
 export type BlocoSaneamento = {
   pop: number | null;
   pop_cor?: Partial<Record<CorRaca, number>>;
+  // De onde vem a água, em %: [rede, poço profundo, poço raso, nascente, rio, chuva, carro-pipa, outra]
+  fontes?: (number | null)[];
 } & Partial<Record<CorRaca, IndicadoresSaneamento>>;
 export type ResumoSaneamento = {
   fonte: string;
