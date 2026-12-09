@@ -18,8 +18,8 @@ export function ApoiePix() {
     }
   };
   return (
-    <section aria-labelledby="apoie" className="rounded-2xl border border-borda bg-white p-6 print:hidden">
-      <h2 id="apoie" className="inline-flex items-center gap-2 text-xl font-semibold">
+    <section aria-labelledby="titulo-apoie" className="rounded-2xl border border-borda bg-white p-6 print:hidden">
+      <h2 id="titulo-apoie" className="inline-flex items-center gap-2 text-xl font-semibold">
         <Heart size={20} className="text-marca-700" aria-hidden="true" />
         Apoie o Dado Fácil
       </h2>
