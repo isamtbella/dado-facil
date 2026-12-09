@@ -3,6 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelAlimentos } from "@/components/alimentos/PainelAlimentos";
 import { lerItensAlimentos, lerResumoAlimentos, lerSerieAlimentos } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Preço dos alimentos",
@@ -67,6 +69,8 @@ export default async function PaginaAlimentos() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.alimentos} />
     </div>
   );
 }

@@ -212,6 +212,36 @@ export default async function Sobre() {
         </div>
       </section>
 
+      <section aria-labelledby="tratamento" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="tratamento" className="text-2xl font-semibold">
+          Como tratamos os dados
+        </h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
+          <li>
+            Os números vêm dos arquivos e das APIs oficiais de cada órgão. Nada é estimado pelo Dado Fácil: as contas
+            só somam, comparam e calculam percentuais a partir do dado oficial.
+          </li>
+          <li>
+            A exceção são as tabelas de ICMS geral e IPVA, montadas à mão porque não há uma base oficial única, e o
+            valor fixo do ICMS dos combustíveis, copiado do convênio do Confaz. A data da conferência aparece na
+            página de impostos.
+          </li>
+          <li>Antes de publicar, testes automáticos conferem se os dados chegaram completos e coerentes.</li>
+          <li>
+            Se uma fonte sai do ar ou muda de formato, o tema continua mostrando a última versão que passou nos testes,
+            e esta página avisa.
+          </li>
+          <li>
+            Quando um grupo tem poucas pessoas (poucos moradores, poucas contratações), o percentual oscila demais e
+            o site não mostra.
+          </li>
+          <li>
+            Cada página tem, no fim, o bloco <strong>Como calculamos</strong>, com a fonte exata e a conta de cada
+            número.
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="privacidade" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
         <h2 id="privacidade" className="text-2xl font-semibold">
           Privacidade

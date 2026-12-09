@@ -3,6 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelVoos } from "@/components/voos/PainelVoos";
 import { lerCompanhiasVoos, lerMensalVoos, lerResumoVoos } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Atrasos e cancelamentos de voos",
@@ -80,6 +82,8 @@ export default async function PaginaVoos() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.voos} />
     </div>
   );
 }

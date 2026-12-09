@@ -4,6 +4,8 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelEnergia } from "@/components/energia/PainelEnergia";
 import { PainelTarifas } from "@/components/energia/PainelTarifas";
 import { lerResumoEnergia, lerSerieEnergia, lerTarifas } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Conta de luz e reservatórios",
@@ -87,6 +89,8 @@ export default async function PaginaEnergia() {
           </div>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.energia} />
     </div>
   );
 }

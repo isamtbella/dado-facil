@@ -4,6 +4,8 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelAr } from "@/components/queimadas/PainelAr";
 import { PainelQueimadas } from "@/components/queimadas/PainelQueimadas";
 import { lerMensalQueimadas, lerMunicipiosQueimadas, lerQualidadeAr, lerResumoQueimadas } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Queimadas e fumaça",
@@ -85,6 +87,8 @@ export default async function PaginaQueimadas() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.queimadas} />
     </div>
   );
 }

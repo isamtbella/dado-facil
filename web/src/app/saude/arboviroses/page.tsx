@@ -4,6 +4,8 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelArboviroses } from "@/components/arbo/PainelArboviroses";
 import { lerNiveis, lerSeries, lerSituacao } from "@/lib/dados";
 import { periodoSemana } from "@/lib/formato";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Dengue e chikungunya nas capitais",
@@ -73,6 +75,8 @@ export default async function PaginaArboviroses() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.arboviroses} />
     </div>
   );
 }

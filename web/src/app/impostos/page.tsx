@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelImpostos } from "@/components/impostos/PainelImpostos";
 import { ICMS_CONFERIDO } from "@/lib/impostos";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Impostos do seu estado",
@@ -123,6 +125,8 @@ export default function PaginaImpostos() {
           </div>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.impostos} />
     </div>
   );
 }

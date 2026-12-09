@@ -3,6 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelCombustiveis } from "@/components/combustiveis/PainelCombustiveis";
 import { lerResumoCombustiveis } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Preço dos combustíveis e do gás",
@@ -62,6 +64,8 @@ export default async function PaginaCombustiveis() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.combustiveis} />
     </div>
   );
 }

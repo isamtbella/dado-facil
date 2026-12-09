@@ -1,0 +1,222 @@
+// Texto do bloco "Como calculamos" de cada tema. Cada item foi escrito a partir do código que faz a
+// conta (coletores em src/dadofacil, modelos em transform/models e src/dadofacil/exportar.py): ao mudar
+// uma regra lá, atualize aqui.
+import type { ReactNode } from "react";
+import type { Calculo } from "@/components/ComoCalculamos";
+
+type Tema = { fonte: ReactNode; itens: Calculo[] };
+
+export const CALCULOS: Record<string, Tema> = {
+  arboviroses: {
+    fonte: "InfoDengue (Fiocruz e FGV), que reúne as notificações do SUS (Sinan), semana a semana.",
+    itens: [
+      {
+        titulo: "Casos estimados",
+        texto:
+          "As notificações chegam com atraso: um caso de hoje pode entrar no sistema semanas depois. O InfoDengue estima quantos casos a semana vai ter quando todas as notificações chegarem. O site mostra essa estimativa, não o número já registrado.",
+      },
+      {
+        titulo: "Nível de alerta",
+        texto:
+          "Vem pronto do InfoDengue, de 1 (verde) a 4 (vermelho), considerando casos, clima e a chance de a doença se espalhar.",
+      },
+      {
+        titulo: "Tendência",
+        texto:
+          "Soma dos casos estimados nas últimas 4 semanas comparada com as 4 semanas anteriores. Alta: 15% ou mais acima. Queda: 15% ou mais abaixo. Entre um e outro: estável.",
+      },
+      {
+        titulo: "Casos no ano",
+        texto: "Soma dos casos estimados de todas as semanas do ano da semana mais recente.",
+      },
+    ],
+  },
+  queimadas: {
+    fonte:
+      "Programa Queimadas do INPE (focos do satélite de referência) e modelo CAMS do Copernicus, via Open-Meteo (fumaça).",
+    itens: [
+      {
+        titulo: "Focos no ano",
+        texto:
+          "Soma dos focos do satélite de referência de janeiro até o último mês completo. O mês em andamento aparece separado, porque ainda está incompleto.",
+      },
+      {
+        titulo: "Comparações",
+        texto:
+          "O mesmo período (janeiro até o mesmo mês) do ano anterior e a média desse período nos 10 anos anteriores. Acima da média: mais de 20% acima. Abaixo: mais de 20% abaixo. Entre os dois: perto da média.",
+      },
+      {
+        titulo: "Fumaça (PM2.5)",
+        texto:
+          "Média diária de partículas finas estimada pelo modelo para cada capital. O site mostra a média dos últimos 7 dias e conta os dias acima de 15 µg/m³, o limite de 24 horas recomendado pela OMS. É estimativa de modelo, não medição de estação.",
+      },
+    ],
+  },
+  voos: {
+    fonte: "VRA (Voo Regular Ativo) da ANAC: uma linha por etapa de voo, com horários previstos e realizados.",
+    itens: [
+      {
+        titulo: "Quais voos entram",
+        texto: "Só voos domésticos regulares de passageiros, contados no aeroporto de origem.",
+      },
+      {
+        titulo: "No horário",
+        texto:
+          "Decolou até 15 minutos depois do horário previsto. O percentual é sobre os voos com situação conhecida: no horário + atrasados + cancelados. Voos sem horário registrado ficam fora da conta.",
+      },
+      {
+        titulo: "Por que difere do número da ANAC",
+        texto:
+          "A ANAC divulga outros indicadores, com tolerâncias maiores ou medidos na chegada. Por isso os percentuais dela costumam ser mais altos.",
+      },
+    ],
+  },
+  energia: {
+    fonte: "ONS (nível dos reservatórios) e ANEEL (bandeiras tarifárias e tarifas homologadas das distribuidoras).",
+    itens: [
+      {
+        titulo: "Nível dos reservatórios",
+        texto:
+          "Energia armazenada em relação ao máximo possível, em %, no dia mais recente publicado. Comparado com o mesmo dia do ano anterior e com a média desse dia nos 10 anos anteriores.",
+      },
+      {
+        titulo: "Bandeira",
+        texto:
+          "A bandeira em vigor no mês, definida pela ANEEL. O valor extra por 100 kWh é o adicional oficial da bandeira, sem impostos.",
+      },
+      {
+        titulo: "Tarifa da distribuidora",
+        texto:
+          "Tarifa residencial comum (subgrupo B1, convencional, sem baixa renda): TUSD + TE homologadas pela ANEEL, sem impostos e sem bandeira. O reajuste compara com a tarifa anterior da mesma distribuidora. Na conta de luz ainda entram ICMS, PIS/Cofins e a contribuição de iluminação pública.",
+      },
+    ],
+  },
+  emprego: {
+    fonte: "Microdados do Novo Caged (Ministério do Trabalho e Emprego): uma linha por contratação ou demissão.",
+    itens: [
+      {
+        titulo: "Saldo",
+        texto:
+          "Contratações − demissões. Somamos as declarações do mês, as entregues fora do prazo e descontamos as canceladas, como no número oficial “com ajustes”.",
+      },
+      {
+        titulo: "Estado não identificado",
+        texto: "Movimentações sem estado entram no total do Brasil, mas não em nenhum estado.",
+      },
+      {
+        titulo: "Salário médio de admissão",
+        texto:
+          "Média dos salários de quem foi contratado nos últimos 12 meses. Salários abaixo de R$ 500 ou acima de R$ 50 mil ficam fora, porque costumam ser erro de digitação ou contrato atípico.",
+      },
+      {
+        titulo: "Por sexo e cor ou raça",
+        texto:
+          "As mesmas contas, separadas pelo sexo e pela cor ou raça informados pela empresa. Grupos com menos de 30 contratações com salário válido ficam sem média.",
+      },
+    ],
+  },
+  alimentos: {
+    fonte: "IPCA do IBGE, tabela 7060 do SIDRA.",
+    itens: [
+      {
+        titulo: "Variação no mês e em 12 meses",
+        texto:
+          "Vêm prontas do IBGE para cada alimento. Em 12 meses: quanto o preço mudou do mesmo mês do ano anterior até agora.",
+      },
+      {
+        titulo: "Comida em casa",
+        texto: "É o grupo “alimentação no domicílio” do IPCA: o que se compra no mercado, sem refeições fora de casa.",
+      },
+      {
+        titulo: "Onde o IBGE pesquisa",
+        texto: "O IPCA cobre 16 áreas do país. Nos estados fora da pesquisa, o site mostra o número do Brasil e avisa.",
+      },
+    ],
+  },
+  combustiveis: {
+    fonte: "Levantamento de Preços de Combustíveis da ANP (preço de bomba pesquisado em cada posto).",
+    itens: [
+      {
+        titulo: "Preço médio",
+        texto:
+          "Na cidade: média da ANP no mês. No estado e no Brasil: média das cidades, pesando cada uma pelo número de postos pesquisados.",
+      },
+      {
+        titulo: "Etanol ou gasolina",
+        texto:
+          "O etanol rende cerca de 70% da gasolina. Então compensa quando custa até 70% do preço dela. Quando a diferença para os 70% é de até 1,5 ponto, o site diz “tanto faz”.",
+      },
+      {
+        titulo: "ICMS no preço",
+        texto:
+          "O ICMS dos combustíveis é um valor fixo por litro (ou por kg do gás), igual em todo o país e definido pelo Confaz. A parte do preço que é ICMS = valor fixo ÷ preço médio. O valor fixo é digitado no site a cada novo convênio.",
+      },
+    ],
+  },
+  rodovias: {
+    fonte: "Boletins de acidentes da PRF (dados abertos), um registro por acidente.",
+    itens: [
+      {
+        titulo: "Acidentes e mortes",
+        texto:
+          "Cada acidente conta uma vez. Mortes e feridos graves são os registrados no boletim. Só vale para as BRs atendidas pela PRF.",
+      },
+      {
+        titulo: "Comparação com o ano anterior",
+        texto: "De 1º de janeiro até a data mais recente, contra o mesmo período do ano anterior.",
+      },
+      {
+        titulo: "Trechos mais perigosos",
+        texto:
+          "A rodovia é dividida em faixas de 10 km. Ficam no topo as faixas com mais mortes nos últimos 12 meses (e, no empate, mais acidentes). A cidade do trecho é a que mais aparece nos boletins da faixa.",
+      },
+      {
+        titulo: "Causas",
+        texto: "A causa principal anotada pelo policial, entre os acidentes com vítimas dos últimos 12 meses.",
+      },
+    ],
+  },
+  impostos: {
+    fonte: "Leis estaduais e convênios do Confaz, conferidos à mão.",
+    itens: [
+      {
+        titulo: "ICMS geral e IPVA",
+        texto:
+          "Não há uma base oficial única com esses números. A tabela é montada e conferida à mão, lei a lei, e a data da conferência aparece na página. Cada estado pode ter alíquotas diferentes para produtos específicos.",
+      },
+      {
+        titulo: "ICMS dos combustíveis",
+        texto: "Valor fixo por litro ou kg, definido em convênio do Confaz e igual em todos os estados.",
+      },
+    ],
+  },
+  saneamento: {
+    fonte: "Censo Demográfico 2022 do IBGE (resultados do universo) e SINISA, do Ministério das Cidades.",
+    itens: [
+      {
+        titulo: "Percentuais",
+        texto:
+          "Moradores de casas e apartamentos com o serviço ÷ todos os moradores de casas e apartamentos do lugar. Contam pessoas, não domicílios. Por isso podem diferir de números do IBGE por domicílio.",
+      },
+      {
+        titulo: "Água da rede",
+        texto:
+          "Quem tem ligação com a rede geral e a usa como principal fonte de água. Quem tem ligação mas usa principalmente poço, por exemplo, conta no poço.",
+      },
+      {
+        titulo: "Esgoto",
+        texto:
+          "Em rede: rede geral, pluvial ou fossa ligada à rede. Com fossa séptica: soma também a fossa séptica não ligada à rede.",
+      },
+      {
+        titulo: "Por cor ou raça",
+        texto: "As mesmas contas para cada grupo. Grupos com menos de 100 moradores no lugar não aparecem.",
+      },
+      {
+        titulo: "Coleta seletiva",
+        texto:
+          "Indicador IRS0005 do SINISA: população atendida pela coleta seletiva ÷ população do município, como a prefeitura informou.",
+      },
+    ],
+  },
+};

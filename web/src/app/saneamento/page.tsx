@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelSaneamento } from "@/components/saneamento/PainelSaneamento";
 import { lerResumoSaneamento } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Água, esgoto e lixo na sua cidade",
@@ -86,6 +88,8 @@ export default async function PaginaSaneamento() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.saneamento} />
     </div>
   );
 }

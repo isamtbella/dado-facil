@@ -3,6 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelRodovias } from "@/components/rodovias/PainelRodovias";
 import { lerResumoRodovias } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Acidentes nas rodovias federais",
@@ -59,6 +61,8 @@ export default async function PaginaRodovias() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.rodovias} />
     </div>
   );
 }

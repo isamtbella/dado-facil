@@ -9,6 +9,8 @@ import {
   lerResumoEmprego,
   lerSetoresEmprego,
 } from "@/lib/dados";
+import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { CALCULOS } from "@/lib/calculos";
 
 export const metadata: Metadata = {
   title: "Emprego com carteira assinada",
@@ -87,6 +89,8 @@ export default async function PaginaEmprego() {
           </a>
         </article>
       </section>
+
+      <ComoCalculamos {...CALCULOS.emprego} />
     </div>
   );
 }
