@@ -31,7 +31,7 @@ export function Cabecalho() {
     });
 
   return (
-    <header className="border-b border-borda bg-white">
+    <header className="border-b border-borda bg-white print:hidden">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-4">
         <Link href="/" className="flex items-center gap-3 no-underline" onClick={() => setAberto(false)}>
           <Logo />

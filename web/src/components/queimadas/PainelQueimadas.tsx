@@ -269,7 +269,7 @@ export function PainelQueimadas({
           </div>
         </details>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<LocalQueimadas>
           arquivo={["queimadas", "estados", resumo.periodo.rotulo]}
           linhas={resumo.locais}

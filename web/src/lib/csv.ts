@@ -10,12 +10,12 @@ function celula(v: Valor): string {
   return /[;"\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 
-export function montarCsv<T>(colunas: Coluna<T>[], linhas: T[], notas: string[] = []): string {
+export function montarCsv<T>(colunas: Coluna<T>[], linhas: T[], topo: string[] = []): string {
   const cabecalho = colunas.map((c) => celula(c.titulo)).join(";");
   const corpo = linhas.map((l) => colunas.map((c) => celula(c.valor(l))).join(";"));
-  // notas (fonte, data) vão no fim, depois de uma linha em branco, para não atrapalhar filtros
-  const rodape = notas.length ? ["", ...notas.map(celula)] : [];
-  return [cabecalho, ...corpo, ...rodape].join("\r\n");
+  // título, fonte e endereço no topo, separados da tabela por uma linha em branco
+  const inicio = topo.length ? [...topo.map(celula), ""] : [];
+  return [...inicio, cabecalho, ...corpo].join("\r\n");
 }
 
 /** "Água e esgoto - Rondônia" -> "agua-e-esgoto-rondonia" */

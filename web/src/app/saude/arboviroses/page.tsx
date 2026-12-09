@@ -4,6 +4,7 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelArboviroses } from "@/components/arbo/PainelArboviroses";
 import { lerNiveis, lerSeries, lerSituacao } from "@/lib/dados";
 import { periodoSemana } from "@/lib/formato";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -26,6 +27,7 @@ export default async function PaginaArboviroses() {
           Situação na semana epidemiológica {ref.semana} de {ref.ano} ({periodoSemana(ref.inicio)}). Escolha a
           doença, veja o nível de alerta de cada capital e clique em uma delas para ver a evolução semana a semana.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelArboviroses situacao={situacao} series={series} niveis={niveis} />

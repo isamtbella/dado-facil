@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelAlimentos } from "@/components/alimentos/PainelAlimentos";
 import { lerItensAlimentos, lerResumoAlimentos, lerSerieAlimentos } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -24,6 +25,7 @@ export default async function PaginaAlimentos() {
           Quanto ficou mais caro ou mais barato o que vai para a mesa, até {resumo.mes_ref.rotulo}. Veja os itens do
           dia a dia, o que mais subiu e o que mais caiu.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelAlimentos resumo={resumo} itens={itens} serie={serie} />

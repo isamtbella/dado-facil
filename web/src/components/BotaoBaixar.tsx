@@ -1,15 +1,39 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Sheet } from "lucide-react";
 import { baixarCsv, type Coluna, montarCsv, nomeArquivo } from "@/lib/csv";
 
-/** Botão "Baixar dados (CSV)": monta o arquivo na hora, a partir dos dados que a página já tem. */
+// Primeiro pedaço do nome do arquivo -> título do tema que vai no topo da planilha
+const TEMAS: Record<string, string> = {
+  "dengue e chikungunya": "Dengue e chikungunya nas capitais",
+  queimadas: "Focos de queimadas",
+  "qualidade do ar": "Fumaça e qualidade do ar nas capitais",
+  voos: "Pontualidade dos voos",
+  reservatorios: "Nível dos reservatórios das hidrelétricas",
+  tarifas: "Tarifa de energia por distribuidora",
+  emprego: "Emprego com carteira assinada",
+  alimentos: "Preço dos alimentos",
+  combustiveis: "Preço dos combustíveis e do gás",
+  rodovias: "Acidentes nas rodovias federais",
+  impostos: "ICMS e IPVA por estado",
+  saneamento: "Água, esgoto e lixo",
+};
+const RECORTES: Record<string, string> = {
+  estados: "Brasil e estados",
+  aeroportos: "todos os aeroportos",
+  capitais: "as 27 capitais",
+  distribuidoras: "todas as distribuidoras",
+  trechos: "trechos mais perigosos",
+  "sexo e cor ou raca": "por sexo e por cor ou raça",
+};
+
+/** Link "Dados em planilha (CSV)": monta o arquivo na hora, com título, fonte e endereço no topo. */
 export function BotaoBaixar<T>({
   arquivo,
   colunas,
   linhas,
   fonte,
-  rotulo = "Baixar dados (CSV)",
+  rotulo = "Dados em planilha (CSV)",
 }: {
   arquivo: string[];
   colunas: Coluna<T>[];
@@ -18,6 +42,8 @@ export function BotaoBaixar<T>({
   rotulo?: string;
 }) {
   if (!linhas.length) return null;
+  const [tema, ...resto] = arquivo;
+  const titulo = [TEMAS[tema] ?? tema, ...resto.map((r) => RECORTES[r] ?? r)].join(" · ");
   return (
     <button
       type="button"
@@ -25,14 +51,16 @@ export function BotaoBaixar<T>({
         baixarCsv(
           nomeArquivo("dado-facil", ...arquivo),
           montarCsv(colunas, linhas, [
+            `Dado Fácil: ${titulo}`,
             `Fonte: ${fonte}`,
-            `Baixado de dado-facil.vercel.app em ${new Date().toLocaleDateString("pt-BR")}`,
+            `Página: ${window.location.origin}${window.location.pathname}`,
+            `Baixado em ${new Date().toLocaleDateString("pt-BR")}. Como cada número é calculado: veja "Como calculamos" na página.`,
           ]),
         )
       }
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borda bg-white px-3 py-2 text-base font-semibold text-marca-700 hover:bg-marca-50"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-base font-semibold text-marca-700 underline-offset-4 hover:underline print:hidden"
     >
-      <Download size={18} aria-hidden="true" />
+      <Sheet size={18} aria-hidden="true" />
       {rotulo}
     </button>
   );

@@ -195,7 +195,7 @@ export function PainelEnergia({ resumo, serie }: { resumo: ResumoEnergia; serie:
             ))}
         </ul>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<LocalEnergia>
           arquivo={["reservatorios", resumo.data_ref]}
           linhas={resumo.locais}

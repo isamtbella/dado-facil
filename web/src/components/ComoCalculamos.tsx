@@ -6,7 +6,7 @@ export type Calculo = { titulo: string; texto: ReactNode };
 /** Bloco que abre e fecha no fim de cada página: de onde vem cada número e qual é a conta. */
 export function ComoCalculamos({ itens, fonte }: { itens: Calculo[]; fonte: ReactNode }) {
   return (
-    <details id="como-calculamos" className="mt-6 scroll-mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-7">
+    <details id="como-calculamos" data-imprimir className="mt-6 scroll-mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-7">
       <summary className="flex cursor-pointer items-center gap-2 text-xl font-semibold text-marca-700">
         <Calculator size={22} aria-hidden="true" />
         Como calculamos

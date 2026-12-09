@@ -187,7 +187,7 @@ export function PainelEmprego({
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<LocalEmprego>
           arquivo={["emprego", "estados", resumo.mes_ref.rotulo]}
           linhas={resumo.locais}

@@ -294,7 +294,7 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
         )}
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar
           arquivo={["saneamento", uf ? NOMES_UF[uf] : "estados"]}
           colunas={COLUNAS_CSV}

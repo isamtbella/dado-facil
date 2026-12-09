@@ -55,3 +55,47 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Relatório em PDF (impressão do navegador): página limpa, sem menu e sem botões */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html {
+    font-size: 12.5px; /* letra um pouco menor no papel: cabem os números lado a lado */
+  }
+  html,
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main article,
+  main dl > div,
+  main li,
+  .recharts-wrapper {
+    break-inside: avoid;
+  }
+  /* o gráfico encolhe para a largura do papel (o Recharts já desenha com viewBox) */
+  .recharts-responsive-container > div,
+  .recharts-wrapper {
+    width: 100% !important;
+  }
+  .recharts-surface {
+    width: 100% !important;
+    height: auto !important;
+  }
+  /* rodapé do site sai: o cabeçalho do relatório já traz a data e o endereço */
+  body > footer {
+    display: none;
+  }
+  main h2,
+  main h3 {
+    break-after: avoid;
+  }
+  /* blocos que só servem na tela (listas para expandir) não entram, exceto os marcados para imprimir */
+  main details:not([open]) {
+    display: none;
+  }
+}

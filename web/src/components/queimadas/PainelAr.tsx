@@ -162,7 +162,7 @@ export function PainelAr({ ar }: { ar: QualidadeAr }) {
         cerca de 45 km, não é medição de estação: mostra bem episódios de fumaça, mas não o ar de um bairro. O limite
         usado é o recomendado pela OMS para a média de 24 horas.
       </p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<CapitalAr>
           arquivo={["qualidade do ar", "capitais", ar.data_ref]}
           linhas={ar.capitais}

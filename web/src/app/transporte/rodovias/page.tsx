@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelRodovias } from "@/components/rodovias/PainelRodovias";
 import { lerResumoRodovias } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -24,6 +25,7 @@ export default async function PaginaRodovias() {
           Quantas pessoas morreram nas BRs do seu estado neste ano, onde ficam os trechos mais perigosos e o que mais
           causa acidentes.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelRodovias resumo={resumo} />

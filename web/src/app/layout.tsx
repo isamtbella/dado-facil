@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { Cabecalho } from "@/components/Cabecalho";
+import { Impressao } from "@/components/Impressao";
 import { Rodape } from "@/components/Rodape";
 import { lerMetadados } from "@/lib/dados";
 
@@ -20,6 +21,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <Cabecalho />
         <main id="conteudo" className="flex-1">
+          <Impressao />
           {children}
         </main>
         <Rodape atualizadoEm={meta.atualizado_em} />

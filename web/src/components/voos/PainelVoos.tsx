@@ -201,7 +201,7 @@ export function PainelVoos({
           ))}
         </ul>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<LocalVoos>
           arquivo={["voos", "aeroportos", resumo.mes_ref.rotulo]}
           linhas={resumo.locais}

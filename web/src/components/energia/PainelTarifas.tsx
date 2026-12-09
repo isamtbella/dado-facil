@@ -135,7 +135,7 @@ export function PainelTarifas({ tarifas, bandeira }: { tarifas: Tarifas; bandeir
           ))}
         </ol>
       </details>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<Distribuidora>
           arquivo={["tarifas", "distribuidoras", tarifas.data_ref]}
           linhas={tarifas.distribuidoras}

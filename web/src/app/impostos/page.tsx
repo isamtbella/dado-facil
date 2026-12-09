@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelImpostos } from "@/components/impostos/PainelImpostos";
 import { ICMS_CONFERIDO } from "@/lib/impostos";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -51,6 +52,7 @@ export default function PaginaImpostos() {
           Quanto o seu estado cobra de ICMS e de IPVA, comparado com os outros, e quem cobra cada imposto: União, estado
           ou município.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <section aria-labelledby="quem-cobra" className="mb-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">

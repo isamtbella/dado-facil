@@ -271,7 +271,7 @@ export function PainelAlimentos({
           </button>
         )}
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<ItemAlimento>
           arquivo={["alimentos", sel.nome, resumo.mes_ref.rotulo]}
           linhas={lista}

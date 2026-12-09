@@ -4,6 +4,7 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelEnergia } from "@/components/energia/PainelEnergia";
 import { PainelTarifas } from "@/components/energia/PainelTarifas";
 import { lerResumoEnergia, lerSerieEnergia, lerTarifas } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -25,6 +26,7 @@ export default async function PaginaEnergia() {
           Quanto custa o kWh na sua distribuidora, qual é a bandeira do mês e como está a água guardada nas
           hidrelétricas, de onde vem a maior parte da energia do país.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelTarifas tarifas={tarifas} bandeira={resumo.bandeira_atual} />

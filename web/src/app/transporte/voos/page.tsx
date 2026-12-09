@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelVoos } from "@/components/voos/PainelVoos";
 import { lerCompanhiasVoos, lerMensalVoos, lerResumoVoos } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -25,6 +26,7 @@ export default async function PaginaVoos() {
           Quantos voos domésticos saíram no horário em {mes_ref.rotulo}, o mês mais recente publicado pela ANAC.
           Escolha o aeroporto de onde você costuma partir e compare as companhias.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelVoos resumo={resumo} mensal={mensal} companhias={companhias} />

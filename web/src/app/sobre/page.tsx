@@ -240,8 +240,9 @@ export default async function Sobre() {
             número.
           </li>
           <li>
-            Os dados de cada página podem ser baixados no botão <strong>Baixar dados (CSV)</strong>, que abre no
-            Excel ou no Google Planilhas, com a fonte e a data no fim do arquivo.
+            Cada página pode ser salva como relatório em PDF (botão <strong>Baixar relatório</strong>, no topo), com os
+            números, os gráficos e a explicação das contas. Quem quiser analisar pode baixar os dados em planilha
+            (CSV), com a fonte e o endereço da página no começo do arquivo.
           </li>
         </ul>
       </section>

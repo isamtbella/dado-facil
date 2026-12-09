@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelCombustiveis } from "@/components/combustiveis/PainelCombustiveis";
 import { lerResumoCombustiveis } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -24,6 +25,7 @@ export default async function PaginaCombustiveis() {
           Quanto custam gasolina, etanol, diesel e o botijão de gás na sua cidade, se estão subindo ou caindo, e
           se compensa abastecer com etanol.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelCombustiveis resumo={resumo} />

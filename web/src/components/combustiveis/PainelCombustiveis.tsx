@@ -336,7 +336,7 @@ export function PainelCombustiveis({ resumo }: { resumo: ResumoCombustiveis }) {
           </table>
         </div>
       </details>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<{ nome: string; produtos: Produtos }>
           arquivo={["combustiveis", uf && dadosUf ? NOMES_UF[uf] : "estados", resumo.mes_ref.rotulo]}
           linhas={

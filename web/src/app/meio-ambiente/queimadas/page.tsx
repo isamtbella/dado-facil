@@ -4,6 +4,7 @@ import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelAr } from "@/components/queimadas/PainelAr";
 import { PainelQueimadas } from "@/components/queimadas/PainelQueimadas";
 import { lerMensalQueimadas, lerMunicipiosQueimadas, lerQualidadeAr, lerResumoQueimadas } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -30,6 +31,7 @@ export default async function PaginaQueimadas() {
           Como está o ar na sua capital e quantos dias a fumaça passou do limite. Mais abaixo, os focos de
           queimadas detectados por satélite de {resumo.periodo.rotulo}, contra o ano anterior e a média.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelAr ar={ar} />

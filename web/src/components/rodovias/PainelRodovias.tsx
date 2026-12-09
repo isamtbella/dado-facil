@@ -240,7 +240,7 @@ export function PainelRodovias({ resumo }: { resumo: ResumoRodovias }) {
         Dados até {dataBR(resumo.data_ref)}. Valem só para as rodovias federais (BRs) atendidas pela PRF; estradas
         estaduais e ruas das cidades não entram. Mortes contadas no local do acidente ({ano} é parcial).
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<{ nome: string; k: Pick<BlocoRodovias, "ano" | "ano_anterior" | "doze_meses"> }>
           arquivo={["rodovias", "estados", resumo.data_ref]}
           linhas={[

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelSaneamento } from "@/components/saneamento/PainelSaneamento";
 import { lerResumoSaneamento } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -23,6 +24,7 @@ export default async function PaginaSaneamento() {
           Quantas pessoas têm água da rede, esgoto e lixo recolhido na sua cidade, comparado com o estado e o Brasil. E
           se isso muda conforme a cor ou raça dos moradores.
         </p>
+        <BotaoRelatorio />
       </header>
 
       {resumo ? (

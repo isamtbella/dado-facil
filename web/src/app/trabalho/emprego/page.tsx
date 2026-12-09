@@ -9,6 +9,7 @@ import {
   lerResumoEmprego,
   lerSetoresEmprego,
 } from "@/lib/dados";
+import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
 
@@ -36,6 +37,7 @@ export default async function PaginaEmprego() {
           Quantas vagas formais foram abertas e fechadas em {resumo.mes_ref.rotulo}, o mês mais recente
           publicado. Veja os setores e as cidades que mais contrataram no seu estado.
         </p>
+        <BotaoRelatorio />
       </header>
 
       <PainelEmprego resumo={resumo} mensal={mensal} setores={setores} municipios={municipios} perfil={perfil} />

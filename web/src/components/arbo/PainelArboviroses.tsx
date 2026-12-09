@@ -288,7 +288,7 @@ export function PainelArboviroses({
           mais casos, mas em queda e com clima desfavorável, fica em verde.
         </p>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<SituacaoCapital>
           arquivo={["dengue e chikungunya", nomeDoenca, `semana ${situacao.semana_referencia.semana}-${situacao.semana_referencia.ano}`]}
           linhas={alfabetica}

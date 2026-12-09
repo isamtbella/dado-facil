@@ -111,7 +111,7 @@ export function PerfilContratados({
         )}
         {raca.length > 0 && <Grupos grupos={raca} titulo="Por cor ou raça" />}
       </div>
-      <div className="mt-5">
+      <div className="mt-5 print:hidden">
         <BotaoBaixar<GrupoEmprego & { dimensao: string }>
           arquivo={["emprego", "sexo e cor ou raca", nomeLocal]}
           linhas={[

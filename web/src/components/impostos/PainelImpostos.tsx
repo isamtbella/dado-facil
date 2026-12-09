@@ -135,9 +135,9 @@ export function PainelImpostos() {
           </table>
         </div>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BotaoBaixar<readonly [string, string]>
-          arquivo={["impostos", "estados", ICMS_CONFERIDO]}
+          arquivo={["impostos", "todos os estados", ICMS_CONFERIDO]}
           linhas={ESTADOS}
           fonte={`Leis estaduais e Confaz, conferidos à mão em ${ICMS_CONFERIDO}`}
           colunas={[
