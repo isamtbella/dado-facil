@@ -31,6 +31,8 @@ export function nomePagina(caminho: string): string {
   const c = caminho.endsWith("/") ? caminho : `${caminho}/`;
   if (c === "/") return "Página inicial";
   const extras = [
+    { href: "/laboratorio/queimadas/", rotulo: "Laboratório: queimadas" },
+    { href: "/laboratorio/atraso-de-voos/", rotulo: "Laboratório: atraso de voos" },
     { href: "/laboratorio/", rotulo: "Laboratório" },
     { href: "/sobre/", rotulo: "Sobre" },
   ];

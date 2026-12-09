@@ -396,3 +396,34 @@ export type ModeloAtraso = {
 };
 /** Volta null enquanto o modelo ainda não foi treinado (precisa dos meses do VRA com as contagens). */
 export const lerModeloAtraso = () => ler<ModeloAtraso>("laboratorio/atraso_voos.json").catch(() => null);
+
+export type PrevisaoQueimadasUf = {
+  nome: string;
+  ultimo: { mes: string; focos: number; normal: number };
+  previsao: { mes: string; normal: number; anomalia_anterior: number; esperado: number; baixo: number; alto: number };
+  focos_12m: number;
+  serie: [string, number, number, number, number][]; // [mês, focos, previsto, faixa baixa, faixa alta]
+};
+export type ModeloQueimadas = {
+  data_ref: string;
+  modelo: string;
+  satelite: string;
+  coef: { intercepto: number; normal: number; anomalia: number };
+  faixa_log: [number, number];
+  meses: [string, string];
+  focos_treino: number;
+  linhas_treino: number;
+  estados: Record<string, PrevisaoQueimadasUf>;
+  validacao: {
+    meses_treino: [string, string];
+    meses_teste: [string, string];
+    previsoes_teste: number;
+    focos_teste: number;
+    erro_modelo: number;
+    erro_media_historica: number;
+    erro_mes_anterior: number;
+    cobertura_faixa: number;
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado. */
+export const lerModeloQueimadas = () => ler<ModeloQueimadas>("laboratorio/queimadas.json").catch(() => null);

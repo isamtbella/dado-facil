@@ -397,7 +397,8 @@ export default async function Inicio() {
         </span>
         <span className="text-lg font-semibold text-marca-800">Laboratório</span>
         <span className="text-left text-base text-suave">
-          Qual a chance do seu voo atrasar? Teste o simulador feito com um modelo estatístico.
+          Quantos focos de queimada esperar no seu estado? Qual a chance do seu voo atrasar? Experimentos com
+          modelos estatísticos.
         </span>
         <ArrowRight size={20} className="ml-auto text-marca-700" aria-hidden="true" />
       </Link>

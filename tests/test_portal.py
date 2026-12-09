@@ -46,9 +46,11 @@ def publicado(tmp_path_factory) -> Path:
     )
     # como no CI, onde o cache pode ter voos reais: o Laboratório não pode entrar numa rodada de amostra
     from dadofacil.modelos import atraso_voos as lab
+    from dadofacil.modelos import queimadas_previsao as lab_queimadas
 
     with pytest.MonkeyPatch.context() as so_aqui:
         so_aqui.setattr(lab, "exportar", lambda: {"laboratorio/atraso_voos.json": {"data_ref": "2026-10-01"}})
+        so_aqui.setattr(lab_queimadas, "exportar", lambda: {"laboratorio/queimadas.json": {"data_ref": "2026-10-01"}})
         exportar.main()
     yield destino
     mp.undo()
@@ -103,6 +105,7 @@ def test_metadados_marca_amostra_e_mantem_data_sem_mudanca(publicado):
     meta = _ler(publicado, "metadados.json")
     assert meta["amostra"] is True
     assert "laboratorio" not in meta["modulos"]
+    assert "laboratorio_queimadas" not in meta["modulos"]
     # Simula uma publicação antiga: com os mesmos dados, a data não pode mudar
     meta["atualizado_em"] = "2020-01-01"
     (publicado / "metadados.json").write_text(json.dumps(meta), encoding="utf-8")
@@ -1110,3 +1113,49 @@ def test_corrige_acentos_perdidos_nos_cadastros():
     assert cnes_ubs.titulo("UNIDADE DE SAUDE DA FAMILIA AGENOR DE CARVALHO") == (
         "Unidade de Saúde da Família Agenor de Carvalho"
     )
+
+
+def _focos_sinteticos(anos: int = 10) -> pd.DataFrame:
+    """Dois estados com estação seca e anos secos que duram (anomalia que persiste de um mês para o outro)."""
+    rnd = np.random.default_rng(3)
+    sazonal = np.array([1, 1, 1, 1.5, 3, 6, 15, 40, 60, 30, 8, 2], dtype=float)
+    linhas, anomalia = [], 0.0
+    for ano in range(2016, 2016 + anos):
+        for m in range(12):
+            anomalia = 0.85 * anomalia + rnd.normal(0, 0.3)
+            for uf, escala in (("RO", 50.0), ("AC", 15.0)):
+                media = escala * sazonal[m] * np.exp(anomalia)
+                linhas.append([f"{ano}-{m + 1:02d}", uf, "X", int(rnd.poisson(media))])
+    return pd.DataFrame(linhas, columns=["mes", "uf", "municipio", "focos"])
+
+
+def test_laboratorio_queimadas_poisson_bate_a_media_historica(tmp_path, monkeypatch):
+    from dadofacil.modelos import queimadas_previsao
+
+    pasta = tmp_path / "queimadas"
+    pasta.mkdir(parents=True)
+    for mes, parte in _focos_sinteticos().groupby("mes"):
+        parte.to_csv(pasta / f"{mes.replace('-', '')}.csv.gz", index=False, compression="gzip")
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    saida = queimadas_previsao.exportar()["laboratorio/queimadas.json"]
+    v = saida["validacao"]
+    assert v["meses_teste"] == ["2024-01", "2025-12"] and v["previsoes_teste"] == 48
+    assert v["erro_modelo"] < v["erro_media_historica"]  # a anomalia do mês anterior ajuda
+    assert 0.4 < saida["coef"]["anomalia"] < 1.0 and 0.8 < saida["coef"]["normal"] < 1.2
+    assert 60 <= v["cobertura_faixa"] <= 98
+    ro = saida["estados"]["RO"]
+    assert ro["nome"] == "Rondônia" and ro["previsao"]["mes"] == "2026-01" and len(ro["serie"]) == 24
+    p = ro["previsao"]
+    assert p["baixo"] <= p["esperado"] <= p["alto"]
+    conta = queimadas_previsao.esperado(saida, p["normal"], p["anomalia_anterior"])
+    assert abs(conta - p["esperado"]) < 0.2  # o navegador refaz a mesma conta
+
+
+def test_laboratorio_queimadas_normal_so_usa_anos_anteriores():
+    from dadofacil.modelos import queimadas_previsao
+
+    df = pd.DataFrame({"mes": [f"{a}-08" for a in range(2018, 2023)], "uf": "RO", "focos": [10, 20, 30, 40, 1000]})
+    prep = queimadas_previsao.preparar(df).set_index("mes")
+    assert pd.isna(prep.loc["2020-08", "normal"])  # só 2 anos antes: ainda sem normal
+    assert prep.loc["2021-08", "normal"] == 20  # média de 2018-2020
+    assert prep.loc["2022-08", "normal"] == 25  # o próprio ano (1000) nunca entra

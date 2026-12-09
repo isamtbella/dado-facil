@@ -22,6 +22,7 @@ A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inici
 
 **Laboratório** (experimental, separado dos dados oficiais)
 - **Chance de atraso de voo**: regressão logística (scikit-learn) treinada com o histórico do VRA da ANAC, por aeroporto, companhia, horário, dia da semana e mês. Testada nos dois meses mais recentes (AUC, erro de Brier e calibração) antes de ir para o site, que calcula a probabilidade no navegador a partir dos coeficientes. Código em `src/dadofacil/modelos/atraso_voos.py`.
+- **Focos de queimada no próximo mês**: regressão de Poisson (scikit-learn) com o histórico de focos do INPE por estado e mês. Usa o normal do mês (média dos anos anteriores) e a anomalia do mês anterior; a faixa provável vem dos erros reais do modelo. Testada nos 24 meses mais recentes contra a média histórica e o mês anterior. Código em `src/dadofacil/modelos/queimadas_previsao.py`.
 
 ## Como funciona
 

@@ -31,7 +31,7 @@ export default async function PaginaVoos() {
       </header>
 
       <Link
-        href="/laboratorio/"
+        href="/laboratorio/atraso-de-voos/"
         className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
       >
         <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />

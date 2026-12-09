@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelAr } from "@/components/queimadas/PainelAr";
 import { PainelQueimadas } from "@/components/queimadas/PainelQueimadas";
@@ -33,6 +34,16 @@ export default async function PaginaQueimadas() {
         </p>
         <BotaoRelatorio />
       </header>
+
+      <Link
+        href="/laboratorio/queimadas/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
+      >
+        <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />
+        <span className="font-semibold text-marca-800">Quantos focos esperar neste mês?</span>
+        <span className="text-suave">Veja a previsão do Laboratório para o seu estado.</span>
+        <ArrowRight size={18} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
 
       <PainelAr ar={ar} />
 
