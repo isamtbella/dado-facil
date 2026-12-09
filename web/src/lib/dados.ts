@@ -393,6 +393,12 @@ export type ModeloAtraso = {
     taxa_teste: number;
     calibracao: [number, number][]; // [previsto %, aconteceu %] em 10 faixas
   };
+  comparacao?: ComparacaoModelos | null;
+};
+export type ComparacaoModelos = {
+  modelos: { nome: string; auc: number; brier: number; segundos: number; explicavel: boolean }[];
+  // queda do AUC (em pontos) ao embaralhar cada fator nos dados de teste
+  importancia: { variavel: string; rotulo: string; logistica: number; arvores: number }[];
 };
 /** Volta null enquanto o modelo ainda não foi treinado (precisa dos meses do VRA com as contagens). */
 export const lerModeloAtraso = () => ler<ModeloAtraso>("laboratorio/atraso_voos.json").catch(() => null);

@@ -259,6 +259,12 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
           </div>
         </dl>
 
+        <p className="mt-4 text-base">
+          {v.acerto_modelo >= v.acerto_repetir
+            ? "O modelo acertou a cor tanto ou mais que simplesmente repetir a bandeira do mês anterior."
+            : `Repetir a bandeira do mês anterior acertou mais a cor (${numero(v.acerto_repetir, 0)}% contra ${numero(v.acerto_modelo, 0)}%). A ANEEL costuma manter a bandeira, e o modelo erra mais nas viradas. Onde ele ajuda é nas chances: ${v.brier_modelo < v.brier_frequencia ? "elas fazem mais sentido que as de um palpite pela frequência de cada cor." : "nem isso ele fez melhor neste período."}`}
+        </p>
+
         <h3 className="mt-6 text-lg font-semibold">Mês a mês</h3>
         <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
           {v.meses.map(([mes, real, previsto]) => {

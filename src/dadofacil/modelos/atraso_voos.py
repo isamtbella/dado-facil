@@ -118,6 +118,108 @@ def avaliar(prep: pd.DataFrame) -> dict:
     }
 
 
+ROTULOS_VARIAVEIS = {
+    "aeroporto": "Aeroporto de saída",
+    "companhia": "Companhia",
+    "faixa": "Horário previsto",
+    "dia": "Dia da semana",
+    "mes_ano": "Mês do ano",
+}
+
+
+def _auc(y, p, w) -> float:
+    from sklearn.metrics import roc_auc_score
+
+    return float(roc_auc_score(y, p, sample_weight=w))
+
+
+def comparar(prep: pd.DataFrame) -> dict:
+    """Mesma divisão treino/teste do avaliar(): regressão logística x árvores (gradient boosting).
+
+    Também mede quanto cada fator importa: embaralha os valores de um fator nos voos de teste e vê quanto o
+    AUC cai (importância por permutação). Quanto maior a queda, mais o modelo depende daquele fator.
+    """
+    import time
+
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.metrics import brier_score_loss
+
+    meses = sorted(prep["mes"].unique())
+    teste_meses = meses[-MESES_TESTE:]
+    treino, teste = prep[~prep["mes"].isin(teste_meses)], prep[prep["mes"].isin(teste_meses)]
+
+    # regressão logística (one-hot), como no simulador
+    x, y, w, colunas = _xy(treino)
+    inicio = time.perf_counter()
+    logistica = _treinar(x, y, w)
+    tempo_log = time.perf_counter() - inicio
+
+    # árvores: as variáveis entram como categorias (códigos), sem one-hot
+    categorias = {v: sorted(prep[v].unique()) for v in VARIAVEIS}
+
+    def codigos(df: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame({v: pd.Categorical(df[v], categories=categorias[v]).codes for v in VARIAVEIS})
+
+    def duplicar(df: pd.DataFrame):
+        xc = codigos(df)
+        xx = pd.concat([xc, xc], ignore_index=True)
+        yy = np.r_[np.ones(len(df)), np.zeros(len(df))]
+        ww = np.r_[df["atrasados"].to_numpy(float), df["no_horario"].to_numpy(float)]
+        manter = ww > 0
+        return xx[manter], yy[manter], ww[manter]
+
+    xa, ya, wa = duplicar(treino)
+    arvores = HistGradientBoostingClassifier(
+        categorical_features=list(range(len(VARIAVEIS))), max_iter=300, learning_rate=0.08, max_leaf_nodes=31,
+        l2_regularization=1.0, early_stopping=False, random_state=0,
+    )  # fmt: skip
+    inicio = time.perf_counter()
+    arvores.fit(xa, ya, sample_weight=wa)
+    tempo_arv = time.perf_counter() - inicio
+
+    xt_log, yt, wt, _ = _xy(teste, colunas)
+    xt_arv, _, _ = duplicar(teste)
+    p_log = logistica.predict_proba(xt_log)[:, 1]
+    p_arv = arvores.predict_proba(xt_arv)[:, 1]
+
+    rnd = np.random.default_rng(0)
+    importancia = []
+    auc_log, auc_arv = _auc(yt, p_log, wt), _auc(yt, p_arv, wt)
+    for v in VARIAVEIS:
+        embaralhado = teste.copy()
+        embaralhado[v] = rnd.permutation(embaralhado[v].to_numpy())
+        xl, _, _, _ = _xy(embaralhado, colunas)
+        xr, _, _ = duplicar(embaralhado)
+        importancia.append(
+            {
+                "variavel": v,
+                "rotulo": ROTULOS_VARIAVEIS[v],
+                "logistica": round((auc_log - _auc(yt, logistica.predict_proba(xl)[:, 1], wt)) * 100, 2),
+                "arvores": round((auc_arv - _auc(yt, arvores.predict_proba(xr)[:, 1], wt)) * 100, 2),
+            }
+        )
+    importancia.sort(key=lambda i: -max(i["logistica"], i["arvores"]))
+    return {
+        "modelos": [
+            {
+                "nome": "Regressão logística",
+                "auc": round(auc_log, 3),
+                "brier": round(float(brier_score_loss(yt, p_log, sample_weight=wt)), 4),
+                "segundos": round(tempo_log, 1),
+                "explicavel": True,
+            },
+            {
+                "nome": "Árvores (gradient boosting)",
+                "auc": round(auc_arv, 3),
+                "brier": round(float(brier_score_loss(yt, p_arv, sample_weight=wt)), 4),
+                "segundos": round(tempo_arv, 1),
+                "explicavel": False,
+            },
+        ],
+        "importancia": importancia,
+    }
+
+
 def _rotulos() -> dict[str, dict[str, str]]:
     sementes = config.ROOT / "transform" / "seeds"
     aero = pd.read_csv(sementes / "aeroportos.csv", dtype=str)
@@ -167,6 +269,11 @@ def exportar() -> dict[str, dict]:
     except RuntimeError as e:
         log.info("Laboratório: %s", e)
         return {}
+    try:
+        comparacao = comparar(prep)
+    except Exception as e:  # noqa: BLE001 - a comparação é um extra: se falhar, o simulador continua
+        log.warning("Laboratório: comparação de modelos falhou: %s", e)
+        comparacao = None
     final = treinar_final(prep)
     log.info("Laboratório: AUC %.3f nos meses de teste, %d voos no treino", validacao["auc"], final["voos_treino"])
     return {
@@ -176,6 +283,7 @@ def exportar() -> dict[str, dict]:
             "modelo": "Regressão logística (scikit-learn), variáveis em one-hot, regularização L2 (C = 1)",
             **final,
             "validacao": validacao,
+            "comparacao": comparacao,
         }
     }
 

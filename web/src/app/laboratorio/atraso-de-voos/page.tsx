@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { ComparacaoModelos } from "@/components/laboratorio/ComparacaoModelos";
 import { SimuladorAtraso } from "@/components/laboratorio/SimuladorAtraso";
 import { lerModeloAtraso } from "@/lib/dados";
 import { numero } from "@/lib/formato";
@@ -33,7 +34,10 @@ export default async function PaginaAtrasoVoos() {
       </header>
 
       {modelo ? (
-        <SimuladorAtraso modelo={modelo} />
+        <>
+          <SimuladorAtraso modelo={modelo} />
+          {modelo.comparacao && <ComparacaoModelos dados={modelo.comparacao} />}
+        </>
       ) : (
         <p className="rounded-2xl border border-borda bg-white p-6 text-lg">
           O modelo está sendo treinado com os dados da ANAC. Volte em alguns dias.

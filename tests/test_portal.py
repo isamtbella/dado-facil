@@ -1339,3 +1339,31 @@ def test_laboratorio_gravidade_acidentes_aprende_que_a_madrugada_e_mais_grave():
         saida, {"uf": "RO", "rodovia": "BR-364", "faixa": "Tarde (12h às 17h59)", "dia": "Domingo"}
     )
     assert madrugada > tarde
+
+
+def test_laboratorio_compara_logistica_e_arvores(tmp_path, monkeypatch):
+    # efeito "combinado": a companhia XXX só atrasa à noite. A logística soma efeitos e não vê isso direito;
+    # as árvores conseguem separar a combinação
+    rnd = np.random.default_rng(2)
+    linhas = []
+    for m in range(1, 9):
+        for empresa in ("AAA", "XXX"):
+            for origem in ("SBGR", "SBPV"):
+                for hora in (7, 13, 19):
+                    for dia in range(7):
+                        z = -2.2 + (2.0 if (empresa == "XXX" and hora == 19) else 0.0)
+                        atrasados = int(rnd.binomial(300, 1 / (1 + np.exp(-z))))
+                        linhas.append([f"2026-{m:02d}", empresa, origem, hora, dia, 300 - atrasados, atrasados])
+    pasta = tmp_path / "voos" / "modelo"
+    pasta.mkdir(parents=True)
+    df = pd.DataFrame(linhas, columns=anac_vra.COLUNAS_MODELO)
+    for mes, parte in df.groupby("mes"):
+        parte.to_csv(pasta / f"{mes.replace('-', '')}.csv.gz", index=False, compression="gzip")
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    c = atraso_voos.exportar()["laboratorio/atraso_voos.json"]["comparacao"]
+    logistica, arvores = c["modelos"]
+    # a ordem dos voos pode ser a mesma (AUC igual), mas as chances das árvores ficam mais certas
+    assert arvores["auc"] >= logistica["auc"] and arvores["brier"] < logistica["brier"]
+    importantes = [i["variavel"] for i in c["importancia"][:2]]
+    assert set(importantes) == {"companhia", "faixa"}  # os dois fatores que de fato importam
+    assert next(i for i in c["importancia"] if i["variavel"] == "aeroporto")["arvores"] < 0.5
