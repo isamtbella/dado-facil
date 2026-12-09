@@ -1247,3 +1247,28 @@ def test_laboratorio_bandeira_logistica_multinomial():
     seco = bp.probabilidade(saida, {**valores, "ear": 25})[2]
     cheio = bp.probabilidade(saida, {**valores, "ear": 85})[2]
     assert seco > cheio
+
+
+def test_laboratorio_dengue_poisson_bate_repetir_a_ultima_semana():
+    from dadofacil.modelos import dengue_previsao as dp
+
+    rnd = np.random.default_rng(8)
+    linhas = []
+    for geocode, escala in (("1100205", 30.0), ("2611606", 300.0), ("3550308", 120.0)):
+        log_casos = np.log(escala)
+        for i, inicio in enumerate(pd.date_range("2024-12-29", periods=100, freq="7D")):
+            sazonal = 1.2 * np.sin(2 * np.pi * (i % 52) / 52)
+            log_casos = 0.8 * log_casos + 0.2 * (np.log(escala) + sazonal) + rnd.normal(0, 0.12)
+            se = int(inicio.strftime("%Y")) * 100 + (i % 52) + 1
+            linhas.append(
+                {"geocode": geocode, "se": se, "data_inicio": inicio, "casos": float(rnd.poisson(np.exp(log_casos)))}
+            )
+    nomes = {"1100205": {"capital": "Porto Velho", "uf": "RO"}}
+    saida = dp.exportar_de(pd.DataFrame(linhas), nomes)["laboratorio/dengue.json"]
+    v = saida["validacao"]["por_horizonte"]
+    assert [h["h"] for h in v] == [1, 2, 3, 4]
+    assert v[-1]["erro_modelo"] < v[-1]["erro_repetir"]  # 4 semanas à frente, a tendência ajuda
+    pvh = saida["capitais"]["1100205"]
+    assert pvh["nome"] == "Porto Velho" and len(pvh["previsao"]) == 4 and len(pvh["historico"]) == 16
+    assert all(b <= e <= a for _, e, b, a in pvh["previsao"])
+    assert pvh["previsao"][0][0] == (pd.Timestamp(pvh["historico"][-1][0]) + pd.Timedelta(weeks=1)).strftime("%Y-%m-%d")

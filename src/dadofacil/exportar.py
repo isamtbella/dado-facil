@@ -20,7 +20,7 @@ import duckdb
 import pandas as pd
 
 from dadofacil import config
-from dadofacil.modelos import atraso_voos, bandeira_previsao, queimadas_previsao
+from dadofacil.modelos import atraso_voos, bandeira_previsao, dengue_previsao, queimadas_previsao
 
 
 def _json(caminho: Path, dados) -> None:
@@ -850,6 +850,7 @@ def main() -> None:
             "laboratorio": atraso_voos.exportar,
             "laboratorio_queimadas": queimadas_previsao.exportar,
             "laboratorio_bandeira": lambda: bandeira_previsao.exportar(con),
+            "laboratorio_dengue": lambda: dengue_previsao.exportar(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -858,6 +859,7 @@ def main() -> None:
                 "laboratorio": "voos",
                 "laboratorio_queimadas": "queimadas",
                 "laboratorio_bandeira": "energia",
+                "laboratorio_dengue": "arboviroses",
             }.get(modulo)
             if base_do_modelo and origem.get(base_do_modelo, "oficial") != "oficial":
                 continue

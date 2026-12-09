@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Flame, FlaskConical, Plane, Zap } from "lucide-react";
+import { ArrowRight, Bug, Flame, FlaskConical, Plane, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Laboratório",
   description:
-    "Experimentos com modelos estatísticos a partir dos dados abertos: bandeira tarifária, focos de queimada e atraso de voo, com a conta e o teste à mostra.",
+    "Experimentos com modelos estatísticos a partir dos dados abertos: dengue, bandeira tarifária, focos de queimada e atraso de voo, com a conta e o teste à mostra.",
 };
 
 const EXPERIMENTOS = [
+  {
+    href: "/laboratorio/dengue/",
+    icone: Bug,
+    titulo: "Dengue nas próximas semanas",
+    pergunta: "Quantos casos de dengue esperar nas próximas 4 semanas em cada capital, pela tendência recente.",
+    tecnica: "Regressão de Poisson",
+    novo: true,
+  },
   {
     href: "/laboratorio/bandeira/",
     icone: Zap,

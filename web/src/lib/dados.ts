@@ -491,3 +491,30 @@ export type ModeloBandeira = {
 };
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloBandeira = () => ler<ModeloBandeira>("laboratorio/bandeira.json").catch(() => null);
+
+// ---- Laboratório: dengue nas próximas semanas ----
+export type ModeloDengue = {
+  data_ref: string;
+  modelo: string;
+  variaveis: string[];
+  semanas: [string, string];
+  capitais_treino: number;
+  coef: Record<string, { intercepto: number; nivel: number; tendencia: number; faixa_log: [number, number] }>;
+  capitais: Record<
+    string,
+    {
+      nome: string;
+      uf: string;
+      populacao: number | null;
+      historico: [string, number][];
+      previsao: [string, number, number, number][]; // [semana, esperado, baixo, alto]
+      teste: [string, number, number][];
+    }
+  >;
+  validacao: {
+    semanas_teste: [string, string];
+    por_horizonte: { h: number; erro_modelo: number; erro_repetir: number; cobertura: number; previsoes: number }[];
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado. */
+export const lerModeloDengue = () => ler<ModeloDengue>("laboratorio/dengue.json").catch(() => null);

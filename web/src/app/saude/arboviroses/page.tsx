@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelArboviroses } from "@/components/arbo/PainelArboviroses";
 import { lerNiveis, lerSeries, lerSituacao } from "@/lib/dados";
@@ -29,6 +30,16 @@ export default async function PaginaArboviroses() {
         </p>
         <BotaoRelatorio />
       </header>
+
+      <Link
+        href="/laboratorio/dengue/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
+      >
+        <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />
+        <span className="font-semibold text-marca-800">E nas próximas semanas?</span>
+        <span className="text-suave">Veja a previsão de casos do Laboratório para cada capital.</span>
+        <ArrowRight size={18} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
 
       <PainelArboviroses situacao={situacao} series={series} niveis={niveis} />
 
