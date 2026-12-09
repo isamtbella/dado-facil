@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FlaskConical } from "lucide-react";
+import { ArrowRight, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas";
 import { SeletorEstado } from "@/components/SeletorEstado";
@@ -387,18 +387,23 @@ export default async function Inicio() {
         </div>
       </section>
 
-      <CardsTemas cards={[...cards].sort((a, b) => posicaoTema(a.href) - posicaoTema(b.href))} nomesUf={Object.fromEntries(ESTADOS)} />
-
       <Link
         href="/laboratorio/"
-        className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-5 no-underline hover:bg-marca-50"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-marca-600 bg-marca-50 p-5 no-underline hover:bg-white"
       >
         <FlaskConical size={24} className="text-marca-700" aria-hidden="true" />
+        <span className="rounded-full bg-marca-700 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+          Novo
+        </span>
         <span className="text-lg font-semibold text-marca-800">Laboratório</span>
         <span className="text-left text-base text-suave">
-          Experimento com modelo estatístico: qual a chance do seu voo atrasar?
+          Qual a chance do seu voo atrasar? Teste o simulador feito com um modelo estatístico.
         </span>
+        <ArrowRight size={20} className="ml-auto text-marca-700" aria-hidden="true" />
       </Link>
+
+      <CardsTemas cards={[...cards].sort((a, b) => posicaoTema(a.href) - posicaoTema(b.href))} nomesUf={Object.fromEntries(ESTADOS)} />
+
     </div>
   );
 }
