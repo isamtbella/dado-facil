@@ -26,6 +26,7 @@ from dadofacil.modelos import (
     cidades_parecidas,
     dengue_previsao,
     gravidade_acidentes,
+    monitor,
     queimadas_previsao,
 )
 
@@ -896,6 +897,9 @@ def main() -> None:
                 modulos[modulo] = {"data": principal["data_ref"]}
             modulos[modulo]["amostra"] = fonte == "amostra"
             modulos[modulo]["coletado_em"] = hoje  # última coleta que deu certo
+
+    # histórico das medidas dos modelos do Laboratório (avisa no Actions se algum piorou)
+    monitor.atualizar(destino, hoje)
 
     assinatura = _assinatura(destino)
     if anterior.get("assinatura") == assinatura and anterior.get("atualizado_em"):

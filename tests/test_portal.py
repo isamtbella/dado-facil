@@ -1367,3 +1367,31 @@ def test_laboratorio_compara_logistica_e_arvores(tmp_path, monkeypatch):
     importantes = [i["variavel"] for i in c["importancia"][:2]]
     assert set(importantes) == {"companhia", "faixa"}  # os dois fatores que de fato importam
     assert next(i for i in c["importancia"] if i["variavel"] == "aeroporto")["arvores"] < 0.5
+
+
+def test_monitor_guarda_historico_e_avisa_quando_o_modelo_piora(tmp_path):
+    from dadofacil.modelos import monitor
+
+    lab = tmp_path / "laboratorio"
+    lab.mkdir()
+
+    def publicar(auc, mes):
+        validacao = {"auc": auc, "brier": 0.14, "brier_sem_modelo": 0.15, "meses_teste": ["2026-01", mes]}
+        (lab / "atraso_voos.json").write_text(json.dumps({"validacao": validacao}), encoding="utf-8")
+
+    publicar(0.66, "2026-02")
+    assert monitor.atualizar(tmp_path, "2026-03-01") == []
+    hist = json.loads((lab / "historico.json").read_text(encoding="utf-8"))
+    assert hist["modelos"]["voos"]["situacao"] == "primeira" and len(hist["registros"]["voos"]) == 1
+
+    antes = (lab / "historico.json").read_bytes()
+    monitor.atualizar(tmp_path, "2026-03-08")  # mesmos números: nada muda no arquivo
+    assert (lab / "historico.json").read_bytes() == antes
+
+    for i, auc in enumerate([0.665, 0.662, 0.668]):
+        publicar(auc, f"2026-0{3 + i}")
+        monitor.atualizar(tmp_path, f"2026-04-0{1 + i}")
+    publicar(0.60, "2026-06")  # caiu bem abaixo da mediana das anteriores
+    assert monitor.atualizar(tmp_path, "2026-04-20") == ["voos"]
+    hist = json.loads((lab / "historico.json").read_text(encoding="utf-8"))
+    assert hist["modelos"]["voos"]["situacao"] == "piorou" and len(hist["registros"]["voos"]) == 5

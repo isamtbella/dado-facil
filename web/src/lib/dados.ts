@@ -585,3 +585,26 @@ export type ModeloGravidade = {
 };
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloGravidade = () => ler<ModeloGravidade>("laboratorio/gravidade_acidentes.json").catch(() => null);
+
+// ---- Laboratório: histórico das medidas dos modelos (MLOps) ----
+export type HistoricoModelos = {
+  modelos: Record<
+    string,
+    {
+      titulo: string;
+      metrica: string;
+      rotulo: string;
+      maior_melhor: boolean;
+      margem: number;
+      href: string;
+      escala: number;
+      sufixo: string;
+      situacao: "primeira" | "estavel" | "melhorou" | "piorou";
+      ultima: number | null;
+      medidas: number;
+    }
+  >;
+  registros: Record<string, ({ data: string } & Record<string, number | string>)[]>;
+};
+/** Volta null enquanto nenhum modelo foi medido. */
+export const lerHistoricoModelos = () => ler<HistoricoModelos>("laboratorio/historico.json").catch(() => null);

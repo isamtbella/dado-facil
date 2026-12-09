@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SaudeModelos } from "@/components/laboratorio/SaudeModelos";
+import { lerHistoricoModelos } from "@/lib/dados";
 import { ArrowRight, Bug, Car, Flame, FlaskConical, MapPinned, Plane, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -61,7 +63,8 @@ const EXPERIMENTOS = [
   },
 ];
 
-export default function PaginaLaboratorio() {
+export default async function PaginaLaboratorio() {
+  const historico = await lerHistoricoModelos();
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
       <header className="mb-6">
@@ -111,6 +114,8 @@ export default function PaginaLaboratorio() {
           </li>
         ))}
       </ul>
+
+      {historico && <SaudeModelos historico={historico} />}
     </div>
   );
 }
