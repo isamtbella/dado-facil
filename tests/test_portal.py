@@ -946,7 +946,8 @@ def test_farmacia_popular_le_planilha_e_liga_ao_censo():
     assert list(tabela.columns) == ["cnpj", "razao", "endereco", "bairro", "municipio", "uf"]
     nomes = [("1100205", "Porto Velho"), ("1100015", "Alta Floresta D'Oeste"), ("1100023", "Ariquemes")]
     cidades = {"RO": {fp.normalizar(n): (c, n) for c, n in nomes}}
-    arquivos, nao_achados = fp.montar(tabela, cidades, "2026-11-30")
+    arquivos, nao_achados = fp.montar(tabela, cidades, None, "2026-12-08")
+    assert arquivos["farmacia/resumo.json"]["data_lista"] is None
     assert nao_achados == ["CIDADE INEXISTENTE (RO)"]
     assert arquivos["farmacia/resumo.json"]["ufs"]["RO"] == {"farmacias": 2, "municipios_com": 2, "municipios": 3}
     ro = {m["codigo"]: m for m in arquivos["farmacia/uf/RO.json"]["municipios"]}

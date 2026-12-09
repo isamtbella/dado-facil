@@ -52,6 +52,16 @@ COLUNAS = {
 }
 OBRIGATORIAS = ["endereco", "municipio", "uf"]
 
+# Nomes que a planilha escreve diferente do IBGE (normalizados): planilha -> IBGE
+ALIASES = {
+    "barao de monte alto": "barao do monte alto",
+    "dona eusebia": "dona euzebia",
+    "gracho cardoso": "graccho cardoso",
+    "santo antonio do leverger": "santo antonio de leverger",
+    "sao luis do paraitinga": "sao luiz do paraitinga",
+    "sao thome das letras": "sao tome das letras",
+}
+
 
 def normalizar(texto) -> str:
     t = re.sub(r"['’`´]", "", str(texto))  # D'Oeste e DOeste viram a mesma coisa
@@ -110,14 +120,17 @@ def municipios_censo() -> dict[str, dict[str, tuple[str, str]]]:
     return saida
 
 
-def montar(tabela: pd.DataFrame, cidades: dict, data_lista: str) -> tuple[dict[str, dict], list[str]]:
+def montar(
+    tabela: pd.DataFrame, cidades: dict, data_lista: str | None, baixada_em: str | None = None
+) -> tuple[dict[str, dict], list[str]]:
     """Arquivos do site e a lista de municípios do arquivo que não foram achados no Censo."""
     por_uf: dict[str, dict[str, list]] = {}
     nao_achados = set()
     vistos = set()
     for r in tabela.to_dict("records"):
         uf = str(r["uf"]).strip().upper()
-        cidade = cidades.get(uf, {}).get(normalizar(r["municipio"]))
+        nome_mun = normalizar(r["municipio"])
+        cidade = cidades.get(uf, {}).get(nome_mun) or cidades.get(uf, {}).get(ALIASES.get(nome_mun, ""))
         if cidade is None:
             nao_achados.add(f"{r['municipio']} ({uf})")
             continue
@@ -141,7 +154,12 @@ def montar(tabela: pd.DataFrame, cidades: dict, data_lista: str) -> tuple[dict[s
                 "cnpj": cnpj or None,
             }
         )
-    fonte = {"fonte": "Ministério da Saúde, Programa Farmácia Popular", "data_lista": data_lista}
+    # data_lista: data do arquivo no site do ministério (quando ele informa); baixada_em: quando foi baixado
+    fonte = {
+        "fonte": "Ministério da Saúde, Programa Farmácia Popular",
+        "data_lista": data_lista,
+        "baixada_em": baixada_em or date.today().isoformat(),
+    }
     resumo = {**fonte, "ufs": {}, "total": 0}
     arquivos: dict[str, dict] = {}
     for uf, nomes in sorted(cidades.items()):
@@ -158,12 +176,11 @@ def montar(tabela: pd.DataFrame, cidades: dict, data_lista: str) -> tuple[dict[s
     return {"farmacia/resumo.json": resumo, **arquivos}, sorted(nao_achados)
 
 
-def baixar() -> tuple[bytes, str]:
+def baixar() -> tuple[bytes, str | None]:
     pedido = urllib.request.Request(URL, headers={"User-Agent": NAVEGADOR})
     with urllib.request.urlopen(pedido, timeout=300) as r:
         modificado = r.headers.get("Last-Modified")
-        data = parsedate_to_datetime(modificado).date().isoformat() if modificado else date.today().isoformat()
-        return r.read(), data
+        return r.read(), parsedate_to_datetime(modificado).date().isoformat() if modificado else None
 
 
 def gravar(arquivos: dict[str, dict], destino: Path | None = None) -> None:
@@ -178,7 +195,7 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if len(sys.argv) > 1:
         caminho = Path(sys.argv[1])
-        conteudo, data_lista = caminho.read_bytes(), date.fromtimestamp(caminho.stat().st_mtime).isoformat()
+        conteudo, data_lista = caminho.read_bytes(), None
     else:
         conteudo, data_lista = baixar()
     tabela = ler(conteudo)
@@ -188,7 +205,8 @@ if __name__ == "__main__":
     arquivos, nao_achados = montar(tabela, cidades, data_lista)
     gravar(arquivos)
     resumo = arquivos["farmacia/resumo.json"]
-    print(f"Lista de {data_lista}: {resumo['total']} farmácias em {len(tabela)} linhas do arquivo")
+    print(f"Data da lista no site: {data_lista or 'não informada'}")
+    print(f"{resumo['total']} farmácias em {len(tabela)} linhas do arquivo")
     print(f"Colunas encontradas: {list(tabela.columns)}")
     ro = resumo["ufs"].get("RO", {})
     print(f"Rondônia: {ro.get('farmacias')} farmácias, {ro.get('municipios_com')} de {ro.get('municipios')} cidades")

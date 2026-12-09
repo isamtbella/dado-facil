@@ -328,12 +328,16 @@ export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resum
 // ---- Farmácia Popular ----
 export type Farmacia = { nome: string; endereco: string; bairro: string; cep: string | null; cnpj: string | null };
 export type MunicipioFarmacia = { codigo: string; nome: string; farmacias: Farmacia[] };
-export type FarmaciaUf = { uf: string; data_lista: string; municipios: MunicipioFarmacia[] };
+export type FarmaciaUf = { uf: string; data_lista: string | null; baixada_em: string; municipios: MunicipioFarmacia[] };
 export type ResumoFarmacia = {
   fonte: string;
-  data_lista: string;
+  data_lista: string | null; // data do arquivo no site do ministério, quando informada
+  baixada_em: string;
   total: number;
   ufs: Record<string, { farmacias: number; municipios_com: number; municipios: number }>;
 };
 /** Volta null enquanto a lista do ministério ainda não foi baixada (o coletor roda à mão). */
 export const lerResumoFarmacia = () => ler<ResumoFarmacia>("farmacia/resumo.json").catch(() => null);
+/** "lista de 30/11/2026" ou, sem a data do ministério, "lista baixada em 08/12/2026" */
+export const rotuloListaFarmacia = (r: { data_lista: string | null; baixada_em: string }, dataBR: (d: string) => string) =>
+  r.data_lista ? `lista de ${dataBR(r.data_lista)}` : `lista baixada em ${dataBR(r.baixada_em)}`;

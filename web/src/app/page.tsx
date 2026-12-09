@@ -9,6 +9,7 @@ import {
   lerResumoEnergia,
   lerResumoQueimadas,
   lerResumoFarmacia,
+  rotuloListaFarmacia,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -261,7 +262,7 @@ export default async function Inicio() {
             categoria: "Saúde",
             titulo: "Farmácia Popular",
             icone: "farmacia" as const,
-            dataDados: `lista de ${dataBR(farmacia.data_lista)}`,
+            dataDados: rotuloListaFarmacia(farmacia, dataBR),
             brasil: {
               onde: "Brasil",
               destaque: `${numero(farmacia.total)} farmácias credenciadas`,
