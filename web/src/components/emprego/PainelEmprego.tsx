@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { MensalEmprego, MunicipioEmprego, ResumoEmprego, SetorEmprego } from "@/lib/dados";
+import type { MensalEmprego, MunicipioEmprego, PerfilEmprego, ResumoEmprego, SetorEmprego } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO, GraficoSaldo } from "./GraficoSaldo";
+import { PerfilContratados } from "./PerfilContratados";
 
 const sinal = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v)}`);
 const moeda = (v: number | null) => (v == null ? "—" : `R$ ${numero(v)}`);
@@ -23,11 +24,13 @@ export function PainelEmprego({
   mensal,
   setores,
   municipios,
+  perfil = {},
 }: {
   resumo: ResumoEmprego;
   mensal: MensalEmprego;
   setores: Record<string, SetorEmprego[]>;
   municipios: Record<string, MunicipioEmprego[]>;
+  perfil?: PerfilEmprego;
 }) {
   const [local, setLocal] = useState("BR");
   const salvar = useUfPreferida((u) => {
@@ -166,6 +169,10 @@ export function PainelEmprego({
           </ol>
         </section>
       </div>
+
+      {perfil[local] && (
+        <PerfilContratados sexo={perfil[local].sexo ?? []} raca={perfil[local].raca ?? []} noLocal={noLocal} />
+      )}
 
       {/* Passo 3: todos os estados */}
       <details className="rounded-xl border border-borda bg-white p-4">

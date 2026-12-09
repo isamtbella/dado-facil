@@ -188,6 +188,16 @@ export const lerResumoEmprego = () => ler<ResumoEmprego>("emprego/resumo.json");
 export const lerMensalEmprego = () => ler<MensalEmprego>("emprego/mensal.json");
 export const lerSetoresEmprego = () => ler<Record<string, SetorEmprego[]>>("emprego/setores.json");
 export const lerMunicipiosEmprego = () => ler<Record<string, MunicipioEmprego[]>>("emprego/municipios.json");
+export type GrupoEmprego = {
+  grupo: string;
+  admissoes: number;
+  desligamentos: number;
+  saldo: number;
+  salario_medio_admissao: number | null;
+};
+export type PerfilEmprego = Record<string, { sexo?: GrupoEmprego[]; raca?: GrupoEmprego[] }>;
+/** Sexo e cor ou raça nos últimos 12 meses; vazio enquanto o cache do Caged não tiver o perfil. */
+export const lerPerfilEmprego = () => ler<PerfilEmprego>("emprego/perfil.json").catch(() => ({}) as PerfilEmprego);
 
 // ---- Preço dos alimentos ----
 export type LocalAlimentos = {

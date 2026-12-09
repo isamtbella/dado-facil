@@ -145,6 +145,25 @@ models:
           arguments:
             colunas: [local, grupamento]
 
+  - name: stg_emprego_perfil
+    columns:
+      - name: sexo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [homem, mulher, nao_informado]
+      - name: raca
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [branca, preta, parda, amarela, indigena, nao_informada]
+
+  - name: fct_emprego_perfil
+    data_tests:
+      - dbt_utils_unique_combination:
+          arguments:
+            colunas: [local, dimensao, grupo]
+
   - name: fct_emprego_municipios
     data_tests:
       - dbt_utils_unique_combination:

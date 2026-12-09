@@ -8,7 +8,8 @@ por mês publicado:
 Somar os três aproxima o número oficial "com ajustes".
 
 Cada mês publicado é baixado uma vez e guardado já agregado em data/cache/emprego/AAAAMM.csv.gz
-(competência x UF x município x grande setor). O FTP costuma responder só a partir do Brasil: se a
+(competência x UF x município x grande setor), e o perfil (UF x sexo x cor ou raça) em
+data/cache/emprego/perfil/AAAAMM.csv.gz. O FTP costuma responder só a partir do Brasil: se a
 Action (que roda fora do país) não conseguir acessar, o coletor usa o que já está em cache. Para
 alimentar o cache a partir de um computador no Brasil:
 
@@ -43,6 +44,11 @@ COLUNAS = [
     "salario_n",
 ]  # fmt: skip
 SINAL = {"MOV": 1, "FOR": 1, "EXC": -1}
+
+# Perfil de quem foi contratado ou desligado: competência x UF x sexo x cor ou raça, com os códigos
+# do jeito que vêm no arquivo (a tradução fica no dbt, para poder corrigir sem baixar tudo de novo)
+CHAVES_PERFIL = ["competencia", "uf", "sexo", "racacor"]
+COLUNAS_PERFIL = CHAVES_PERFIL + ["admissoes", "desligamentos", "saldo", "salario_soma", "salario_n"]
 
 # seção da CNAE -> grande setor (mesmo agrupamento das publicações do Novo Caged)
 GRUPAMENTO = {"A": "Agropecuária", "F": "Construção", "G": "Comércio"}
@@ -93,7 +99,12 @@ def _baixar(ftp: ftplib.FTP, mes: str, tipo: str, destino: Path) -> Path | None:
 
 def agregar_txt(fonte, sinal: int = 1) -> pd.DataFrame:
     """Agrega um arquivo de microdados (texto, ';', UTF-8, vírgula decimal)."""
-    partes = []
+    return agregar(fonte, sinal)[0]
+
+
+def agregar(fonte, sinal: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Agrega um arquivo de microdados em duas tabelas: por município e setor, e por sexo e cor ou raça."""
+    partes, perfis = [], []
     leitor = pd.read_csv(fonte, sep=";", dtype=str, chunksize=1_000_000, encoding="utf-8")
     for p in leitor:
         p.columns = [_norm(c) for c in p.columns]
@@ -115,15 +126,21 @@ def agregar_txt(fonte, sinal: int = 1) -> pd.DataFrame:
             }
         )
         partes.append(df.groupby(["competencia", "uf", "municipio", "grupamento"], as_index=False).sum())
+        perfil = df.drop(columns=["municipio", "grupamento"]).assign(
+            sexo=p["sexo"].str.strip() if "sexo" in p else "9",
+            racacor=p["racacor"].str.strip() if "racacor" in p else "9",
+        )
+        perfis.append(perfil.groupby(CHAVES_PERFIL, as_index=False).sum())
     if not partes:
-        return pd.DataFrame(columns=COLUNAS)
-    return pd.concat(partes).groupby(["competencia", "uf", "municipio", "grupamento"], as_index=False).sum()
+        return pd.DataFrame(columns=COLUNAS), pd.DataFrame(columns=COLUNAS_PERFIL)
+    geral = pd.concat(partes).groupby(["competencia", "uf", "municipio", "grupamento"], as_index=False).sum()
+    return geral, pd.concat(perfis).groupby(CHAVES_PERFIL, as_index=False).sum()[COLUNAS_PERFIL]
 
 
-def _processar_mes(ftp: ftplib.FTP, mes: str) -> pd.DataFrame:
+def _processar_mes(ftp: ftplib.FTP, mes: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     import py7zr  # importado aqui para os demais módulos não dependerem dele
 
-    partes = []
+    partes, perfis = [], []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         for tipo, sinal in SINAL.items():
@@ -136,11 +153,20 @@ def _processar_mes(ftp: ftplib.FTP, mes: str) -> pd.DataFrame:
                 z.extractall(tmp / tipo)
             arq.unlink()
             for txt in (tmp / tipo).glob("*.txt"):
-                partes.append(agregar_txt(txt, sinal))
+                geral, perfil = agregar(txt, sinal)
+                partes.append(geral)
+                perfis.append(perfil)
             shutil.rmtree(tmp / tipo)
             log.info("Caged %s %s processado", mes, tipo)
     df = pd.concat(partes).groupby(["competencia", "uf", "municipio", "grupamento"], as_index=False).sum()
-    return df[COLUNAS]
+    perfil = pd.concat(perfis).groupby(CHAVES_PERFIL, as_index=False).sum()
+    return df[COLUNAS], perfil[COLUNAS_PERFIL]
+
+
+def _cache_perfil(mes: str) -> Path:
+    pasta = _pasta_cache() / "perfil"
+    pasta.mkdir(exist_ok=True)
+    return pasta / f"{mes}.csv.gz"
 
 
 def municipios() -> pd.DataFrame:
@@ -171,9 +197,12 @@ def atualizar_cache(anos: list[int] | None = None) -> list[str]:
         novos = []
         for mes in publicados:
             destino = _pasta_cache() / f"{mes}.csv.gz"
-            if destino.exists():
+            # meses guardados antes do perfil (sexo e cor ou raça) existir são baixados de novo
+            if destino.exists() and _cache_perfil(mes).exists():
                 continue
-            _processar_mes(ftp, mes).to_csv(destino, index=False, compression="gzip")
+            geral, perfil = _processar_mes(ftp, mes)
+            geral.to_csv(destino, index=False, compression="gzip")
+            perfil.to_csv(_cache_perfil(mes), index=False, compression="gzip")
             novos.append(mes)
         return novos
     finally:
@@ -196,10 +225,23 @@ def coletar() -> dict[str, pd.DataFrame]:
         [pd.read_csv(a, dtype={"competencia": str, "uf": str, "municipio": str}) for a in arquivos],
         ignore_index=True,
     )
-    return {"emprego": emprego, "municipios": municipios()}
+    meses = [a.name.split(".")[0] for a in arquivos]
+    perfis = [_cache_perfil(m) for m in meses if _cache_perfil(m).exists()]
+    perfil = (
+        pd.concat([pd.read_csv(a, dtype=str) for a in perfis], ignore_index=True)
+        if perfis
+        else pd.DataFrame(columns=COLUNAS_PERFIL)
+    )
+    return {"emprego": emprego, "emprego_perfil": perfil, "municipios": municipios()}
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     print("Meses novos no cache:", atualizar_cache() or "nenhum")
+    # Conferência: saldo do último mês por código de sexo e de cor ou raça (comparar com o boletim do MTE)
+    ultimo = sorted((_pasta_cache() / "perfil").glob("*.csv.gz"))[-1]
+    p = pd.read_csv(ultimo, dtype={"sexo": str, "racacor": str})
+    print(f"Perfil {ultimo.name.split('.')[0]}: saldo por sexo", p.groupby("sexo")["saldo"].sum().to_dict())
+    print("  saldo por cor ou raça", p.groupby("racacor")["saldo"].sum().to_dict())
+    print("  admissões por sexo", p.groupby("sexo")["admissoes"].sum().to_dict())
     print("Nomes de municípios:", len(municipios()), "no cache")

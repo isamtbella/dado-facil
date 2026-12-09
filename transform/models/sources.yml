@@ -16,6 +16,8 @@ sources:
         description: Bandeira tarifária acionada em cada mês (ANEEL).
       - name: emprego
         description: Novo Caged agregado por competência, UF (código IBGE), município e grande setor.
+      - name: emprego_perfil
+        description: Novo Caged agregado por competência, UF, sexo e cor ou raça (códigos do arquivo).
       - name: municipios
         description: Nomes dos municípios (IBGE), código de 6 dígitos.
       - name: ipca

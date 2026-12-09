@@ -69,7 +69,7 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         amostra.gerar_energia,
     ),
     "emprego": (
-        {"emprego": novo_caged.COLUNAS, "municipios": ["codigo", "nome"]},
+        {"emprego": novo_caged.COLUNAS, "emprego_perfil": novo_caged.COLUNAS_PERFIL, "municipios": ["codigo", "nome"]},
         novo_caged.coletar,
         amostra.gerar_emprego,
     ),

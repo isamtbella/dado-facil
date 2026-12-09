@@ -334,11 +334,11 @@ def test_energia_publicada(publicado):
 # ------------------------------------------------------------------------------------------
 
 CAGED_EXEMPLO = (
-    "competênciamov;região;uf;município;seção;subclasse;saldomovimentação;salário;horascontratuais\n"
-    "202610;1;11;110020;G;4711302;1;1800,50;44\n"
-    "202610;1;11;110020;G;4711302;1;100000,00;44\n"
-    "202610;1;11;110020;C;1011201;-1;2500,00;44\n"
-    "202609;1;11;110020;F;4120400;1;2200,00;44\n"
+    "competênciamov;região;uf;município;seção;subclasse;saldomovimentação;sexo;raçacor;salário;horascontratuais\n"
+    "202610;1;11;110020;G;4711302;1;3;3;1800,50;44\n"
+    "202610;1;11;110020;G;4711302;1;1;1;100000,00;44\n"
+    "202610;1;11;110020;C;1011201;-1;1;3;2500,00;44\n"
+    "202609;1;11;110020;F;4120400;1;3;6;2200,00;44\n"
 )
 
 
@@ -357,10 +357,23 @@ def test_caged_exclusoes_entram_com_sinal_invertido():
     assert df["saldo"].sum() == -2  # (+1 +1 -1 +1) invertido
 
 
+def test_caged_perfil_por_sexo_e_cor():
+    _, perfil = novo_caged.agregar(io.StringIO(CAGED_EXEMPLO))
+    p = perfil.set_index(["competencia", "sexo", "racacor"])
+    assert p.loc[("202610", "3", "3"), "admissoes"] == 1  # mulher parda
+    assert p.loc[("202610", "3", "3"), "salario_soma"] == 1800.5
+    assert p.loc[("202610", "1", "3"), "desligamentos"] == 1
+    assert perfil["saldo"].sum() == 2  # mesmo saldo do arquivo geral
+    assert list(perfil.columns) == novo_caged.COLUNAS_PERFIL
+
+
 def test_caged_usa_cache_quando_ftp_falha(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
     (tmp_path / "emprego").mkdir()
-    novo_caged.agregar_txt(io.StringIO(CAGED_EXEMPLO)).to_csv(tmp_path / "emprego" / "202610.csv.gz", index=False)
+    geral, perfil = novo_caged.agregar(io.StringIO(CAGED_EXEMPLO))
+    geral.to_csv(tmp_path / "emprego" / "202610.csv.gz", index=False)
+    (tmp_path / "emprego" / "perfil").mkdir()
+    perfil.to_csv(tmp_path / "emprego" / "perfil" / "202610.csv.gz", index=False)
     pd.DataFrame({"codigo": ["110020"], "nome": ["Porto Velho"]}).to_csv(
         tmp_path / "emprego" / "municipios.csv", index=False
     )
@@ -372,6 +385,21 @@ def test_caged_usa_cache_quando_ftp_falha(tmp_path, monkeypatch):
     dados = novo_caged.coletar()
     assert dados["emprego"]["saldo"].sum() == 2
     assert dados["municipios"]["nome"].tolist() == ["Porto Velho"]
+    assert dados["emprego_perfil"]["saldo"].astype(int).sum() == 2
+
+
+def test_emprego_perfil_publicado(publicado):
+    perfil = _ler(publicado, "emprego/perfil.json")
+    assert set(perfil) >= {"BR", "SP"}
+    br = perfil["BR"]
+    assert {g["grupo"] for g in br["sexo"]} == {"homem", "mulher"}
+    assert {g["grupo"] for g in br["raca"]} == {"branca", "preta", "parda", "amarela", "indigena", "nao_informada"}
+    # Brasil = soma dos estados (a amostra não tem UF não identificada)
+    total_uf = sum(g["saldo"] for loc, d in perfil.items() if loc != "BR" for g in d["sexo"])
+    assert sum(g["saldo"] for g in br["sexo"]) == total_uf
+    homem = next(g for g in br["sexo"] if g["grupo"] == "homem")
+    mulher = next(g for g in br["sexo"] if g["grupo"] == "mulher")
+    assert mulher["salario_medio_admissao"] < homem["salario_medio_admissao"]
 
 
 def test_emprego_publicado(publicado):

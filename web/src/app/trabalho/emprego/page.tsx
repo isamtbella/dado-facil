@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelEmprego } from "@/components/emprego/PainelEmprego";
-import { lerMensalEmprego, lerMunicipiosEmprego, lerResumoEmprego, lerSetoresEmprego } from "@/lib/dados";
+import {
+  lerMensalEmprego,
+  lerMunicipiosEmprego,
+  lerPerfilEmprego,
+  lerResumoEmprego,
+  lerSetoresEmprego,
+} from "@/lib/dados";
 
 export const metadata: Metadata = {
   title: "Emprego com carteira assinada",
@@ -10,11 +16,12 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaEmprego() {
-  const [resumo, mensal, setores, municipios] = await Promise.all([
+  const [resumo, mensal, setores, municipios, perfil] = await Promise.all([
     lerResumoEmprego(),
     lerMensalEmprego(),
     lerSetoresEmprego(),
     lerMunicipiosEmprego(),
+    lerPerfilEmprego(),
   ]);
 
   return (
@@ -29,7 +36,7 @@ export default async function PaginaEmprego() {
         </p>
       </header>
 
-      <PainelEmprego resumo={resumo} mensal={mensal} setores={setores} municipios={municipios} />
+      <PainelEmprego resumo={resumo} mensal={mensal} setores={setores} municipios={municipios} perfil={perfil} />
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">

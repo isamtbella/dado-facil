@@ -240,7 +240,31 @@ def gerar_emprego(seed: int = 3, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.Da
                             "salario_n": n,
                         }
                     )
-    return {"emprego": pd.DataFrame(linhas), "municipios": pd.DataFrame(municipios)}
+    emprego = pd.DataFrame(linhas)
+    # Perfil fictício: divide cada UF e mês entre sexo (1 homem, 3 mulher) e cor ou raça (1 a 6)
+    base = emprego.groupby(["competencia", "uf"], as_index=False)[["admissoes", "salario_soma", "salario_n"]].sum()
+    perfil = []
+    for r in base.itertuples():
+        for sexo, ps, fs in (("1", 0.57, 1.0), ("3", 0.43, 0.84)):
+            for raca, pr, fr in (("1", 0.38, 1.15), ("2", 0.09, 0.88), ("3", 0.42, 0.9), ("4", 0.01, 1.2),
+                                 ("5", 0.005, 0.8), ("6", 0.095, 1.0)):  # fmt: skip
+                adm = int(r.admissoes * ps * pr)
+                saldo = int(adm * rnd.uniform(-0.03, 0.06))
+                n = int(r.salario_n * ps * pr)
+                perfil.append(
+                    {
+                        "competencia": r.competencia,
+                        "uf": r.uf,
+                        "sexo": sexo,
+                        "racacor": raca,
+                        "admissoes": adm,
+                        "desligamentos": adm - saldo,
+                        "saldo": saldo,
+                        "salario_soma": round(r.salario_soma * ps * pr * fs * fr, 2),
+                        "salario_n": n,
+                    }  # fmt: skip
+                )
+    return {"emprego": emprego, "emprego_perfil": pd.DataFrame(perfil), "municipios": pd.DataFrame(municipios)}
 
 
 # ---------------------------------------------------------------------------------------------

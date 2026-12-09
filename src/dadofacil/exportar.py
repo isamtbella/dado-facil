@@ -375,6 +375,21 @@ def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
         if str(nome).isdigit():  # sem o nome do IBGE: melhor dizer que é um código do que mostrar só números
             nome = f"Município (código IBGE {nome})"
         municipios.setdefault(local, []).append({"nome": nome, "uf": uf, "saldo": int(saldo), "admissoes": int(adm)})
+    perfil: dict[str, dict[str, list]] = {}
+    for local, dimensao, grupo, adm, desl, saldo, sal, n in con.execute(
+        "select local, dimensao, grupo, admissoes, desligamentos, saldo, salario_medio_admissao, salario_n "
+        "from marts.fct_emprego_perfil order by local, dimensao, admissoes desc"
+    ).fetchall():
+        perfil.setdefault(local, {}).setdefault(dimensao, []).append(
+            {
+                "grupo": grupo,
+                "admissoes": int(adm),
+                "desligamentos": int(desl),
+                "saldo": int(saldo),
+                # média de poucos salários oscila demais: só a partir de 30 admissões com salário válido
+                "salario_medio_admissao": None if sal is None or n < 30 else int(sal),
+            }
+        )
     return {
         "emprego/resumo.json": {
             "mes_ref": {
@@ -387,6 +402,7 @@ def _emprego(con: duckdb.DuckDBPyConnection) -> dict:
         "emprego/mensal.json": mensal,
         "emprego/setores.json": setores,
         "emprego/municipios.json": municipios,
+        "emprego/perfil.json": perfil,
     }
 
 
