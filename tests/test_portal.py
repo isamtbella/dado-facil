@@ -1082,3 +1082,11 @@ def test_vra_guarda_contagens_para_o_modelo():
     _, modelo = anac_vra.agregar_tudo(anac_vra.ler_vra(VRA_EXEMPLO.encode("utf-8-sig")), 2026, 8, tolerancia=15)
     assert list(modelo.columns) == anac_vra.COLUNAS_MODELO
     assert (modelo["no_horario"] + modelo["atrasados"]).sum() > 0
+
+
+def test_cnes_aceita_arquivo_com_codificacao_misturada():
+    texto = CNES_EXEMPLO.replace("UBS AGENOR DE CARVALHO", "UBS SÃO JOÃO")
+    # começa em UTF-8 e tem um byte solto de latin-1 (espaço especial 0xA0) numa linha
+    dados = texto.encode("utf-8").replace(b"RIO MADEIRA", b"RIO\xa0MADEIRA")
+    aps = cnes_ubs.ler(dados, "cnes.csv")
+    assert "UBS SÃO JOÃO" in set(aps["nome"]) and len(aps) == 2

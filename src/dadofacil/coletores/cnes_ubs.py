@@ -102,15 +102,20 @@ def ler(conteudo: bytes, nome: str = "cnes.zip") -> pd.DataFrame:
     dados, arquivo = _abrir_csv(conteudo, nome)
     amostra = dados[:5000].decode("latin-1")
     sep = ";" if amostra.count(";") > amostra.count(",") else ","
-    encoding = "utf-8"
+    # O arquivo pode misturar UTF-8 com alguns bytes em latin-1: decide olhando o arquivo inteiro
     try:
-        dados[:200_000].decode("utf-8")
+        dados.decode("utf-8")
+        encoding, erros = "utf-8", "strict"
     except UnicodeDecodeError:
-        encoding = "latin-1"
-    cabecalho = pd.read_csv(io.BytesIO(dados), sep=sep, nrows=0, encoding=encoding).columns.tolist()
+        trocados = dados.decode("utf-8", errors="replace").count("\ufffd")
+        encoding, erros = ("utf-8", "replace") if trocados < 5000 else ("latin-1", "strict")
+    cabecalho = pd.read_csv(io.BytesIO(dados), sep=sep, nrows=0, encoding=encoding, encoding_errors=erros)
+    cabecalho = cabecalho.columns.tolist()
     mapa = mapear_colunas(cabecalho)
-    log.info("CNES %s: separador %r, %s; colunas %s", arquivo, sep, encoding, mapa)
-    df = pd.read_csv(io.BytesIO(dados), sep=sep, encoding=encoding, dtype=str, usecols=list(mapa.values()))
+    log.info("CNES %s: separador %r, %s (%s); colunas %s", arquivo, sep, encoding, erros, mapa)
+    df = pd.read_csv(
+        io.BytesIO(dados), sep=sep, encoding=encoding, encoding_errors=erros, dtype=str, usecols=list(mapa.values())
+    )
     df = df.rename(columns={v: k for k, v in mapa.items()})
     df["tipo"] = df["tipo"].str.strip().str.zfill(2)
     aps = df[df["tipo"].isin(TIPOS)].copy()
