@@ -1,0 +1,300 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Droplets, Recycle, Toilet } from "lucide-react";
+import type { BlocoSaneamento, CorRaca, ResumoSaneamento, SaneamentoUf } from "@/lib/dados";
+import { useUfPreferida } from "@/lib/estado";
+import { ESTADOS } from "@/lib/estados";
+import { numero } from "@/lib/formato";
+
+const NOMES_UF = Object.fromEntries(ESTADOS);
+const pct = (v: number | null | undefined) => (v == null ? "—" : `${numero(v, 1)}%`);
+
+// Posição de cada indicador no vetor do JSON
+const AGUA = 0;
+const ESGOTO = 1;
+const ESGOTO_ADEQUADO = 2;
+const LIXO = 3;
+
+const TEMAS = [
+  {
+    i: AGUA,
+    titulo: "Água da rede",
+    icone: Droplets,
+    frase: "das pessoas têm a rede geral como principal fonte de água",
+  },
+  {
+    i: ESGOTO,
+    titulo: "Rede de esgoto",
+    icone: Toilet,
+    frase: "das pessoas moram em casa ligada à rede de esgoto",
+  },
+  {
+    i: LIXO,
+    titulo: "Lixo coletado",
+    icone: Recycle,
+    frase: "das pessoas têm o lixo recolhido pelo serviço de limpeza",
+  },
+] as const;
+
+const CORES: { chave: Exclude<CorRaca, "total">; nome: string }[] = [
+  { chave: "branca", nome: "Brancas" },
+  { chave: "preta", nome: "Pretas" },
+  { chave: "parda", nome: "Pardas" },
+  { chave: "indigena", nome: "Indígenas" },
+  { chave: "amarela", nome: "Amarelas" },
+];
+
+type Coluna = "nome" | typeof AGUA | typeof ESGOTO | typeof LIXO;
+
+export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
+  const [uf, setUf] = useState("");
+  const [dadosUf, setDadosUf] = useState<SaneamentoUf | null>(null);
+  const [municipio, setMunicipio] = useState("");
+  const [ordem, setOrdem] = useState<{ coluna: Coluna; desc: boolean }>({ coluna: ESGOTO, desc: false });
+  const salvar = useUfPreferida((u) => {
+    if (u === "" || resumo.ufs[u]) setUf(u);
+  });
+
+  useEffect(() => {
+    if (!uf) return;
+    let ativo = true;
+    fetch(`/dados/saneamento/uf/${uf}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: SaneamentoUf | null) => {
+        if (!ativo || !d) return;
+        setDadosUf(d);
+        setMunicipio(d.capital ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, [uf]);
+
+  const municipios = useMemo(() => (uf && dadosUf?.uf === uf ? dadosUf.municipios : []), [uf, dadosUf]);
+  const cidade = municipios.find((m) => m.codigo === municipio);
+  const blocoUf = uf ? resumo.ufs[uf] : undefined;
+  // O que aparece em destaque: a cidade escolhida, senão o estado, senão o Brasil
+  const [onde, b]: [string, BlocoSaneamento] = cidade
+    ? [cidade.nome, cidade]
+    : blocoUf
+      ? [NOMES_UF[uf], blocoUf]
+      : ["Brasil", resumo.brasil];
+  const comparacoes = [
+    ...(cidade && blocoUf ? [[NOMES_UF[uf], blocoUf] as const] : []),
+    ...(uf ? [["Brasil", resumo.brasil] as const] : []),
+  ];
+
+  const linhas = useMemo(() => {
+    const valor = (m: (typeof municipios)[number]) =>
+      ordem.coluna === "nome" ? null : (m.total?.[ordem.coluna] ?? null);
+    return [...municipios].sort((a, b) => {
+      if (ordem.coluna === "nome") return a.nome.localeCompare(b.nome, "pt-BR") * (ordem.desc ? -1 : 1);
+      const va = valor(a);
+      const vb = valor(b);
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * (ordem.desc ? -1 : 1) || a.nome.localeCompare(b.nome, "pt-BR");
+    });
+  }, [municipios, ordem]);
+
+  const coresComDado = CORES.filter((c) => b[c.chave]);
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="no-lugar" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <div className="flex flex-wrap gap-4">
+          <div className="w-full min-w-0 sm:w-auto">
+            <label htmlFor="uf-saneamento" className="block text-sm font-medium text-suave">
+              Estado
+            </label>
+            <select
+              id="uf-saneamento"
+              value={uf}
+              onChange={(e) => {
+                setUf(e.target.value);
+                setMunicipio("");
+                salvar(e.target.value || null);
+              }}
+              className="mt-1 w-full max-w-full rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold sm:w-auto"
+            >
+              <option value="">Brasil</option>
+              {ESTADOS.filter(([s]) => resumo.ufs[s]).map(([s, nome]) => (
+                <option key={s} value={s}>
+                  {nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          {municipios.length > 0 && (
+            <div className="w-full min-w-0 sm:w-auto">
+              <label htmlFor="municipio-saneamento" className="block text-sm font-medium text-suave">
+                Cidade
+              </label>
+              <select
+                id="municipio-saneamento"
+                value={municipio}
+                onChange={(e) => setMunicipio(e.target.value)}
+                className="mt-1 w-full max-w-full rounded-lg border border-borda bg-white px-3 py-2 text-lg font-semibold sm:w-auto"
+              >
+                <option value="">Estado inteiro</option>
+                {municipios.map((m) => (
+                  <option key={m.codigo} value={m.codigo}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <h2 id="no-lugar" className="mt-6 text-2xl font-semibold">
+          {onde}
+        </h2>
+        {b.pop != null && (
+          <p className="mt-1 text-base text-suave">{numero(b.pop)} moradores em casas e apartamentos no Censo 2022.</p>
+        )}
+
+        <div className="mt-5 grid gap-4 text-left md:grid-cols-3">
+          {TEMAS.map((t) => {
+            const Icone = t.icone;
+            return (
+              <article key={t.titulo} className="rounded-xl border border-borda p-5">
+                <h3 className="flex items-center gap-2 text-lg font-semibold">
+                  <Icone size={22} className="text-marca-700" aria-hidden="true" />
+                  {t.titulo}
+                </h3>
+                <p className="mt-3 text-4xl font-bold tabular-nums">{pct(b.total?.[t.i])}</p>
+                <p className="mt-1 text-base text-suave">{t.frase}.</p>
+                {t.i === ESGOTO && (
+                  <p className="mt-2 text-base">
+                    Contando também a fossa séptica: <strong>{pct(b.total?.[ESGOTO_ADEQUADO])}</strong>
+                  </p>
+                )}
+                {comparacoes.length > 0 && (
+                  <ul className="mt-3 space-y-1 border-t border-borda pt-3 text-base text-suave">
+                    {comparacoes.map(([nome, c]) => (
+                      <li key={nome} className="flex justify-between gap-3">
+                        <span>{nome}</span>
+                        <span className="font-semibold tabular-nums text-texto">{pct(c.total?.[t.i])}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="cor-raca" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="cor-raca" className="text-2xl font-semibold">
+          Por cor ou raça, em {onde}
+        </h2>
+        <p className="mt-1 text-base text-suave">
+          O Censo pergunta a cor ou raça de cada morador. Aqui dá para ver se o acesso muda de um grupo para outro.
+        </p>
+        {coresComDado.length === 0 ? (
+          <p className="mt-4 text-base">Não há moradores suficientes em cada grupo para comparar neste lugar.</p>
+        ) : (
+          <div className="mt-5 grid gap-6 text-left md:grid-cols-3">
+            {TEMAS.map((t) => (
+              <div key={t.titulo}>
+                <h3 className="text-lg font-semibold">{t.titulo}</h3>
+                <ul className="mt-3 space-y-3">
+                  {[{ chave: "total" as const, nome: "Todas as pessoas" }, ...coresComDado].map((c) => {
+                    const v = b[c.chave]?.[t.i] ?? null;
+                    return (
+                      <li key={c.chave}>
+                        <div className="flex justify-between gap-3 text-base">
+                          <span className={c.chave === "total" ? "font-semibold" : ""}>{c.nome}</span>
+                          <span className="font-semibold tabular-nums">{pct(v)}</span>
+                        </div>
+                        <div className="mt-1 h-2.5 rounded-full bg-slate-100" aria-hidden="true">
+                          <div
+                            className={`h-2.5 rounded-full ${c.chave === "total" ? "bg-slate-500" : "bg-marca-600"}`}
+                            style={{ width: `${v ?? 0}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-5 text-left text-sm text-suave">
+          Grupos com menos de 100 moradores no lugar escolhido não aparecem, porque o percentual fica instável.
+        </p>
+      </section>
+
+      {municipios.length > 0 && (
+        <details className="rounded-xl border border-borda bg-white p-4">
+          <summary className="cursor-pointer font-semibold text-marca-700">
+            Comparar todas as cidades de {NOMES_UF[uf]}
+          </summary>
+          <p className="mt-3 text-left text-sm text-suave">
+            Toque no nome de uma coluna para ordenar. Começa pelas cidades com menos rede de esgoto.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-base">
+              <thead className="border-b border-borda text-sm text-suave">
+                <tr>
+                  {[
+                    { chave: "nome" as const, nome: "Cidade" },
+                    ...TEMAS.map((t) => ({ chave: t.i, nome: t.titulo })),
+                  ].map((col, i) => {
+                    const ativa = ordem.coluna === col.chave;
+                    const Seta = !ativa ? ArrowUpDown : ordem.desc ? ArrowDown : ArrowUp;
+                    return (
+                      <th
+                        key={col.chave}
+                        aria-sort={ativa ? (ordem.desc ? "descending" : "ascending") : "none"}
+                        className={`py-2 font-medium ${i === 0 ? "pr-4" : "px-2 text-center"}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOrdem((o) =>
+                              o.coluna === col.chave ? { ...o, desc: !o.desc } : { coluna: col.chave, desc: false },
+                            )
+                          }
+                          className={`inline-flex min-h-11 items-center gap-1 rounded-md px-2 hover:bg-marca-50 ${
+                            ativa ? "font-semibold text-texto" : ""
+                          }`}
+                        >
+                          {col.nome}
+                          <Seta size={16} aria-hidden="true" className={ativa ? "text-marca-700" : "opacity-50"} />
+                        </button>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((m) => (
+                  <tr
+                    key={m.codigo}
+                    className={`border-b border-borda/70 ${m.codigo === municipio ? "bg-marca-50 font-semibold" : ""}`}
+                  >
+                    <td className="py-2 pr-4">{m.nome}</td>
+                    {TEMAS.map((t) => (
+                      <td
+                        key={t.i}
+                        className={`px-2 py-2 text-center tabular-nums ${ordem.coluna === t.i ? "font-semibold" : ""}`}
+                      >
+                        {pct(m.total?.[t.i])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

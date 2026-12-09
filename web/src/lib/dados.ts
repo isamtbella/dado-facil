@@ -292,3 +292,22 @@ export type ResumoRodovias = {
 };
 export type RodoviasUf = BlocoRodovias & { data_ref: string; uf: string };
 export const lerResumoRodovias = () => ler<ResumoRodovias>("rodovias/resumo.json");
+
+// ---- Água, esgoto e lixo (Censo 2022) ----
+export type CorRaca = "total" | "branca" | "preta" | "parda" | "indigena" | "amarela";
+// [água da rede geral, esgoto em rede, esgoto em rede ou fossa séptica, lixo coletado], em %
+export type IndicadoresSaneamento = [number | null, number | null, number | null, number | null];
+export type BlocoSaneamento = {
+  pop: number | null;
+  pop_cor?: Partial<Record<CorRaca, number>>;
+} & Partial<Record<CorRaca, IndicadoresSaneamento>>;
+export type ResumoSaneamento = {
+  fonte: string;
+  ano: number;
+  brasil: BlocoSaneamento;
+  ufs: Record<string, BlocoSaneamento>;
+};
+export type MunicipioSaneamento = BlocoSaneamento & { codigo: string; nome: string };
+export type SaneamentoUf = { uf: string; capital: string | null; municipios: MunicipioSaneamento[] };
+/** Volta null enquanto os dados do Censo ainda não foram gerados (o coletor roda uma vez, à mão). */
+export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);

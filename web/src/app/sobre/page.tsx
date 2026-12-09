@@ -10,6 +10,7 @@ import {
   lerResumoVoos,
   lerQualidadeAr,
   lerResumoRodovias,
+  lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
@@ -32,19 +33,21 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias] = await Promise.all([
-    lerMetadados(),
-    lerSituacao(),
-    lerResumoQueimadas(),
-    lerResumoVoos(),
-    lerResumoEnergia(),
-    lerResumoEmprego(),
-    lerResumoAlimentos(),
-    lerTarifas(),
-    lerResumoCombustiveis(),
-    lerQualidadeAr(),
-    lerResumoRodovias(),
-  ]);
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento] =
+    await Promise.all([
+      lerMetadados(),
+      lerSituacao(),
+      lerResumoQueimadas(),
+      lerResumoVoos(),
+      lerResumoEnergia(),
+      lerResumoEmprego(),
+      lerResumoAlimentos(),
+      lerTarifas(),
+      lerResumoCombustiveis(),
+      lerQualidadeAr(),
+      lerResumoRodovias(),
+      lerResumoSaneamento(),
+    ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
   const fontes = [
@@ -128,6 +131,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(saneamento
+      ? [
+          {
+            tema: "Água, esgoto e lixo",
+            href: "/saneamento/",
+            fonte: "Censo Demográfico (IBGE)",
+            ritmo: "a cada Censo",
+            dados: String(saneamento.ano),
+            modulo: "saneamento",
+            fixo: "Último Censo",
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -183,7 +199,11 @@ export default async function Sobre() {
                   <td className="px-4 py-3 text-center text-suave">{f.ritmo}</td>
                   <td className="px-4 py-3 text-center tabular-nums">{f.dados}</td>
                   <td className="py-3 pl-4 text-center">
-                    <Situacao m={modulos[f.modulo]} />
+                    {"fixo" in f ? (
+                      <span className="font-medium text-green-700">{f.fixo}</span>
+                    ) : (
+                      <Situacao m={modulos[f.modulo]} />
+                    )}
                   </td>
                 </tr>
               ))}

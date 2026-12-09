@@ -15,6 +15,7 @@ A pessoa escolhe o estado uma vez (fica salvo só no aparelho) e a página inici
 - **Preço dos alimentos**: quanto cada alimento subiu ou caiu no mês e em 12 meses, contra a inflação geral. Fonte: [IPCA do IBGE](https://sidra.ibge.gov.br/tabela/7060) (SIDRA, tabela 7060).
 - **Acidentes nas rodovias federais**: mortes, feridos graves e acidentes nas BRs por estado, contra o mesmo período do ano anterior, trechos de 10 km com mais mortes, principais causas e horários. Fonte: [dados abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf) (acidentes agrupados por ocorrência).
 - **Impostos do seu estado**: ICMS geral e IPVA de cada estado (tabela conferida à mão, em `web/src/lib/impostos.ts`), o ICMS fixo dos combustíveis e quem cobra cada imposto (União, estado ou município).
+- **Água, esgoto e lixo**: quanto da população de cada cidade e estado tem água da rede, esgoto em rede (ou fossa séptica) e lixo coletado, também por cor ou raça. Fonte: [Censo Demográfico 2022 do IBGE](https://sidra.ibge.gov.br/pesquisa/censo-demografico/demografico-2022/universo-caracteristicas-dos-domicilios) (resultados do universo).
 - **Combustíveis e gás**: preço médio da gasolina, etanol, diesel S10 e botijão de gás por cidade e estado, se compensa o etanol, quanto do preço é ICMS e os postos com menor preço na pesquisa. Fonte: [Levantamento de Preços da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
 
 ## Como funciona
@@ -68,6 +69,7 @@ Depois, rode a Action **Atualizar dados** pelo botão *Run workflow* (o *Re-run*
 - **Alimentos**: o IPCA cobre 16 áreas do país. Nos estados fora da pesquisa (Rondônia, por exemplo) o site mostra o número do Brasil e avisa.
 - **ICMS geral e IPVA**: mudam por lei estadual, em geral no início do ano. Confira uma vez por ano e atualize `web/src/lib/impostos.ts` (e a data de conferência no mesmo arquivo).
 - **ICMS dos combustíveis**: valor fixo por litro/kg definido pelo Confaz uma vez por ano (em geral anunciado em setembro ou outubro). Quando sair o novo convênio, acrescente uma linha em `web/src/lib/impostos.ts`.
+- **Água, esgoto e lixo**: o Censo é uma foto de 2022, então fica fora da atualização semanal. O coletor roda uma vez, num computador no Brasil, e grava direto em `web/public/dados/saneamento/`: `python -m dadofacil.coletores.ibge_saneamento`, depois `git add web/public/dados/saneamento`. Grupos de cor ou raça com menos de 100 moradores no lugar não aparecem.
 - **Rodovias**: vale só para as BRs atendidas pela PRF; os links dos arquivos (no Google Drive) são lidos da página da PRF a cada coleta.
 
 ---

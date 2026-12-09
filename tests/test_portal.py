@@ -637,3 +637,143 @@ def test_tarifas_mesma_resolucao_dividida_nao_conta_como_reajuste():
     # antes do reajuste de março: a vigente é a de 2025, com a data original
     v = aneel_tarifas.tarifa_vigente(res, date(2026, 2, 1)).iloc[0]
     assert (v["inicio"], v["inicio_anterior"]) == ("2025-03-15", "2024-03-15")
+
+
+# ---- Saneamento (Censo 2022) ----
+from dadofacil.coletores import ibge_saneamento as san  # noqa: E402
+
+META_ESGOTO = {
+    "variaveis": [
+        {"id": 1, "nome": "Percentual de moradores", "unidade": "%"},
+        {"id": 2, "nome": "Moradores em domicílios particulares permanentes ocupados", "unidade": "Pessoas"},
+    ],
+    "classificacoes": [
+        {
+            "id": 58,
+            "nome": "Grupos de idade",
+            "categorias": [{"id": 95253, "nome": "Total"}, {"id": 1, "nome": "0 a 4 anos"}],
+        },
+        {
+            "id": 86,
+            "nome": "Cor ou raça",
+            "categorias": [
+                {"id": 95251, "nome": "Total"},
+                {"id": 2776, "nome": "Branca"},
+                {"id": 2777, "nome": "Preta"},
+                {"id": 2779, "nome": "Parda"},
+                {"id": 2780, "nome": "Indígena"},
+            ],
+        },
+        {
+            "id": 11558,
+            "nome": "Tipo de esgotamento sanitário",
+            "categorias": [
+                {"id": 46290, "nome": "Total"},
+                {"id": 92855, "nome": "Rede geral, rede pluvial ou fossa ligada à rede"},
+                {"id": 92856, "nome": "Fossa séptica ou fossa filtro não ligada à rede"},
+                {"id": 92857, "nome": "Fossa rudimentar ou buraco"},
+            ],
+        },
+    ],
+}
+
+
+def _resultado(cor_id, cor_nome, tema_id, tema_nome, valores):
+    return {
+        "classificacoes": [
+            {"id": "58", "nome": "Grupos de idade", "categoria": {"95253": "Total"}},
+            {"id": "86", "nome": "Cor ou raça", "categoria": {cor_id: cor_nome}},
+            {"id": "11558", "nome": "Tipo de esgotamento sanitário", "categoria": {tema_id: tema_nome}},
+        ],
+        "series": [
+            {"localidade": {"id": loc, "nivel": {}, "nome": nome}, "serie": {"2022": v}} for loc, nome, v in valores
+        ],
+    }
+
+
+def test_saneamento_consulta_escolhe_moradores_e_categorias():
+    variavel, info = san.montar_consulta(META_ESGOTO, r"tipo de esgotamento sanitario", san.TEMAS["esgoto"][2])
+    assert variavel == "2"
+    assert info["classificacao"] == "58[95253]|86[all]|11558[46290,92855,92856]"
+    assert info["categorias"] == {"esgoto_rede": {"92855"}, "esgoto_adequado": {"92855", "92856"}}
+
+
+def test_saneamento_soma_categorias_e_calcula_percentuais():
+    _, info = san.montar_consulta(META_ESGOTO, r"tipo de esgotamento sanitario", san.TEMAS["esgoto"][2])
+    pv = ("1100205", "Porto Velho - RO")
+    resposta = [
+        {
+            "resultados": [
+                _resultado("95251", "Total", "46290", "Total", [(*pv, "1000")]),
+                _resultado("95251", "Total", "92855", "Rede geral", [(*pv, "300")]),
+                _resultado("95251", "Total", "92856", "Fossa séptica", [(*pv, "200")]),
+                _resultado("2780", "Indígena", "46290", "Total", [(*pv, "50")]),
+                _resultado("2780", "Indígena", "92855", "Rede geral", [(*pv, "-")]),
+            ]
+        }
+    ]
+    valores = san.ler_valores(resposta, info)
+    assert valores.pop("_nomes") == {"1100205": "Porto Velho - RO"}
+    assert valores["1100205"]["total"] == {"total": 1000, "esgoto_rede": 300, "esgoto_adequado": 500}
+    assert valores["1100205"]["indigena"]["esgoto_rede"] == 0  # "-" no SIDRA é zero
+
+    dados = {
+        "total": {
+            "total_agua": 1000,
+            "agua": 900,
+            "total_esgoto": 1000,
+            "esgoto_rede": 300,
+            "esgoto_adequado": 500,
+            "total_lixo": 1000,
+            "lixo": 950,
+        },
+        "indigena": {"total_agua": 50, "agua": 10},  # poucos moradores: fica de fora
+    }
+    assert san.bloco(dados) == {"pop": 1000, "total": [90.0, 30.0, 50.0, 95.0]}
+
+
+def test_saneamento_arquivos_por_estado(tmp_path):
+    linha = {
+        "total_agua": 200,
+        "agua": 100,
+        "total_esgoto": 200,
+        "esgoto_rede": 50,
+        "esgoto_adequado": 80,
+        "total_lixo": 200,
+        "lixo": 190,
+    }
+    locais = {
+        "1": {"nome": "Brasil", "total": linha, "parda": linha},
+        "11": {"nome": "Rondônia", "total": linha},
+        "1100205": {"nome": "Porto Velho - RO", "total": linha},
+        "1100015": {"nome": "Alta Floresta D'Oeste - RO", "total": linha},
+    }
+    arquivos = san.montar_arquivos(locais)
+    assert set(arquivos) == {"saneamento/resumo.json", "saneamento/uf/RO.json"}
+    resumo = arquivos["saneamento/resumo.json"]
+    assert resumo["brasil"]["parda"] == [50.0, 25.0, 40.0, 95.0]
+    assert resumo["brasil"]["pop_cor"] == {"parda": 200}
+    ro = arquivos["saneamento/uf/RO.json"]
+    assert ro["capital"] == "1100205"
+    assert [m["nome"] for m in ro["municipios"]] == ["Alta Floresta D'Oeste", "Porto Velho"]
+    san.gravar(arquivos, tmp_path)
+    assert json.loads((tmp_path / "saneamento" / "uf" / "RO.json").read_text())["uf"] == "RO"
+
+
+def test_saneamento_descobre_tabela_pelo_nome():
+    catalogo = [
+        {
+            "id": "CD",
+            "agregados": [
+                {"id": "6892", "nome": "Domicílios particulares permanentes ocupados, por destino do lixo"},
+                {
+                    "id": "9999",
+                    "nome": "Moradores em domicílios particulares permanentes ocupados, por destino do lixo, "
+                    "segundo grupos de idade e cor ou raça",
+                },
+            ],
+        }
+    ]
+    assert san.descobrir_tabela(catalogo, san.TEMAS["lixo"][0], None) == 9999
+    with pytest.raises(RuntimeError):
+        san.descobrir_tabela([], san.TEMAS["lixo"][0], None)

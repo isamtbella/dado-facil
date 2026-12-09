@@ -8,12 +8,13 @@ import {
   lerResumoEmprego,
   lerResumoEnergia,
   lerResumoQueimadas,
+  lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
-import type { BlocoRodovias, Produtos } from "@/lib/dados";
+import type { BlocoRodovias, BlocoSaneamento, Produtos } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { dataBR, numero } from "@/lib/formato";
 
@@ -51,18 +52,31 @@ function resumoRodovias(onde: string, r: Pick<BlocoRodovias, "ano" | "ano_anteri
   };
 }
 
+const pct0 = (v: number | null | undefined) => (v == null ? "—" : `${numero(v, 0)}%`);
+
+function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
+  const [agua, esgoto, , lixo] = b.total ?? [null, null, null, null];
+  return {
+    onde,
+    destaque: `${pct0(esgoto)} com rede de esgoto`,
+    detalhe: `água da rede: ${pct0(agua)} · lixo coletado: ${pct0(lixo)}`,
+  };
+}
+
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias] = await Promise.all([
-    lerSituacao(),
-    lerResumoQueimadas(),
-    lerResumoVoos(),
-    lerResumoEnergia(),
-    lerResumoEmprego(),
-    lerResumoAlimentos(),
-    lerTarifas(),
-    lerResumoCombustiveis(),
-    lerResumoRodovias(),
-  ]);
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento] =
+    await Promise.all([
+      lerSituacao(),
+      lerResumoQueimadas(),
+      lerResumoVoos(),
+      lerResumoEnergia(),
+      lerResumoEmprego(),
+      lerResumoAlimentos(),
+      lerTarifas(),
+      lerResumoCombustiveis(),
+      lerResumoRodovias(),
+      lerResumoSaneamento(),
+    ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
     Object.fromEntries(ufs.map((uf) => [uf, f(uf)]).filter(([, r]) => r)) as Record<string, Resumo>;
@@ -220,6 +234,23 @@ export default async function Inicio() {
         rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
       ),
     },
+    ...(saneamento
+      ? [
+          {
+            href: "/saneamento/",
+            categoria: "Saneamento",
+            titulo: "Água, esgoto e lixo",
+            icone: "saneamento" as const,
+            dataDados: `Censo ${saneamento.ano}`,
+            brasil: resumoSaneamento("Brasil", saneamento.brasil),
+            porUf: porUf((uf) =>
+              saneamento.ufs[uf]
+                ? resumoSaneamento(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, saneamento.ufs[uf])
+                : null,
+            ),
+          },
+        ]
+      : []),
     {
       href: "/impostos/",
       categoria: "Impostos",
