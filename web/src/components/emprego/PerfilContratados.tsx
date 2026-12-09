@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { GrupoEmprego } from "@/lib/dados";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO } from "./GraficoSaldo";
@@ -18,7 +19,7 @@ const ORDEM = ["homem", "mulher", "branca", "preta", "parda", "indigena", "amare
 const moeda = (v: number | null) => (v == null ? "—" : `R$ ${numero(v)}`);
 const sinal = (v: number) => `${v > 0 ? "+" : ""}${numero(v)}`;
 
-function Grupos({ grupos, titulo }: { grupos: GrupoEmprego[]; titulo: string }) {
+function Grupos({ grupos, titulo, extra }: { grupos: GrupoEmprego[]; titulo: string; extra?: ReactNode }) {
   const total = grupos.reduce((s, g) => s + g.admissoes, 0) || 1;
   const visiveis = grupos
     .filter((g) => ORDEM.includes(g.grupo))
@@ -53,11 +54,12 @@ function Grupos({ grupos, titulo }: { grupos: GrupoEmprego[]; titulo: string }) 
           </li>
         ))}
       </ul>
-      {semInfo > 0 && (
+      {(100 * semInfo) / total >= 0.05 && (
         <p className="mt-3 text-sm text-suave">
           {numero((100 * semInfo) / total, 1)}% das contratações vieram sem essa informação e ficam fora da lista.
         </p>
       )}
+      {extra}
     </div>
   );
 }
@@ -82,21 +84,28 @@ export function PerfilContratados({
       <p className="mt-1 text-base text-suave">
         Salário médio de admissão, parte das contratações e saldo nos últimos 12 meses, por sexo e por cor ou raça.
       </p>
-      {diferenca != null && diferenca !== 0 && (
-        <p className="mt-4 rounded-xl bg-slate-50 p-4 text-left text-lg">
-          {diferenca > 0 ? (
-            <>
-              Mulheres foram contratadas ganhando, em média, <strong>{diferenca}% menos</strong> que homens.
-            </>
-          ) : (
-            <>
-              Mulheres foram contratadas ganhando, em média, <strong>{-diferenca}% mais</strong> que homens.
-            </>
-          )}
-        </p>
-      )}
       <div className="mt-5 grid gap-8 md:grid-cols-2">
-        {sexo.length > 0 && <Grupos grupos={sexo} titulo="Por sexo" />}
+        {sexo.length > 0 && (
+          <Grupos
+            grupos={sexo}
+            titulo="Por sexo"
+            extra={
+              diferenca != null && h && m ? (
+                <div className="mt-5 rounded-xl border border-borda bg-slate-50 p-4">
+                  <p className="text-sm font-medium text-suave">Diferença no salário de entrada</p>
+                  <p className="mt-1 text-2xl font-bold">
+                    {diferenca === 0
+                      ? "Praticamente igual"
+                      : `Mulheres: ${Math.abs(diferenca)}% ${diferenca > 0 ? "a menos" : "a mais"}`}
+                  </p>
+                  <p className="mt-1 text-base">
+                    Em média, mulheres foram contratadas com {moeda(m)} e homens com {moeda(h)}.
+                  </p>
+                </div>
+              ) : null
+            }
+          />
+        )}
         {raca.length > 0 && <Grupos grupos={raca} titulo="Por cor ou raça" />}
       </div>
       <p className="mt-5 text-left text-sm text-suave">
