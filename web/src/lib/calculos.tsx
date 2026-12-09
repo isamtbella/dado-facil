@@ -226,6 +226,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  desastres: {
+    fonte: "Atlas Digital de Desastres no Brasil (Ministério da Integração e do Desenvolvimento Regional), a partir do S2iD.",
+    itens: [
+      {
+        titulo: "Últimos 10 anos",
+        texto:
+          "Os números em destaque contam os registros dos 10 anos mais recentes da base, pela data do desastre. O total desde o início da base aparece na planilha.",
+      },
+      {
+        titulo: "Um registro, um desastre",
+        texto:
+          "Cada registro é um desastre informado por uma prefeitura, com um número de protocolo. Registros repetidos com o mesmo protocolo contam uma vez. Uma mesma chuva que atinge várias cidades vira um registro em cada uma.",
+      },
+      {
+        titulo: "Fora de casa",
+        texto:
+          "Desabrigados + desalojados, somados em todos os registros do período. A mesma pessoa pode contar mais de uma vez se saiu de casa em desastres diferentes.",
+      },
+      {
+        titulo: "Tipos",
+        texto:
+          "A classificação é a do Atlas, baseada na Classificação e Codificação Brasileira de Desastres (Cobrade): estiagem e seca, enxurradas, chuvas intensas, inundações, alagamentos, vendavais, granizo, deslizamentos (movimento de massa) e outros.",
+      },
+    ],
+  },
   saneamento: {
     fonte: "Censo Demográfico 2022 do IBGE (resultados do universo) e SINISA, do Ministério das Cidades.",
     itens: [

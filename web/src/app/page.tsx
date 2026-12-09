@@ -14,13 +14,14 @@ import {
   lerResumoQueimadas,
   lerResumoFarmacia,
   lerResumoUbs,
+  lerResumoDesastres,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
-import type { BlocoRodovias, BlocoSaneamento, Produtos } from "@/lib/dados";
+import type { BlocoRodovias, BlocoSaneamento, NumerosDesastres, Produtos } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
@@ -62,6 +63,15 @@ function resumoRodovias(onde: string, r: Pick<BlocoRodovias, "ano" | "ano_anteri
 
 const pct0 = (v: number | null | undefined) => (v == null ? "—" : `${numero(v, 0)}%`);
 
+function resumoDesastres(onde: string, n: NumerosDesastres & { tipo_mais_comum?: string | null }): Resumo {
+  const tipo = n.tipo_mais_comum ?? n.por_tipo?.[0]?.[0];
+  return {
+    onde,
+    destaque: `${numero(n.eventos)} desastres registrados`,
+    detalhe: `${tipo ? `mais comum: ${tipo.toLowerCase()} · ` : ""}${numero(n.fora_de_casa)} pessoas fora de casa`,
+  };
+}
+
 function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
   const [agua, esgoto, , lixo] = b.total ?? [null, null, null, null];
   return {
@@ -75,7 +85,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -90,6 +100,7 @@ export default async function Inicio() {
       lerResumoFarmacia(),
       lerResumoUbs(),
       lerDolarInflacao(),
+      lerResumoDesastres(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -248,6 +259,21 @@ export default async function Inicio() {
         rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
       ),
     },
+    ...(desastres
+      ? [
+          {
+            href: "/meio-ambiente/desastres/",
+            categoria: "Meio ambiente",
+            titulo: "Enchentes e secas",
+            icone: "desastres" as const,
+            dataDados: `${desastres.anos_recentes[0]} a ${desastres.anos_recentes[1]}`,
+            brasil: resumoDesastres("Brasil", desastres.brasil),
+            porUf: porUf((uf) =>
+              desastres.ufs[uf] ? resumoDesastres(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, desastres.ufs[uf]) : null,
+            ),
+          },
+        ]
+      : []),
     ...(saneamento
       ? [
           {

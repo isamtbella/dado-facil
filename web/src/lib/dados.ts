@@ -334,6 +334,41 @@ export type SaneamentoUf = { uf: string; capital: string | null; municipios: Mun
 /** Volta null enquanto os dados do Censo ainda não foram gerados (o coletor roda uma vez, à mão). */
 export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);
 
+// ---- Desastres (Atlas Digital de Desastres no Brasil) ----
+export type NumerosDesastres = {
+  eventos: number;
+  reconhecidos: number; // com situação de emergência ou calamidade reconhecida pelo governo federal
+  fora_de_casa: number; // desabrigados + desalojados
+  mortos: number;
+  por_tipo?: [string, number][];
+};
+/** [data, tipo, reconhecido (0/1), pessoas afetadas, fora de casa, mortes] */
+export type RegistroDesastre = [string, string, number, number, number, number];
+export type MunicipioDesastres = NumerosDesastres & {
+  codigo: string;
+  nome: string;
+  total: number; // desde o início da base
+  ultimos: RegistroDesastre[];
+};
+type PeriodoDesastres = {
+  fonte: string;
+  versao: string;
+  ano_inicio: number;
+  ano_fim: number;
+  anos_recentes: [number, number];
+};
+export type ResumoDesastres = PeriodoDesastres & {
+  brasil: NumerosDesastres & { serie: [number, number][] };
+  ufs: Record<string, NumerosDesastres & { tipo_mais_comum: string | null }>;
+};
+export type DesastresUf = PeriodoDesastres & {
+  uf: string;
+  estado: NumerosDesastres & { serie: [number, number][] };
+  municipios: MunicipioDesastres[];
+};
+/** Volta null enquanto a base do Atlas ainda não foi gerada (o coletor roda uma vez por ano, à mão). */
+export const lerResumoDesastres = () => ler<ResumoDesastres>("desastres/resumo.json").catch(() => null);
+
 // ---- Farmácia Popular ----
 export type Farmacia = {
   nome: string;

@@ -1461,3 +1461,60 @@ def test_bandeira_sem_cmo_recente_segue_sem_ele():
     velho = cmo[cmo["semana"] < "2020-01-01"]  # parou de atualizar: não dá para prever o mês que vem com ele
     saida = bp.exportar_de(ear, bandeiras, velho)["laboratorio/bandeira.json"]
     assert not saida["usa_cmo"] and "cmo" not in saida["previsao"]
+
+
+def _atlas_csv() -> bytes:
+    cab = ("Protocolo_S2iD;Nome_Municipio;Sigla_UF;regiao;Data_Registro;Data_Evento;Cod_Cobrade;tipologia;"
+           "descricao_tipologia;grupo_de_desastre;Cod_IBGE_Mun;Status;DH_Descricao;DH_MORTOS;DH_DESABRIGADOS;"
+           "DH_DESALOJADOS;DH_total_danos_humanos_diretos")  # fmt: skip
+    linhas = [
+        "P1;Porto Velho;RO;Norte;;10/04/2025;12100;x;Inundações;Hidrológico;1100205;Reconhecido;"
+        '"rio subiu;\nmuito";0;157;5233;5390',
+        "P2;Porto Velho;RO;Norte;;04/07/2024;14110;x;Estiagem e Seca;Climatológico;1100205;Reconhecido;;0;0;0;460000",
+        "P3;Porto Velho;RO;Norte;;26/05/2010;0;x;Outros;Outros;1100205;Registro;;1;0;0;0",
+        "P3;Porto Velho;RO;Norte;;26/05/2010;0;x;Outros;Outros;1100205;Registro;;1;0;0;0",  # repetido
+        "P4;Ariquemes;RO;Norte;;01/02/2024;12200;x;Enxurradas;Hidrológico;1100023;Registro;;0;3;7;10.00",
+        "P5;Rio Branco;AC;Norte;;05/03/2023;12100;x;Inundações;Hidrológico;1200401;Reconhecido;;2;10;20;30",
+        "P6;Sem data;AC;Norte;;;12100;x;Inundações;Hidrológico;1200401;Reconhecido;;0;0;0;0",
+    ]
+    return ("\n".join([cab, *linhas]) + "\n").encode("utf-8")
+
+
+def test_atlas_desastres_le_o_csv_e_monta_os_arquivos(tmp_path):
+    from dadofacil.coletores import atlas_desastres as ad
+
+    html = '<a href="/arquivos/2026/BD_Atlas_1991_2025_v1.1_Consolidado.xlsx">x</a> <a href="/arquivos/2026/BD_Atlas_1991_2025_v1.1_Consolidado.csv">y</a>'  # noqa: E501
+    url, nome = ad.descobrir_csv(html)
+    assert url == "https://atlasdigital.mdr.gov.br/arquivos/2026/BD_Atlas_1991_2025_v1.1_Consolidado.csv"
+    assert nome == "BD_Atlas_1991_2025_v1.1_Consolidado.csv"
+
+    df = ad.ler(_atlas_csv())
+    assert len(df) == 5  # repetido e sem data saem; o texto com quebra de linha não atrapalha
+    assert df["reconhecido"].sum() == 3 and df["afetados"].max() == 460000
+
+    arquivos = ad.montar_arquivos(df, nome)
+    assert set(arquivos) == {"desastres/resumo.json", "desastres/uf/AC.json", "desastres/uf/RO.json"}
+    resumo = arquivos["desastres/resumo.json"]
+    assert resumo["ano_fim"] == 2025 and resumo["anos_recentes"] == [2016, 2025] and resumo["ano_inicio"] == 2010
+    assert resumo["brasil"]["eventos"] == 4  # o de 2010 fica fora dos últimos 10 anos
+    assert resumo["brasil"]["fora_de_casa"] == 157 + 5233 + 10 + 30 and resumo["brasil"]["mortos"] == 2
+    assert resumo["brasil"]["por_tipo"][0] == ["Inundações", 2]
+    assert resumo["brasil"]["serie"][0] == [2010, 1] and len(resumo["brasil"]["serie"]) == 16
+    assert resumo["ufs"]["RO"]["tipo_mais_comum"] in {"Enxurradas", "Estiagem e Seca", "Inundações"}
+
+    ro = arquivos["desastres/uf/RO.json"]
+    assert [m["nome"] for m in ro["municipios"]] == ["Ariquemes", "Porto Velho"]
+    pvh = ro["municipios"][1]
+    assert pvh["total"] == 3 and pvh["eventos"] == 2 and pvh["reconhecidos"] == 2
+    assert pvh["ultimos"][0] == ["2025-04-10", "Inundações", 1, 5390, 5390, 0]
+    ad.gravar(arquivos, tmp_path)
+    assert json.loads((tmp_path / "desastres" / "uf" / "RO.json").read_text())["uf"] == "RO"
+
+
+def test_atlas_desastres_avisa_se_o_formato_mudar():
+    from dadofacil.coletores import atlas_desastres as ad
+
+    with pytest.raises(RuntimeError, match="mudou"):
+        ad.ler(b"a;b\n1;2\n")
+    with pytest.raises(RuntimeError, match="CSV"):
+        ad.descobrir_csv("<html>sem link</html>")

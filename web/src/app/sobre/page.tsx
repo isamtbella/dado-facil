@@ -13,6 +13,7 @@ import {
   lerResumoFarmacia,
   lerResumoUbs,
   lerDolarInflacao,
+  lerResumoDesastres,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -39,7 +40,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -56,6 +57,7 @@ export default async function Sobre() {
       lerResumoFarmacia(),
       lerResumoUbs(),
       lerDolarInflacao(),
+      lerResumoDesastres(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -156,6 +158,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(desastres
+      ? [
+          {
+            tema: "Enchentes e secas",
+            href: "/meio-ambiente/desastres/",
+            fonte: "Atlas Digital de Desastres (MIDR, Defesa Civil)",
+            ritmo: "anual",
+            dados: `até ${desastres.ano_fim}`,
+            modulo: "desastres",
+            fixo: "Atualizada à mão",
+          },
+        ]
+      : []),
     ...(saneamento
       ? [
           {
