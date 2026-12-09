@@ -12,6 +12,7 @@ import {
   lerResumoRodovias,
   lerResumoFarmacia,
   lerResumoUbs,
+  lerDolarInflacao,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -38,7 +39,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -54,6 +55,7 @@ export default async function Sobre() {
       lerResumoSaneamento(),
       lerResumoFarmacia(),
       lerResumoUbs(),
+      lerDolarInflacao(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -131,6 +133,22 @@ export default async function Sobre() {
       modulo: "alimentos",
     },
     {
+      tema: "Dólar",
+      href: "/economia/dolar-e-inflacao/",
+      fonte: "PTAX (Banco Central)",
+      ritmo: "diária (dias úteis)",
+      dados: dataBR(economia.dolar.data),
+      modulo: "economia",
+    },
+    {
+      tema: "Inflação",
+      href: "/economia/dolar-e-inflacao/",
+      fonte: "IPCA (IBGE)",
+      ritmo: "mensal",
+      dados: economia.ipca.mes_ref.rotulo,
+      modulo: "economia",
+    },
+    {
       tema: "Combustíveis e gás",
       href: "/combustiveis/precos/",
       fonte: "Levantamento de Preços (ANP)",
@@ -205,7 +223,7 @@ export default async function Sobre() {
         </p>
       </div>
 
-      <div id="apoie" className="mt-6 max-w-3xl scroll-mt-24">
+      <div id="apoie" className="mt-6 scroll-mt-24">
         <ApoiePix />
       </div>
 

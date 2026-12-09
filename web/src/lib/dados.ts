@@ -427,3 +427,29 @@ export type ModeloQueimadas = {
 };
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloQueimadas = () => ler<ModeloQueimadas>("laboratorio/queimadas.json").catch(() => null);
+
+// ---- Dólar e inflação ----
+export type DolarInflacao = {
+  data_ref: string;
+  amostra?: boolean;
+  dolar: {
+    data: string;
+    valor: number;
+    var_30d: number | null;
+    var_12m: number | null;
+    min_12m: number;
+    max_12m: number;
+    serie_diaria: [string, number][];
+    serie_mensal: [string, number][];
+  };
+  ipca: {
+    mes_ref: { ano: number; mes: number; rotulo: string };
+    var_mes: number | null;
+    var_12m: number | null;
+    serie: [string, number | null, number | null][]; // [mês, 12 meses, no mês]
+    meta: { centro: number; tolerancia: number; desde: string };
+    grupos_mes: { ano: number; mes: number; rotulo: string } | null;
+    grupos: Record<string, { nome: string; geral_12m: number | null; grupos: [string, string, number, number | null][] }>;
+  };
+};
+export const lerDolarInflacao = () => ler<DolarInflacao>("economia/dolar_inflacao.json");

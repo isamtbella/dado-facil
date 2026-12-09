@@ -22,6 +22,10 @@ sources:
         description: Nomes dos municípios (IBGE), código de 6 dígitos.
       - name: ipca
         description: IPCA (SIDRA, tabela 7060) por local, variável (mes ou 12m), período e categoria.
+      - name: dolar
+        description: Cotação PTAX de venda do dólar (Banco Central, SGS série 1), por dia útil.
+      - name: ipca_historico
+        description: IPCA geral do Brasil (SIDRA, tabela 1737), variação no mês e em 12 meses.
       - name: tarifas
         description: Tarifa residencial B1 em vigor por distribuidora (ANEEL), com UF e tipo de outorga (PDD).
       - name: combustiveis

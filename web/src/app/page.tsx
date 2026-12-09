@@ -5,6 +5,7 @@ import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas"
 import { SeletorEstado } from "@/components/SeletorEstado";
 import {
   lerResumoAlimentos,
+  lerDolarInflacao,
   lerResumoCombustiveis,
   lerResumoRodovias,
   lerResumoEmprego,
@@ -70,7 +71,7 @@ function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
 }
 
 export default async function Inicio() {
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -84,6 +85,7 @@ export default async function Inicio() {
       lerResumoSaneamento(),
       lerResumoFarmacia(),
       lerResumoUbs(),
+      lerDolarInflacao(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -331,6 +333,19 @@ export default async function Inicio() {
             }
           : null,
       ),
+    },
+    {
+      href: "/economia/dolar-e-inflacao/",
+      categoria: "Dinheiro",
+      titulo: "Dólar e inflação",
+      icone: "economia",
+      dataDados: `dólar de ${dataBR(economia.dolar.data)}`,
+      brasil: {
+        onde: "Brasil",
+        destaque: `Dólar: R$ ${numero(economia.dolar.valor, 2)}`,
+        detalhe: `Inflação em 12 meses: ${pct(economia.ipca.var_12m)}`,
+      },
+      porUf: {},
     },
     {
       href: "/alimentacao/precos/",

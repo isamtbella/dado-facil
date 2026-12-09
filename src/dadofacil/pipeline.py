@@ -23,6 +23,7 @@ from dadofacil.coletores import (
     anac_vra,
     aneel_tarifas,
     anp_combustiveis,
+    economia,
     ibge_ipca,
     infodengue,
     inpe_queimadas,
@@ -77,6 +78,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"ipca": ibge_ipca.COLUNAS},
         _uma("ipca", ibge_ipca.coletar),
         _uma("ipca", amostra.gerar_alimentos),
+    ),
+    "economia": (
+        {"dolar": economia.COLUNAS_DOLAR, "ipca_historico": economia.COLUNAS_IPCA},
+        economia.coletar,
+        amostra.gerar_economia,
     ),
     "tarifas": (
         {"tarifas": aneel_tarifas.COLUNAS},

@@ -7,6 +7,7 @@ import {
   Bug,
   Briefcase,
   Car,
+  CircleDollarSign,
   Droplets,
   Flame,
   Fuel,
@@ -37,7 +38,8 @@ export type CardTema = {
     | "impostos"
     | "saneamento"
     | "farmacia"
-    | "ubs";
+    | "ubs"
+    | "economia";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -56,6 +58,7 @@ const ICONES = {
   saneamento: Droplets,
   farmacia: Pill,
   ubs: Stethoscope,
+  economia: CircleDollarSign,
 };
 
 export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Record<string, string> }) {

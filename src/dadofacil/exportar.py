@@ -456,6 +456,90 @@ def _alimentos(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
+# Meta de inflação do Conselho Monetário Nacional: 3% ao ano, com tolerância de 1,5 ponto, desde 2025
+META_INFLACAO = {"centro": 3.0, "tolerancia": 1.5, "desde": "2025-01"}
+
+
+def _economia(con: duckdb.DuckDBPyConnection) -> dict:
+    dias = con.execute("select data, valor from staging.stg_dolar order by data").fetchall()
+    if not dias:
+        raise RuntimeError("Sem cotações do dólar")
+    ultimo_dia, ultimo_valor = dias[-1]
+
+    def valor_em(antes_de) -> float | None:
+        anteriores = [v for d, v in dias if d <= antes_de]
+        return anteriores[-1] if anteriores else None
+
+    def variacao(base) -> float | None:
+        return _arred((ultimo_valor / base - 1) * 100, 1) if base else None
+
+    from datetime import timedelta
+
+    ano_atras = ultimo_dia - timedelta(days=365)
+    ultimos_12m = [v for d, v in dias if d > ano_atras]
+    mensal = con.execute(
+        """select strftime(date_trunc('month', data), '%Y-%m') as mes, avg(valor)
+           from staging.stg_dolar group by 1 order by 1"""
+    ).fetchall()
+    dolar = {
+        "data": ultimo_dia.isoformat(),
+        "valor": round(ultimo_valor, 4),
+        "var_30d": variacao(valor_em(ultimo_dia - timedelta(days=30))),
+        "var_12m": variacao(valor_em(ano_atras)),
+        "min_12m": round(min(ultimos_12m), 4),
+        "max_12m": round(max(ultimos_12m), 4),
+        "serie_diaria": [[d.isoformat(), round(v, 4)] for d, v in dias if d > ultimo_dia - timedelta(days=400)],
+        "serie_mensal": [[m, round(v, 4)] for m, v in mensal],
+    }
+
+    historico = con.execute(
+        "select mes, var_mes, var_12m from staging.stg_ipca_historico where var_12m is not null order by mes"
+    ).fetchall()
+    if not historico:
+        raise RuntimeError("Sem IPCA histórico")
+    mes_ref, var_mes, var_12m = historico[-1]
+    ipca = {
+        "mes_ref": {
+            "ano": mes_ref.year,
+            "mes": mes_ref.month,
+            "rotulo": f"{MESES[mes_ref.month - 1]} de {mes_ref.year}",
+        },
+        "var_mes": _arred(var_mes, 2),
+        "var_12m": _arred(var_12m, 2),
+        "serie": [[m.strftime("%Y-%m"), _arred(v12, 2), _arred(vm, 2)] for m, vm, v12 in historico[-120:]],
+        "meta": META_INFLACAO,
+    }
+
+    # IPCA por grupo e região: mesma coleta do tema Alimentos (tabela 7060)
+    ultimo_7060 = con.execute("select max(mes) from staging.stg_ipca").fetchone()[0]
+    grupos: dict[str, dict] = {}
+    if ultimo_7060:
+        for local, nome, codigo, categoria, v12, vmes in con.execute(
+            """select local, any_value(local_nome), codigo, any_value(categoria),
+                      max(valor) filter (where variavel = '12m'), max(valor) filter (where variavel = 'mes')
+               from staging.stg_ipca
+               where mes = ? and (codigo = 'geral' or regexp_matches(codigo, '^[1-9]$'))
+               group by local, codigo order by local, codigo""",
+            [ultimo_7060],
+        ).fetchall():
+            g = grupos.setdefault(local, {"nome": "Brasil" if local == "BR" else nome, "geral_12m": None, "grupos": []})
+            if codigo == "geral":
+                g["geral_12m"] = _arred(v12, 2)
+            elif v12 is not None:
+                g["grupos"].append([codigo, categoria, _arred(v12, 2), _arred(vmes, 2)])
+    ipca["grupos_mes"] = (
+        {
+            "ano": ultimo_7060.year,
+            "mes": ultimo_7060.month,
+            "rotulo": f"{MESES[ultimo_7060.month - 1]} de {ultimo_7060.year}",
+        }
+        if ultimo_7060
+        else None
+    )
+    ipca["grupos"] = dict(sorted(grupos.items(), key=lambda kv: (kv[0] != "BR", kv[1]["nome"])))
+    return {"economia/dolar_inflacao.json": {"data_ref": dolar["data"], "dolar": dolar, "ipca": ipca}}
+
+
 def tarifas(con: duckdb.DuckDBPyConnection) -> dict:
     linhas = con.execute(
         """select sigla, uf, outorga, inicio, tarifa_kwh, reajuste_pct
@@ -758,6 +842,7 @@ def main() -> None:
             },
             "emprego": lambda: _emprego(con),
             "alimentos": lambda: _alimentos(con),
+            "economia": lambda: _economia(con),
             "tarifas": lambda: {"energia/tarifas.json": tarifas(con)},
             "combustiveis": lambda: _combustiveis(con),
             "ar": lambda: {"queimadas/ar.json": qualidade_ar(con)},

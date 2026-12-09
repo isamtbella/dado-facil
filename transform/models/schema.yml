@@ -103,6 +103,18 @@ models:
               arguments:
                 values: [SE, S, NE, N]
 
+  - name: stg_dolar
+    columns:
+      - name: data
+        data_tests: [unique, not_null]
+      - name: valor
+        data_tests: [not_null]
+
+  - name: stg_ipca_historico
+    columns:
+      - name: mes
+        data_tests: [unique, not_null]
+
   - name: stg_bandeiras
     columns:
       - name: competencia

@@ -1159,3 +1159,36 @@ def test_laboratorio_queimadas_normal_so_usa_anos_anteriores():
     assert pd.isna(prep.loc["2020-08", "normal"])  # só 2 anos antes: ainda sem normal
     assert prep.loc["2021-08", "normal"] == 20  # média de 2018-2020
     assert prep.loc["2022-08", "normal"] == 25  # o próprio ano (1000) nunca entra
+
+
+def test_economia_le_respostas_do_banco_central_e_do_sidra():
+    from dadofacil.coletores import economia
+
+    dolar = economia.ler_dolar([{"data": "03/11/2026", "valor": "5.4012"}, {"data": "02/11/2026", "valor": "5.38"}])
+    assert dolar["data"].tolist() == ["2026-11-02", "2026-11-03"] and dolar["valor"].iloc[-1] == 5.4012
+    sidra = [
+        {
+            "NC": "Nível Territorial (Código)",
+            "D1N": "Brasil",
+            "D2N": "Variável",
+            "D3C": "Mês (Código)",
+            "D3N": "Mês",
+            "V": "Valor",
+        },
+        {"D1N": "Brasil", "D2N": "IPCA", "D3C": "202610", "D3N": "outubro 2026", "V": "0.09"},
+        {"D1N": "Brasil", "D2N": "IPCA", "D3C": "202611", "D3N": "novembro 2026", "V": "..."},
+    ]
+    ipca = economia.ler_ipca(sidra, "2265")
+    assert ipca.to_dict("records") == [{"periodo": "202610", "variavel": "12m", "valor": 0.09}]
+
+
+def test_economia_exporta_dolar_inflacao_e_grupos(publicado):
+    d = _ler(publicado, "economia/dolar_inflacao.json")
+    assert d["amostra"] is True and d["data_ref"] == d["dolar"]["data"]
+    dolar, ipca = d["dolar"], d["ipca"]
+    assert dolar["min_12m"] <= dolar["valor"] <= dolar["max_12m"]
+    assert dolar["serie_diaria"][-1] == [dolar["data"], dolar["valor"]]
+    assert len(ipca["serie"]) == 120 and ipca["serie"][-1][1] == ipca["var_12m"]
+    assert ipca["meta"] == {"centro": 3.0, "tolerancia": 1.5, "desde": "2025-01"}
+    br = ipca["grupos"]["BR"]
+    assert br["nome"] == "Brasil" and [g[0] for g in br["grupos"]] == [str(i) for i in range(1, 10)]

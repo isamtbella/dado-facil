@@ -133,6 +133,37 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  economia: {
+    fonte:
+      "Dólar: cotação PTAX de venda do Banco Central (série 1 do SGS). Inflação: IPCA do IBGE, tabelas 1737 (Brasil, histórico) e 7060 (grupos e regiões) do SIDRA.",
+    itens: [
+      {
+        titulo: "Dólar PTAX",
+        texto:
+          "É a média das cotações do dia calculada pelo Banco Central, usada como referência em contratos. O dólar do cartão de crédito e das casas de câmbio costuma ser mais caro, por causa de taxas e impostos.",
+      },
+      {
+        titulo: "Variação do dólar",
+        texto:
+          "Em 30 dias e em 12 meses: compara a última cotação com a do dia útil mais próximo, sem passar, de 30 dias e de 365 dias antes. O gráfico de 10 anos usa a média de cada mês.",
+      },
+      {
+        titulo: "Inflação em 12 meses",
+        texto:
+          "Vem pronta do IBGE: quanto os preços subiram do mesmo mês do ano anterior até o mês de referência.",
+      },
+      {
+        titulo: "Quanto vale o seu dinheiro",
+        texto:
+          "Valor de hoje = valor de 12 meses atrás × (1 + inflação em 12 meses ÷ 100). Mostra quanto é preciso hoje para comprar, em média, o mesmo que antes.",
+      },
+      {
+        titulo: "Meta de inflação",
+        texto:
+          "Definida pelo Conselho Monetário Nacional: 3% ao ano, com tolerância de 1,5 ponto para cima ou para baixo (de 1,5% a 4,5%), meta contínua desde 2025.",
+      },
+    ],
+  },
   combustiveis: {
     fonte: "Levantamento de Preços de Combustíveis da ANP (preço de bomba pesquisado em cada posto).",
     itens: [

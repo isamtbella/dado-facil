@@ -279,6 +279,8 @@ CATEGORIAS_IPCA_EXEMPLO = [
     "1107018.Contrafilé", "1107031.Carne de porco", "1110010.Frango inteiro", "1111004.Leite longa vida",
     "1111019.Queijo", "1112015.Pão francês", "1113013.Ovo de galinha", "1114022.Café moído", "1116010.Óleo de soja",
     "1117001.Açúcar refinado", "1114083.Refrigerante e água mineral", "1201001.Refeição", "1201003.Lanche",
+    "2.Habitação", "3.Artigos de residência", "4.Vestuário", "5.Transportes", "6.Saúde e cuidados pessoais",
+    "7.Despesas pessoais", "8.Educação", "9.Comunicação",
 ]  # fmt: skip
 
 
@@ -476,3 +478,36 @@ def gerar_acidentes(seed: int = 23, fim: date = date(2026, 10, 31)) -> pd.DataFr
                 )
             d += timedelta(days=1)
     return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------------------------
+# Dólar (PTAX) e IPCA histórico FICTÍCIOS (formato do coletor de economia)
+# ---------------------------------------------------------------------------------------------
+
+
+def gerar_economia(seed: int = 21, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    rnd = random.Random(seed)
+    dias, valor, d = [], 3.9, hoje - timedelta(days=365 * 10)
+    while d <= hoje:
+        if d.weekday() < 5:  # PTAX só em dia útil
+            valor = max(3.0, valor * math.exp(rnd.gauss(0.00012, 0.008)))
+            dias.append({"data": d.isoformat(), "valor": round(valor, 4)})
+        d += timedelta(days=1)
+    meses, indice = [], []
+    ano, mes = hoje.year - 11, hoje.month
+    for _ in range(12 * 11):
+        mes += 1
+        if mes > 12:
+            ano, mes = ano + 1, 1
+        if (ano, mes) >= (hoje.year, hoje.month):
+            break
+        v = max(-0.6, rnd.gauss(0.42, 0.3))
+        meses.append((f"{ano}{mes:02d}", v))
+        indice.append(v)
+    linhas = []
+    for i, (periodo, v) in enumerate(meses):
+        linhas.append({"periodo": periodo, "variavel": "mes", "valor": round(v, 2)})
+        if i >= 11:
+            acum = math.prod(1 + x / 100 for x in indice[i - 11 : i + 1]) - 1
+            linhas.append({"periodo": periodo, "variavel": "12m", "valor": round(acum * 100, 2)})
+    return {"dolar": pd.DataFrame(dias), "ipca_historico": pd.DataFrame(linhas)}
