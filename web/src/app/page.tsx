@@ -9,7 +9,6 @@ import {
   lerResumoEnergia,
   lerResumoQueimadas,
   lerResumoFarmacia,
-  rotuloListaFarmacia,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -18,6 +17,7 @@ import {
 import { ESTADOS } from "@/lib/estados";
 import type { BlocoRodovias, BlocoSaneamento, Produtos } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
+import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
 import { posicaoTema } from "@/lib/temas";
 
@@ -262,7 +262,7 @@ export default async function Inicio() {
             categoria: "Saúde",
             titulo: "Farmácia Popular",
             icone: "farmacia" as const,
-            dataDados: rotuloListaFarmacia(farmacia, dataBR),
+            dataDados: rotuloListaFarmacia(farmacia),
             brasil: {
               onde: "Brasil",
               destaque: `${numero(farmacia.total)} farmácias credenciadas`,

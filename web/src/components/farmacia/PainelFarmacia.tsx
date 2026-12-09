@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search } from "lucide-react";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
-import { rotuloListaFarmacia, type Farmacia, type FarmaciaUf, type ResumoFarmacia } from "@/lib/dados";
+import type { Farmacia, FarmaciaUf, ResumoFarmacia } from "@/lib/dados";
+import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
-import { dataBR, numero } from "@/lib/formato";
+import { numero } from "@/lib/formato";
 
 const NOMES_UF = Object.fromEntries(ESTADOS);
 // Capitais (código IBGE), para abrir o estado já na capital
@@ -180,8 +181,8 @@ export function PainelFarmacia({ resumo }: { resumo: ResumoFarmacia }) {
           </>
         )}
         <p className="mt-5 text-left text-sm text-suave">
-          Fonte: Ministério da Saúde, {rotuloListaFarmacia(resumo, dataBR)}. Farmácias entram e saem do programa:
-          confirme na farmácia ou pelo Disque Saúde 136 antes de ir.
+          Fonte: Ministério da Saúde, {rotuloListaFarmacia(resumo)}. Farmácias entram e saem do programa: confirme na
+          farmácia ou pelo Disque Saúde 136 antes de ir.
         </p>
       </section>
 
@@ -206,7 +207,7 @@ export function PainelFarmacia({ resumo }: { resumo: ResumoFarmacia }) {
             <BotaoBaixar<Farmacia & { cidade: string }>
               arquivo={["farmacia popular", NOMES_UF[uf]]}
               linhas={municipios.flatMap((m) => m.farmacias.map((f) => ({ ...f, cidade: m.nome })))}
-              fonte={`Ministério da Saúde, farmácias participantes do Programa Farmácia Popular (${rotuloListaFarmacia(resumo, dataBR)})`}
+              fonte={`Ministério da Saúde, farmácias participantes do Programa Farmácia Popular (${rotuloListaFarmacia(resumo)})`}
               colunas={[
                 { titulo: "Cidade", valor: (f) => f.cidade },
                 { titulo: "Farmácia", valor: (f) => f.nome },

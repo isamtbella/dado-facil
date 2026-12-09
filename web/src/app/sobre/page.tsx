@@ -11,11 +11,11 @@ import {
   lerQualidadeAr,
   lerResumoRodovias,
   lerResumoFarmacia,
-  rotuloListaFarmacia,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
+import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Sobre" };
@@ -154,7 +154,7 @@ export default async function Sobre() {
             href: "/saude/farmacia-popular/",
             fonte: "Ministério da Saúde",
             ritmo: "sem data fixa",
-            dados: rotuloListaFarmacia(farmacia, dataBR),
+            dados: rotuloListaFarmacia(farmacia),
             modulo: "farmacia",
             fixo: "Atualizada à mão",
           },

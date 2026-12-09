@@ -338,6 +338,3 @@ export type ResumoFarmacia = {
 };
 /** Volta null enquanto a lista do ministério ainda não foi baixada (o coletor roda à mão). */
 export const lerResumoFarmacia = () => ler<ResumoFarmacia>("farmacia/resumo.json").catch(() => null);
-/** "lista de 30/11/2026" ou, sem a data do ministério, "lista baixada em 08/12/2026" */
-export const rotuloListaFarmacia = (r: { data_lista: string | null; baixada_em: string }, dataBR: (d: string) => string) =>
-  r.data_lista ? `lista de ${dataBR(r.data_lista)}` : `lista baixada em ${dataBR(r.baixada_em)}`;
