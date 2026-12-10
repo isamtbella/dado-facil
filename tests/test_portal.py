@@ -1533,3 +1533,22 @@ def test_cnes_tira_unidades_que_nao_sao_porta_aberta():
     ]
     aps = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
     assert sorted(aps["cnes"]) == ["1", "2", "6"]
+
+
+def test_ana_autentica_e_nunca_guarda_a_senha(monkeypatch):
+    from dadofacil.coletores import ana_rios
+
+    pedidos = []
+
+    def falso(caminho, params=None, cabecalhos=None, timeout=120):
+        pedidos.append((caminho, params, cabecalhos))
+        return {"status": "OK", "items": {"tokenautenticacao": "abc"}} if caminho.startswith("OAUth") else {"items": []}
+
+    monkeypatch.setattr(ana_rios, "_pedir", falso)
+    cliente = ana_rios.ClienteANA(ana_rios.autenticar("usuario", "senha"))
+    assert cliente.token == "abc"
+    cliente.inventario("RO")
+    assert pedidos[1][1] == {"Unidade Federativa": "RO"} and pedidos[1][2] == {"Authorization": "Bearer abc"}
+    monkeypatch.setattr(ana_rios, "_pedir", lambda *a, **k: {"message": "Usuário inválido", "items": None})
+    with pytest.raises(ana_rios.ErroANA, match="token"):
+        ana_rios.autenticar("x", "y")
