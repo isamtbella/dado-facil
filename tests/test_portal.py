@@ -1542,13 +1542,15 @@ def test_ana_autentica_e_nunca_guarda_a_senha(monkeypatch):
 
     def falso(caminho, params=None, cabecalhos=None, timeout=120):
         pedidos.append((caminho, params, cabecalhos))
-        return {"status": "OK", "items": {"tokenautenticacao": "abc"}} if caminho.startswith("OAUth") else {"items": []}
+        if caminho.startswith("OAUth"):
+            return {"status": "OK", "items": {"sucesso": True, "tokenautenticacao": "Bearer " + "x" * 30}}
+        return {"items": []}
 
     monkeypatch.setattr(ana_rios, "_pedir", falso)
     cliente = ana_rios.ClienteANA(ana_rios.autenticar("usuario", "senha"))
-    assert cliente.token == "abc"
+    assert cliente.token == "x" * 30
     cliente.inventario("RO")
-    assert pedidos[1][1] == {"Unidade Federativa": "RO"} and pedidos[1][2] == {"Authorization": "Bearer abc"}
+    assert pedidos[1][1] == {"Unidade Federativa": "RO"} and pedidos[1][2] == {"Authorization": "Bearer " + "x" * 30}
     monkeypatch.setattr(ana_rios, "_pedir", lambda *a, **k: {"message": "Usuário inválido", "items": None})
     with pytest.raises(ana_rios.ErroANA, match="token"):
         ana_rios.autenticar("x", "y")

@@ -69,26 +69,76 @@ def _pedir(caminho: str, params: dict | None = None, cabecalhos: dict | None = N
         raise ErroANA(f"HTTP {e.code} em {caminho}: {corpo}") from e
 
 
-def autenticar(usuario: str, senha: str) -> str:
+def _achar_token(itens) -> str | None:
+    """O token vem dentro de "items": como texto ou num campo cujo nome tem "token"."""
+    if isinstance(itens, str):
+        return itens
+    if isinstance(itens, dict):
+        for chave in sorted(itens, key=lambda k: ("autentic" not in k.lower(), k)):
+            valor = itens[chave]
+            if "token" in chave.lower() and isinstance(valor, str) and len(valor) > 20:
+                return valor
+        for valor in itens.values():
+            achado = _achar_token(valor)
+            if achado:
+                return achado
+    if isinstance(itens, list):
+        for valor in itens:
+            achado = _achar_token(valor)
+            if achado:
+                return achado
+    return None
+
+
+def _forma(valor, nivel: int = 0):
+    """Estrutura da resposta sem os valores (para mostrar sem vazar o token)."""
+    if isinstance(valor, dict) and nivel < 3:
+        return {k: _forma(v, nivel + 1) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_forma(valor[0], nivel + 1)] if valor else []
+    if isinstance(valor, str):
+        return f"texto({len(valor)})"
+    return type(valor).__name__
+
+
+def autenticar(usuario: str, senha: str, mostrar_forma: bool = False) -> str:
     """Troca usuário e senha por um token (vale por um tempo; renovamos a cada execução)."""
     r = _pedir("OAUth/v1", cabecalhos={"Identificador": usuario, "Senha": senha})
-    itens = r.get("items")
-    token = None
-    if isinstance(itens, dict):
-        token = next((v for k, v in itens.items() if "token" in k.lower()), None)
-    elif isinstance(itens, str):
-        token = itens
+    if mostrar_forma:
+        print("Formato da resposta do login (sem valores):", json.dumps(_forma(r), ensure_ascii=False))
+    token = _achar_token(r.get("items"))
     if not token:
-        raise ErroANA(f"A ANA não devolveu o token: {r.get('message') or list((itens or {}).keys())}")
-    return token
+        raise ErroANA(f"A ANA não devolveu o token: {r.get('message') or _forma(r.get('items'))}")
+    return token.strip()
 
 
 class ClienteANA:
+    # A documentação não diz como mandar o token: testamos os jeitos comuns e ficamos com o que funcionar
+    FORMATOS = [
+        lambda t: {"Authorization": f"Bearer {t}"},
+        lambda t: {"Authorization": t},
+        lambda t: {"token": t},
+        lambda t: {"Token": f"Bearer {t}"},
+    ]
+
     def __init__(self, token: str):
-        self.token = token
+        self.token = token.removeprefix("Bearer ").strip()
+        self.formato = 0
 
     def get(self, caminho: str, params: dict) -> dict:
-        return _pedir(caminho, params, {"Authorization": f"Bearer {self.token}"})
+        ultimo = None
+        for i in [self.formato, *[j for j in range(len(self.FORMATOS)) if j != self.formato]]:
+            try:
+                r = _pedir(caminho, params, self.FORMATOS[i](self.token))
+                if i != self.formato:
+                    log.info("ANA: token aceito no formato %d", i)
+                self.formato = i
+                return r
+            except ErroANA as e:
+                if "HTTP 401" not in str(e):
+                    raise
+                ultimo = e
+        raise ultimo
 
     def inventario(self, uf: str) -> list[dict]:
         return self.get("HidroInventarioEstacoes/v1", {P_UF: uf}).get("items") or []
@@ -117,11 +167,13 @@ def _amostra(nome: str, itens) -> None:
 
 
 def explorar(uf: str) -> None:
-    cliente = ClienteANA(autenticar(*credenciais()))
-    print("Login na ANA ok (o token não é mostrado).")
+    token = autenticar(*credenciais(), mostrar_forma=True)
+    print(f"Login na ANA ok (token com {len(token)} caracteres, não é mostrado).")
+    cliente = ClienteANA(token)
     hoje = date.today()
 
     inventario = cliente.inventario(uf)
+    print(f"Token aceito no formato {cliente.formato} de {len(ClienteANA.FORMATOS)}.")
     _amostra(f"Inventário de estações de {uf}", inventario)
     if inventario and isinstance(inventario[0], dict):
         campos = list(inventario[0].keys())
