@@ -323,7 +323,9 @@ export default async function Inicio() {
             dataDados: `previsão de ${dataBR(calor.data_ref)}`,
             brasil: {
               onde: "Capitais",
-              destaque: `${calor.capitais.filter((c) => c.proximos[0]?.situacao === "muito_acima").length} capitais muito acima do normal hoje`,
+              destaque: ((n) => `${n} ${n === 1 ? "capital" : "capitais"} muito acima do normal hoje`)(
+                calor.capitais.filter((c) => c.proximos[0]?.situacao === "muito_acima").length,
+              ),
               detalhe: `de ${calor.capitais.length} acompanhadas`,
             },
             porUf: porUf((uf) => {

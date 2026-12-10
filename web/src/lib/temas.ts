@@ -25,6 +25,9 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
 ];
 
 /** Posição do tema na ordem do menu (temas desconhecidos vão para o fim). */
+/** Grupo do menu de um tema, pelo endereço (os cards da página inicial seguem os mesmos grupos). */
+export const grupoTema = (href: string): Grupo | null => TEMAS.find((t) => t.href === href)?.grupo ?? null;
+
 export const posicaoTema = (href: string) => {
   const i = TEMAS.findIndex((t) => t.href === href);
   return i < 0 ? TEMAS.length : i;
