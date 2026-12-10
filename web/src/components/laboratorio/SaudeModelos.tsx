@@ -67,7 +67,7 @@ export function SaudeModelos({ historico }: { historico: HistoricoModelos }) {
               const registros = historico.registros[chave] ?? [];
               const serie = registros.map((r) => Number(r[m.metrica])).filter((v) => Number.isFinite(v));
               const s = SITUACAO[m.situacao];
-              const casas = m.escala === 100 ? 1 : m.sufixo === "%" ? 0 : 2;
+              const casas = m.escala === 100 ? 1 : m.sufixo === "%" || m.sufixo === " cm" ? 0 : 2;
               return (
                 <tr key={chave} className="border-b border-borda last:border-0">
                   <th scope="row" className="py-2 pr-4 font-medium">

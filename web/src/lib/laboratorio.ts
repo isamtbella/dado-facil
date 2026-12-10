@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bug, Car, Flame, MapPinned, Plane, Zap } from "lucide-react";
+import { Bug, Car, Flame, MapPinned, Plane, Waves, Zap } from "lucide-react";
 
 // Experimentos do Laboratório. Para incluir um novo, basta acrescentar aqui (a página do laboratório e o
 // destaque da página inicial leem desta lista). O selo "Novo" aparece sozinho nos DIAS_NOVO dias
@@ -17,6 +17,15 @@ export type Experimento = {
 export const DIAS_NOVO = 30;
 
 export const EXPERIMENTOS: Experimento[] = [
+  {
+    href: "/laboratorio/rios/",
+    curto: "nível dos rios",
+    icone: Waves,
+    titulo: "Quanto o rio vai subir?",
+    pergunta: "O nível esperado dos rios do seu estado daqui a 7 e 14 dias, pela época do ano, pelo ritmo atual e pelos rios acima.",
+    tecnica: "Regressão linear (ridge)",
+    desde: "2026-12-10",
+  },
   {
     href: "/laboratorio/dengue/",
     curto: "dengue",

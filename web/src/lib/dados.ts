@@ -612,6 +612,46 @@ export type ModeloDengue = {
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloDengue = () => ler<ModeloDengue>("laboratorio/dengue.json").catch(() => null);
 
+// ---- Laboratório: nível dos rios em 7 e 14 dias ----
+export type ErrosRio = { modelo: number; fica_igual: number; tendencia: number; epoca: number };
+export type PrevisaoRio = {
+  data: string;
+  nivel: number;
+  baixo: number;
+  alto: number;
+  variacao_cm: number;
+  com_rios_acima: boolean;
+};
+export type ValidacaoRio = {
+  anos: [number, number];
+  anos_teste: number;
+  dias: number;
+  erro_cm: ErrosRio;
+  cobertura: number;
+  publica: boolean;
+};
+export type EstacaoModeloRio = {
+  uf: string;
+  rio: string;
+  municipio: string;
+  capital: boolean;
+  ultimo: { data: string; nivel: number };
+  recentes: [string, number][];
+  rios_acima: string[] | null;
+  previsao: Record<string, PrevisaoRio | null>;
+  validacao: Record<string, ValidacaoRio | null>;
+};
+export type ModeloRios = {
+  data_ref: string;
+  modelo: string;
+  horizontes: number[];
+  criterio: { ganho_minimo: number; min_anos_teste: number; percentis_faixa: [number, number] };
+  validacao: Record<string, { estacoes: number; publicadas: number; erro_medio_cm: ErrosRio; cobertura: number }>;
+  estacoes: Record<string, EstacaoModeloRio>;
+};
+/** Volta null enquanto o modelo ainda não foi treinado. */
+export const lerModeloRios = () => ler<ModeloRios>("laboratorio/rios.json").catch(() => null);
+
 // ---- Laboratório: cidades parecidas ----
 // valores: [moradores, água da rede %, esgoto adequado %, lixo coletado %, postos de saúde por 10 mil]
 export type ValoresCidade = [number, number, number, number, number];

@@ -121,8 +121,8 @@ def titulo(texto) -> str:
             palavras.append(b.upper())
         elif b in {"de", "da", "do", "das", "dos", "e"} and i > 0:
             palavras.append(b)
-        else:
-            palavras.append(b[:1].upper() + b[1:])
+        else:  # nomes com hífen: cada parte com maiúscula (Guajará-Mirim, Ji-Paraná)
+            palavras.append("-".join(x[:1].upper() + x[1:] for x in b.split("-")))
     return corrigir(" ".join(palavras))
 
 

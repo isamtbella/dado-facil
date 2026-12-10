@@ -29,6 +29,7 @@ from dadofacil.modelos import (
     gravidade_acidentes,
     monitor,
     queimadas_previsao,
+    rio_previsao,
 )
 
 
@@ -882,6 +883,7 @@ def main() -> None:
             "laboratorio_dengue": lambda: dengue_previsao.exportar(con),
             "laboratorio_cidades": cidades_parecidas.exportar,
             "laboratorio_acidentes": lambda: gravidade_acidentes.exportar(con),
+            "laboratorio_rios": lambda: rio_previsao.exportar(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -892,6 +894,7 @@ def main() -> None:
                 "laboratorio_bandeira": "energia",
                 "laboratorio_dengue": "arboviroses",
                 "laboratorio_acidentes": "rodovias",
+                "laboratorio_rios": "rios",
             }.get(modulo)
             if base_do_modelo and origem.get(base_do_modelo, "oficial") != "oficial":
                 continue

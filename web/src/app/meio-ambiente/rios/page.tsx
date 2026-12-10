@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { PainelRios } from "@/components/rios/PainelRios";
 import { lerResumoRios } from "@/lib/dados";
@@ -63,6 +64,17 @@ export default async function PaginaRios() {
           <p className="mt-4 text-base">
             Para alertas de enchente na sua cidade, siga a Defesa Civil. Esta
             página mostra os dados, não emite alerta.
+          </p>
+          <p className="mt-3 text-base">
+            Quer saber onde o rio deve estar daqui a 7 e 14 dias? Veja o
+            experimento{" "}
+            <Link
+              href="/laboratorio/rios/"
+              className="font-semibold text-marca-700 hover:underline"
+            >
+              Quanto o rio vai subir?
+            </Link>
+            , no Laboratório.
           </p>
         </article>
 

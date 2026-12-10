@@ -43,7 +43,9 @@ def situacao(cota: float, normal: pd.DataFrame, dia: int) -> str | None:
     return "acima" if cota > p90 else "abaixo" if cota < p10 else "normal"
 
 
-def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
+def juntar(niveis: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
+    """Uma série só (data, cota) com o histórico e a telemetria da estação; nos dias em comum vale a
+    telemetria. Se as duas usam réguas diferentes, fica só a telemetria. Devolve (série, régua diferente)."""
     hist = niveis[niveis["fonte"] == "historico"][["data", "cota"]]
     tele = niveis[niveis["fonte"] == "telemetria"][["data", "cota"]]
     # telemetria e histórico usam a mesma régua? confere nos dias em comum
@@ -56,6 +58,11 @@ def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
     else:
         serie = pd.concat([hist[~hist["data"].isin(tele["data"])], tele], ignore_index=True)
     serie = serie[serie["cota"].notna() & (serie["cota"] != 0)].sort_values("data")
+    return serie, referencia_diferente
+
+
+def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
+    serie, referencia_diferente = juntar(niveis)
     if serie.empty:
         return None
     ultimo = serie.iloc[-1]

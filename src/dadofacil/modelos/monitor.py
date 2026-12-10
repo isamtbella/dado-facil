@@ -90,6 +90,17 @@ def _medidas(destino: Path) -> dict[str, dict]:
             "brier_sem_modelo": v["brier_sem_modelo"],
         }
 
+    d = _ler(destino, "laboratorio/rios.json")
+    if d and d.get("validacao", {}).get("7"):
+        v7, v14 = d["validacao"]["7"], d["validacao"].get("14", {})
+        saida["rios"] = {
+            "referencia": d["data_ref"],
+            "erro_7_dias_cm": v7["erro_medio_cm"]["modelo"],
+            "erro_fica_igual_7_dias_cm": v7["erro_medio_cm"]["fica_igual"],
+            "estacoes_com_previsao_7": v7["publicadas"],
+            "estacoes_com_previsao_14": v14.get("publicadas"),
+        }
+
     d = _ler(destino, "laboratorio/cidades/resumo.json")
     if d:
         saida["cidades"] = {
@@ -112,6 +123,8 @@ MODELOS = {
                "margem": 6.0, "href": "/laboratorio/dengue/", "escala": 1, "sufixo": "%"},
     "acidentes": {"titulo": "Gravidade dos acidentes", "metrica": "auc", "rotulo": "AUC", "maior_melhor": True,
                   "margem": 0.02, "href": "/laboratorio/acidentes/", "escala": 100, "sufixo": "%"},
+    "rios": {"titulo": "Nível dos rios (7 dias)", "metrica": "erro_7_dias_cm", "rotulo": "Erro", "maior_melhor": False,
+             "margem": 5.0, "href": "/laboratorio/rios/", "escala": 1, "sufixo": " cm"},
     "cidades": {"titulo": "Cidades parecidas", "metrica": "estabilidade", "rotulo": "Estabilidade",
                 "maior_melhor": True, "margem": 0.1, "href": "/laboratorio/cidades/", "escala": 1, "sufixo": ""},
 }  # fmt: skip

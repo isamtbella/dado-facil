@@ -1691,3 +1691,91 @@ def test_rios_normal_situacao_e_regua_diferente():
     tele = hist.tail(10).assign(cota=lambda d: d["cota"] + 300, fonte="telemetria")
     e = rios.estacao(meta, pd.concat([hist, tele]))
     assert e["referencia_diferente"] and e["situacao"] is None and e["recorde"] is None
+
+
+def _rio_sintetico(anos=9, atraso=0, semente=0, fim="2026-12-10"):
+    """Rio com cheia anual (seno) e anos mais altos ou mais baixos, medido todo dia."""
+    rng = np.random.default_rng(semente)
+    dias = pd.date_range(end=fim, periods=365 * anos)
+    ano_extra = {a: rng.normal(0, 20) for a in dias.year.unique()}
+    base = 900 + 500 * np.sin(2 * np.pi * (dias.dayofyear - 60 - atraso) / 365)
+    # desvio do normal que dura semanas e depois volta (AR(1)): é o que o modelo consegue aproveitar
+    desvio = np.zeros(len(dias))
+    for i in range(1, len(dias)):
+        desvio[i] = 0.97 * desvio[i - 1] + rng.normal(0, 12)
+    cota = base + np.array([ano_extra[a] for a in dias.year]) + desvio
+    return pd.DataFrame({"data": dias, "cota": cota})
+
+
+def test_laboratorio_rios_previsao_testada_ano_a_ano():
+    from dadofacil.modelos import rio_previsao as rp
+
+    meta = pd.DataFrame([
+        {"codigo": 1, "uf": "RO", "rio": "RIO A", "municipio": "CIDADE A", "capital": True, "ordem": 0},
+        {"codigo": 2, "uf": "RO", "rio": "RIO B", "municipio": "CIDADE B", "capital": False, "ordem": 1},
+        {"codigo": 3, "uf": "RO", "rio": "RIO C", "municipio": "CIDADE C", "capital": False, "ordem": 2},
+    ])  # fmt: skip
+    curta = _rio_sintetico(anos=2, semente=3)  # pouco histórico: fica sem previsão
+    saida = rp.exportar_de(meta, {1: _rio_sintetico(), 2: _rio_sintetico(semente=1), 3: curta})
+    m = saida["laboratorio/rios.json"]
+    assert set(m["estacoes"]) == {"1", "2"} and m["data_ref"] == "2026-12-10"
+    e = m["estacoes"]["1"]
+    v = e["validacao"]["7"]
+    # rio com estação do ano bem marcada: o modelo erra bem menos que "fica igual" e passa no critério
+    assert v["publica"] and v["erro_cm"]["modelo"] < 0.9 * v["erro_cm"]["fica_igual"] and v["anos_teste"] >= 3
+    assert 70 <= v["cobertura"] <= 100
+    p = e["previsao"]["7"]
+    assert p["data"] == "2026-12-17" and p["baixo"] <= p["nivel"] <= p["alto"]
+    assert e["ultimo"]["data"] == "2026-12-10" and len(e["recentes"]) == rp.DIAS_RECENTES + 1
+    assert m["validacao"]["7"]["estacoes"] == 2
+
+
+def test_laboratorio_rios_nao_usa_o_futuro_no_teste():
+    from dadofacil.modelos import rio_previsao as rp
+
+    d = rp.diaria(_rio_sintetico())
+    anos = rp.anos_validos(d)
+    prev = rp.Previsor(d, 7, anos[:-1], None, ate=pd.Timestamp(f"{anos[-1]}-01-01"))
+    # mexer no último ano não muda o modelo treinado com os anteriores
+    d2 = d.copy()
+    d2[d2.index.year == anos[-1]] += 1000
+    prev2 = rp.Previsor(d2, 7, anos[:-1], None, ate=pd.Timestamp(f"{anos[-1]}-01-01"))
+    assert np.allclose(prev.sem.coef_, prev2.sem.coef_)
+
+
+def test_laboratorio_rios_usa_rio_acima_quando_tem(monkeypatch):
+    from dadofacil.modelos import rio_previsao as rp
+
+    monkeypatch.setattr(rp, "RIOS_ACIMA", {1: (2,)})
+    meta = pd.DataFrame([
+        {"codigo": 1, "uf": "RO", "rio": "RIO MADEIRA", "municipio": "PORTO VELHO", "capital": True, "ordem": 0},
+        {"codigo": 2, "uf": "RO", "rio": "RIO MAMORÉ", "municipio": "GUAJARÁ-MIRIM", "capital": False, "ordem": 1},
+    ])  # fmt: skip
+    # o rio de baixo repete o de cima com 5 dias de atraso
+    acima = _rio_sintetico(semente=5)
+    abaixo = acima.assign(data=acima["data"] + pd.Timedelta(days=5)).iloc[:-5]
+    abaixo = pd.concat([acima.iloc[:5].assign(cota=abaixo["cota"].iloc[0]), abaixo]).reset_index(drop=True)
+    e = rp.exportar_de(meta, {1: abaixo, 2: acima})["laboratorio/rios.json"]["estacoes"]["1"]
+    assert e["rios_acima"] == ["Rio Mamoré em Guajará-Mirim"]
+    assert e["previsao"]["7"]["com_rios_acima"] is True
+
+
+def test_laboratorio_rios_le_as_tabelas_staging():
+    import duckdb
+
+    from dadofacil.modelos import rio_previsao as rp
+
+    serie = _rio_sintetico()
+    hist = serie.iloc[:-30].assign(fonte="historico")
+    tele = serie.iloc[-31:].assign(fonte="telemetria")
+    niveis = pd.concat([hist, tele]).assign(codigo=1)[["codigo", "data", "cota", "fonte"]]
+    niveis["data"] = niveis["data"].dt.date.astype(str)
+    meta = pd.DataFrame([{"codigo": 1, "uf": "RO", "rio": "RIO A", "municipio": "CIDADE", "capital": 1, "ordem": 0}])
+    con = duckdb.connect()
+    con.execute("create schema staging")
+    con.register("meta_df", meta)
+    con.register("niveis_df", niveis)
+    con.execute("create table staging.stg_rios_estacoes as select * from meta_df")
+    con.execute("create table staging.stg_rios_niveis as select * from niveis_df")
+    m = rp.exportar(con)["laboratorio/rios.json"]
+    assert m["data_ref"] == "2026-12-10" and m["estacoes"]["1"]["ultimo"]["data"] == "2026-12-10"
