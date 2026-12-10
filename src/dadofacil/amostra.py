@@ -534,3 +534,27 @@ def gerar_economia(seed: int = 21, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.
             acum = math.prod(1 + x / 100 for x in indice[i - 11 : i + 1]) - 1
             linhas.append({"periodo": periodo, "variavel": "12m", "valor": round(acum * 100, 2)})
     return {"dolar": pd.DataFrame(dias), "ipca_historico": pd.DataFrame(linhas)}
+
+
+def gerar_rios(seed: int = 31, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    """Duas estações fictícias com cheia no começo do ano e seca no fim, como os rios da Amazônia."""
+    rnd = random.Random(seed)
+    estacoes = [
+        {"codigo": 99000001, "uf": "RO", "estacao": "ESTACAO EXEMPLO 1", "rio": "RIO EXEMPLO",
+         "municipio": "PORTO VELHO", "capital": 1, "area": "1000000", "latitude": "-8.76", "longitude": "-63.9",
+         "ordem": 0},
+        {"codigo": 99000002, "uf": "RO", "estacao": "ESTACAO EXEMPLO 2", "rio": "RIO MODELO",
+         "municipio": "CIDADE EXEMPLO 1", "capital": 0, "area": "50000", "latitude": "-10.0", "longitude": "-62.0",
+         "ordem": 1},
+    ]  # fmt: skip
+    linhas = []
+    for e, amplitude, media in ((estacoes[0], 600, 900), (estacoes[1], 200, 400)):
+        fator = {a: rnd.gauss(0, 0.15) for a in range(hoje.year - 10, hoje.year + 1)}
+        d = date(hoje.year - 10, 1, 1)
+        while d <= hoje:
+            doy = d.timetuple().tm_yday
+            cota = media + amplitude * (1 + fator[d.year]) * math.cos(2 * math.pi * (doy - 80) / 365) + rnd.gauss(0, 8)
+            fonte = "telemetria" if (hoje - d).days < 30 else "historico"
+            linhas.append({"codigo": e["codigo"], "data": d.isoformat(), "cota": round(cota, 1), "fonte": fonte})
+            d += timedelta(days=1)
+    return {"rios_estacoes": pd.DataFrame(estacoes), "rios_niveis": pd.DataFrame(linhas)}

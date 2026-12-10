@@ -110,6 +110,25 @@ models:
       - name: cmo
         data_tests: [not_null]
 
+  - name: stg_rios_estacoes
+    columns:
+      - name: codigo
+        data_tests: [unique, not_null]
+      - name: uf
+        data_tests: [not_null]
+
+  - name: stg_rios_niveis
+    columns:
+      - name: codigo
+        data_tests: [not_null]
+      - name: data
+        data_tests: [not_null]
+      - name: fonte
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [historico, telemetria]
+
   - name: stg_dolar
     columns:
       - name: data

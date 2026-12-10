@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-from dadofacil import config
+from dadofacil import config, rios
 from dadofacil.modelos import (
     atraso_voos,
     bandeira_previsao,
@@ -874,6 +874,7 @@ def main() -> None:
             "combustiveis": lambda: _combustiveis(con),
             "ar": lambda: {"queimadas/ar.json": qualidade_ar(con)},
             "rodovias": lambda: rodovias(con),
+            "rios": lambda: rios.exportar(con),
             "laboratorio": atraso_voos.exportar,
             "laboratorio_queimadas": queimadas_previsao.exportar,
             "laboratorio_bandeira": lambda: bandeira_previsao.exportar(con),

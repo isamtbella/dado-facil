@@ -27,8 +27,12 @@ jobs:
           cache: pip
       - run: pip install -e .
 
-      - name: Coletar (InfoDengue, INPE, ANAC, ONS, ANEEL, Caged, IBGE, ANP, Open-Meteo e PRF)
+      - name: Coletar (InfoDengue, INPE, ANAC, ONS, ANEEL, Caged, IBGE, ANP, Open-Meteo, PRF e ANA)
         run: python -m dadofacil.pipeline
+        env:
+          # login do HidroWebService da ANA (nível dos rios), cadastrado em Settings > Secrets
+          ANA_USUARIO: ${{ secrets.ANA_USUARIO }}
+          ANA_SENHA: ${{ secrets.ANA_SENHA }}
 
       - name: Transformar e testar (dbt)
         working-directory: transform

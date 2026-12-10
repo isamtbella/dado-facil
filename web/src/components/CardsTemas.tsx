@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Briefcase, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, Pill, Plane, Receipt, ShoppingBasket, Stethoscope, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, Pill, Plane, Receipt, ShoppingBasket, Stethoscope, Waves, Zap } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
 
 export type Resumo = { onde: string; destaque: string; detalhe?: string };
@@ -25,7 +25,8 @@ export type CardTema = {
     | "farmacia"
     | "ubs"
     | "economia"
-    | "desastres";
+    | "desastres"
+    | "rios";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -45,6 +46,7 @@ const ICONES = {
   farmacia: Pill,
   ubs: Stethoscope,
   desastres: CloudRain,
+  rios: Waves,
   economia: CircleDollarSign,
 };
 

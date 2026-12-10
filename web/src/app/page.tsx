@@ -15,13 +15,21 @@ import {
   lerResumoFarmacia,
   lerResumoUbs,
   lerResumoDesastres,
+  lerResumoRios,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
   lerTarifas,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
-import type { BlocoRodovias, BlocoSaneamento, NumerosDesastres, Produtos } from "@/lib/dados";
+import type {
+  BlocoRodovias,
+  BlocoSaneamento,
+  NumerosDesastres,
+  Produtos,
+  ResumoEstacaoRio,
+  ResumoRios,
+} from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
@@ -63,6 +71,30 @@ function resumoRodovias(onde: string, r: Pick<BlocoRodovias, "ano" | "ano_anteri
 
 const pct0 = (v: number | null | undefined) => (v == null ? "—" : `${numero(v, 0)}%`);
 
+const SITUACAO_RIO = { acima: "acima do normal", abaixo: "abaixo do normal", normal: "dentro do normal" } as const;
+
+function resumoRio(onde: string, e: ResumoEstacaoRio): Resumo {
+  const cm = e.var7 === null ? null : Math.round(e.var7 * 100);
+  const tendencia =
+    cm === null ? "" : Math.abs(cm) < 5 ? "estável" : `${cm > 0 ? "subiu" : "desceu"} ${Math.abs(cm)} cm em 7 dias`;
+  return {
+    onde,
+    destaque: `${e.rio}: ${numero(e.nivel, 2)} m`,
+    detalhe: [tendencia, e.situacao ? SITUACAO_RIO[e.situacao] : ""].filter(Boolean).join(" · "),
+  };
+}
+
+function resumoRiosBrasil(r: ResumoRios): Resumo {
+  const todas = Object.values(r.ufs).flat();
+  const acima = todas.filter((e) => e.situacao === "acima").length;
+  const abaixo = todas.filter((e) => e.situacao === "abaixo").length;
+  return {
+    onde: "Brasil",
+    destaque: `${acima} acima e ${abaixo} abaixo do normal`,
+    detalhe: `de ${todas.length} estações acompanhadas`,
+  };
+}
+
 function resumoDesastres(onde: string, n: NumerosDesastres & { tipo_mais_comum?: string | null }): Resumo {
   const tipo = n.tipo_mais_comum ?? n.por_tipo?.[0]?.[0];
   return {
@@ -85,7 +117,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -101,6 +133,7 @@ export default async function Inicio() {
       lerResumoUbs(),
       lerDolarInflacao(),
       lerResumoDesastres(),
+      lerResumoRios(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -259,6 +292,21 @@ export default async function Inicio() {
         rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
       ),
     },
+    ...(rios
+      ? [
+          {
+            href: "/meio-ambiente/rios/",
+            categoria: "Meio ambiente",
+            titulo: "Nível dos rios",
+            icone: "rios" as const,
+            dataDados: dataBR(rios.data_ref),
+            brasil: resumoRiosBrasil(rios),
+            porUf: porUf((uf) =>
+              rios.ufs[uf]?.[0] ? resumoRio(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rios.ufs[uf][0]) : null,
+            ),
+          },
+        ]
+      : []),
     ...(desastres
       ? [
           {

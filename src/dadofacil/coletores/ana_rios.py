@@ -1,7 +1,13 @@
 """Nível dos rios: HidroWebService da ANA (Agência Nacional de Águas e Saneamento Básico).
 
-Primeira parte: o cliente da API e um modo de exploração, para conhecer o formato das respostas
-antes de montar a página. A API pede usuário e senha (cadastro na ANA); eles nunca ficam no código:
+Para cada estado, escolhemos até 4 estações de rio com envio automático (telemétricas) em funcionamento:
+as da capital primeiro, depois as dos maiores rios. De cada uma vêm:
+- o nível dos últimos 30 dias, medido a cada 15 minutos (série telemétrica "adotada"), virando média do dia;
+- o histórico diário dos últimos 10 anos (série de cotas), para saber o que é normal em cada época do ano.
+  A API entrega no máximo 366 dias por pedido; os anos fechados ficam em data/cache/rios e não são baixados
+  de novo.
+
+A API pede usuário e senha (cadastro na ANA); eles nunca ficam no código:
 - no GitHub Actions, vêm dos segredos ANA_USUARIO e ANA_SENHA;
 - no computador, das variáveis de ambiente de mesmo nome ou, se não existirem, são perguntados na hora
   (a senha não aparece na tela nem fica no histórico do terminal).
@@ -19,11 +25,17 @@ import getpass
 import json
 import logging
 import os
+import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
+from pathlib import Path
 
+import pandas as pd
+
+from dadofacil import config
 from dadofacil.http import NAVEGADOR
 
 log = logging.getLogger(__name__)
@@ -40,6 +52,10 @@ P_UF = "Unidade Federativa"
 
 # Estação do Rio Madeira em Porto Velho (a mais conhecida do estado), para o teste da exploração
 EXEMPLO_RO = 15400000
+ANOS_HISTORICO = 10
+POR_UF = 4
+COLUNAS_ESTACOES = ["codigo", "uf", "estacao", "rio", "municipio", "capital", "area", "latitude", "longitude", "ordem"]
+COLUNAS_NIVEIS = ["codigo", "data", "cota", "fonte"]
 
 
 class ErroANA(RuntimeError):
@@ -47,8 +63,11 @@ class ErroANA(RuntimeError):
 
 
 def credenciais() -> tuple[str, str]:
-    usuario = os.environ.get("ANA_USUARIO") or input("Usuário da ANA: ").strip()
-    senha = os.environ.get("ANA_SENHA") or getpass.getpass("Senha da ANA (não aparece na tela): ")
+    usuario, senha = os.environ.get("ANA_USUARIO", ""), os.environ.get("ANA_SENHA", "")
+    if (not usuario or not senha) and not sys.stdin.isatty():
+        raise ErroANA("Faltam os segredos ANA_USUARIO e ANA_SENHA")
+    usuario = usuario or input("Usuário da ANA: ").strip()
+    senha = senha or getpass.getpass("Senha da ANA (não aparece na tela): ")
     if not usuario or not senha:
         raise ErroANA("Faltam usuário e senha da ANA (ANA_USUARIO e ANA_SENHA)")
     return usuario, senha
@@ -175,7 +194,7 @@ def _numero(v) -> float:
         return 0.0
 
 
-def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = 6) -> list[dict]:
+def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> list[dict]:
     """Estações de rio com envio automático (telemétricas) em funcionamento: as da capital primeiro,
     depois as de rios maiores (maior área de drenagem), sem repetir cidade."""
     candidatas = [
@@ -184,7 +203,25 @@ def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = 6) -> list[
         and str(e.get("Tipo_Estacao_Telemetrica")) == "1" and str(e.get("Operando")) == "1"
     ]  # fmt: skip
     capital = CAPITAIS.get(uf, "")
-    candidatas.sort(key=lambda e: (_sem_acento(e.get("Municipio_Nome")) != capital, -_numero(e.get("Area_Drenagem"))))
+
+    def inicio(e: dict) -> str:
+        campos = (
+            "Data_Periodo_Escala_Inicio",
+            "Data_Periodo_Registrador_Nivel_Inicio",
+            "Data_Periodo_Telemetrica_Inicio",
+        )
+        datas = [str(e.get(c) or "")[:10] for c in campos]
+        datas = [d for d in datas if d[:2] in ("19", "20") and not d.startswith("1800")]
+        return min(datas) if datas else "9999"
+
+    # na capital, a estação com histórico mais longo (é a de referência da cidade); fora dela, os maiores rios
+    candidatas.sort(
+        key=lambda e: (
+            _sem_acento(e.get("Municipio_Nome")) != capital,
+            inicio(e) if _sem_acento(e.get("Municipio_Nome")) == capital else "",
+            -_numero(e.get("Area_Drenagem")),
+        )
+    )
     escolhidas, cidades = [], set()
     for e in candidatas:
         cidade = _sem_acento(e.get("Municipio_Nome"))
@@ -195,6 +232,102 @@ def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = 6) -> list[
         if len(escolhidas) >= maximo:
             break
     return escolhidas
+
+
+def ler_cotas(itens: list[dict]) -> pd.DataFrame:
+    """Série de cotas (uma linha por mês, com Cota_01..Cota_31) -> um nível por dia, em cm.
+    Quando o mês vem bruto (1) e consistido (2), fica o consistido."""
+    linhas = []
+    for item in itens or []:
+        mes = pd.to_datetime(str(item.get("Data_Hora_Dado") or "")[:10], errors="coerce")
+        if pd.isna(mes):
+            continue
+        consist = str(item.get("nivelconsistencia") or "1")
+        for dia in range(1, 32):
+            valor = item.get(f"Cota_{dia:02d}")
+            if valor in (None, ""):
+                continue
+            try:
+                data = mes.replace(day=dia)
+            except ValueError:  # 31 de um mês de 30 dias
+                continue
+            linhas.append({"data": data.date().isoformat(), "cota": _numero(valor), "consist": consist})
+    if not linhas:
+        return pd.DataFrame(columns=["data", "cota"])
+    df = pd.DataFrame(linhas).sort_values(["data", "consist"])
+    return df.drop_duplicates("data", keep="last")[["data", "cota"]].reset_index(drop=True)
+
+
+def ler_telemetria(itens: list[dict]) -> pd.DataFrame:
+    """Leituras a cada 15 minutos -> média do dia, em cm (só leituras com valor)."""
+    linhas = [
+        {"data": str(i.get("Data_Hora_Medicao"))[:10], "cota": _numero(i.get("Cota_Adotada"))}
+        for i in itens or []
+        if i.get("Cota_Adotada") not in (None, "") and i.get("Data_Hora_Medicao")
+    ]
+    if not linhas:
+        return pd.DataFrame(columns=["data", "cota"])
+    df = pd.DataFrame(linhas)
+    return df.groupby("data", as_index=False)["cota"].mean().round(1)
+
+
+def _historico(cliente: ClienteANA, codigo: int, hoje: date, pasta: Path) -> pd.DataFrame:
+    partes = []
+    for ano in range(hoje.year - ANOS_HISTORICO, hoje.year + 1):
+        cache = pasta / f"{codigo}_{ano}.csv"
+        if ano < hoje.year and cache.exists():
+            partes.append(pd.read_csv(cache, dtype={"data": str}))
+            continue
+        try:
+            df = ler_cotas(cliente.cotas(codigo, date(ano, 1, 1), min(date(ano, 12, 31), hoje)))
+        except ErroANA as e:
+            log.warning("ANA: histórico de %s em %d falhou: %s", codigo, ano, e)
+            continue
+        if ano < hoje.year:
+            df.to_csv(cache, index=False)
+        partes.append(df)
+    partes = [p for p in partes if len(p)]
+    return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", "cota"])
+
+
+def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
+    hoje = hoje or date.today()
+    pasta = config.CACHE_DIR / "rios"
+    pasta.mkdir(parents=True, exist_ok=True)
+    cliente = ClienteANA(autenticar(*credenciais()))
+    estacoes, niveis = [], []
+    for uf in CAPITAIS:
+        try:
+            escolhidas = escolher_estacoes(cliente.inventario(uf), uf)
+        except ErroANA as e:
+            log.warning("ANA: inventário de %s falhou: %s", uf, e)
+            continue
+        for ordem, e in enumerate(escolhidas):
+            codigo = int(e["codigoestacao"])
+            try:
+                tele = ler_telemetria(cliente.telemetrica(codigo, hoje))
+            except ErroANA as erro:
+                log.warning("ANA: telemetria de %s falhou: %s", codigo, erro)
+                tele = pd.DataFrame(columns=["data", "cota"])
+            hist = _historico(cliente, codigo, hoje, pasta)
+            if tele.empty and hist.empty:
+                continue
+            estacoes.append({
+                "codigo": codigo, "uf": uf, "estacao": e.get("Estacao_Nome"), "rio": e.get("Rio_Nome"),
+                "municipio": e.get("Municipio_Nome"),
+                "capital": int(_sem_acento(e.get("Municipio_Nome")) == CAPITAIS[uf]),
+                "area": e.get("Area_Drenagem"), "latitude": e.get("Latitude"), "longitude": e.get("Longitude"),
+                "ordem": ordem,
+            })  # fmt: skip
+            for df, fonte in ((hist, "historico"), (tele, "telemetria")):
+                if len(df):
+                    niveis.append(df.assign(codigo=codigo, fonte=fonte))
+            time.sleep(0.2)  # gentileza com o servidor da ANA
+        log.info("ANA: %s com %d estações", uf, sum(1 for x in estacoes if x["uf"] == uf))
+    if not estacoes:
+        raise ErroANA("Nenhuma estação com dados")
+    niveis_df = pd.concat(niveis, ignore_index=True)[COLUNAS_NIVEIS]
+    return {"rios_estacoes": pd.DataFrame(estacoes, columns=COLUNAS_ESTACOES), "rios_niveis": niveis_df}
 
 
 def _amostra(nome: str, itens) -> None:

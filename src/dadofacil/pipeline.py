@@ -20,6 +20,7 @@ import pandas as pd
 
 from dadofacil import amostra, config
 from dadofacil.coletores import (
+    ana_rios,
     anac_vra,
     aneel_tarifas,
     anp_combustiveis,
@@ -102,6 +103,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"ar": qualidade_ar.COLUNAS},
         _uma("ar", qualidade_ar.coletar),
         _uma("ar", amostra.gerar_ar),
+    ),
+    "rios": (
+        {"rios_estacoes": ana_rios.COLUNAS_ESTACOES, "rios_niveis": ana_rios.COLUNAS_NIVEIS},
+        ana_rios.coletar,
+        amostra.gerar_rios,
     ),
     "rodovias": (
         {"acidentes": prf_acidentes.COLUNAS},

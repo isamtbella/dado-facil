@@ -1558,3 +1558,57 @@ def test_ana_autentica_e_nunca_guarda_a_senha(monkeypatch):
     monkeypatch.setattr(ana_rios, "_pedir", lambda *a, **k: {"message": "Usuário inválido", "items": None})
     with pytest.raises(ana_rios.ErroANA, match="token"):
         ana_rios.autenticar("x", "y")
+
+
+def test_ana_le_cotas_mensais_e_telemetria():
+    from dadofacil.coletores import ana_rios
+
+    mes = {"Data_Hora_Dado": "2025-02-01 00:00:00.0", "nivelconsistencia": "1", "Cota_01": "100.0", "Cota_30": "999"}
+    consistido = {**mes, "nivelconsistencia": "2", "Cota_01": "110.0", "Cota_02": "120.0"}
+    df = ana_rios.ler_cotas([mes, consistido])
+    # o consistido vence; 30 de fevereiro não existe
+    assert df.to_dict("records") == [{"data": "2025-02-01", "cota": 110.0}, {"data": "2025-02-02", "cota": 120.0}]
+    leituras = [
+        {"Data_Hora_Medicao": "2026-12-10 12:00:00.0", "Cota_Adotada": "790.0"},
+        {"Data_Hora_Medicao": "2026-12-10 12:15:00.0", "Cota_Adotada": "792.0"},
+        {"Data_Hora_Medicao": "2026-12-10 12:30:00.0", "Cota_Adotada": None},
+    ]
+    assert ana_rios.ler_telemetria(leituras).to_dict("records") == [{"data": "2026-12-10", "cota": 791.0}]
+
+
+def test_ana_escolhe_estacao_da_capital_com_historico_mais_longo():
+    from dadofacil.coletores import ana_rios
+
+    def est(codigo, cidade, area, inicio, telemetrica="1", operando="1"):
+        return {"codigoestacao": codigo, "Municipio_Nome": cidade, "Area_Drenagem": area,
+                "Tipo_Estacao": "Fluviometrica", "Tipo_Estacao_Telemetrica": telemetrica, "Operando": operando,
+                "Data_Periodo_Escala_Inicio": inicio}  # fmt: skip
+
+    inventario = [
+        est("15490200", "PORTO VELHO", "1400000", "2010-01-01 00:00:00.0"),
+        est("15400000", "PORTO VELHO", "988997", "1967-01-01 00:00:00.0"),
+        est("15250001", "GUAJARÁ-MIRIM", "609000", None),
+        est("15318000", "NOVA MAMORÉ", "834000", None),
+        est("1", "ARIQUEMES", "999999999", None, telemetrica="0"),  # sem envio automático: fica fora
+    ]
+    escolhidas = [e["codigoestacao"] for e in ana_rios.escolher_estacoes(inventario, "RO")]
+    assert escolhidas == ["15400000", "15318000", "15250001"]  # uma por cidade
+
+
+def test_rios_normal_situacao_e_regua_diferente():
+    from dadofacil import rios
+
+    dias = pd.date_range("2016-01-01", "2026-12-10")
+    cota = 900 + 600 * np.cos(2 * np.pi * (dias.dayofyear - 80) / 365)
+    hist = pd.DataFrame({"data": dias, "cota": cota, "fonte": "historico"})
+    meta = {"codigo": 1, "rio": "RIO MADEIRA", "municipio": "PORTO VELHO", "capital": True}
+    e = rios.estacao(meta, hist)
+    assert e["situacao"] == "normal" and e["anos_historico"] == 10 and e["recorde"]["max"]["nivel"] == 15.0
+    assert e["normal"][0][0] == 1 and len(e["normal"]) == 366
+    # uma cheia fora do comum no último dia
+    cheia = pd.concat([hist.iloc[:-1], pd.DataFrame({"data": [dias[-1]], "cota": [2500.0], "fonte": ["telemetria"]})])
+    assert rios.estacao(meta, cheia)["situacao"] == "acima"
+    # telemetria numa régua diferente da do histórico: não compara com o normal
+    tele = hist.tail(10).assign(cota=lambda d: d["cota"] + 300, fonte="telemetria")
+    e = rios.estacao(meta, pd.concat([hist, tele]))
+    assert e["referencia_diferente"] and e["situacao"] is None and e["recorde"] is None

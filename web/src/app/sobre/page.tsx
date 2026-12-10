@@ -14,6 +14,7 @@ import {
   lerResumoUbs,
   lerDolarInflacao,
   lerResumoDesastres,
+  lerResumoRios,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -40,7 +41,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -58,6 +59,7 @@ export default async function Sobre() {
       lerResumoUbs(),
       lerDolarInflacao(),
       lerResumoDesastres(),
+      lerResumoRios(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -158,6 +160,18 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(rios
+      ? [
+          {
+            tema: "Nível dos rios",
+            href: "/meio-ambiente/rios/",
+            fonte: "ANA (HidroWebService)",
+            ritmo: "a cada 15 minutos",
+            dados: `até ${dataBR(rios.data_ref)}`,
+            modulo: "rios",
+          },
+        ]
+      : []),
     ...(desastres
       ? [
           {

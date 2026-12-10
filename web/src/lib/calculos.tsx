@@ -226,6 +226,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  rios: {
+    fonte: "ANA (Agência Nacional de Águas e Saneamento Básico), HidroWebService: estações telemétricas e série histórica de cotas.",
+    itens: [
+      {
+        titulo: "Quais estações",
+        texto:
+          "Em cada estado, até 4 estações de rio que medem sozinhas e estão funcionando: primeiro a da capital (a de histórico mais longo, se houver mais de uma), depois as dos rios com maior área de drenagem, uma por cidade.",
+      },
+      {
+        titulo: "Nível de hoje",
+        texto:
+          "A média das medições do último dia com dados (a estação mede a cada 15 minutos). Subiu ou desceu compara com o nível de 7 dias antes.",
+      },
+      {
+        titulo: "Normal para a época",
+        texto:
+          "Para cada dia do ano, juntamos os níveis da mesma estação nos anos anteriores, num intervalo de 7 dias para cada lado. A faixa normal vai do percentil 10 ao 90: o rio fica nela em 8 de cada 10 anos. Acima do percentil 90 é acima do normal; abaixo do 10, abaixo do normal. Só comparamos quando há pelo menos 5 anos de medição.",
+      },
+      {
+        titulo: "Mesma régua",
+        texto:
+          "Se a medição automática e o histórico da estação discordam em mais de 30 cm nos mesmos dias, as réguas são diferentes: a página mostra o nível e a tendência, mas não compara com o normal nem com os recordes.",
+      },
+    ],
+  },
   desastres: {
     fonte: "Atlas Digital de Desastres no Brasil (Ministério da Integração e do Desenvolvimento Regional), a partir do S2iD.",
     itens: [

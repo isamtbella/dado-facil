@@ -334,6 +334,30 @@ export type SaneamentoUf = { uf: string; capital: string | null; municipios: Mun
 /** Volta null enquanto os dados do Censo ainda não foram gerados (o coletor roda uma vez, à mão). */
 export const lerResumoSaneamento = () => ler<ResumoSaneamento>("saneamento/resumo.json").catch(() => null);
 
+// ---- Nível dos rios (ANA) ----
+export type SituacaoRio = "acima" | "abaixo" | "normal" | null;
+export type ResumoEstacaoRio = {
+  codigo: string;
+  rio: string;
+  municipio: string;
+  capital: boolean;
+  nivel: number; // metros
+  data: string;
+  var7: number | null; // metros em 7 dias
+  situacao: SituacaoRio;
+};
+export type EstacaoRio = ResumoEstacaoRio & {
+  anos_historico: number;
+  referencia_diferente: boolean;
+  recorde: { max: { nivel: number; data: string }; min: { nivel: number; data: string } } | null;
+  ano: [number, number][]; // [dia do ano, metros]
+  ano_passado: [number, number][];
+  normal: [number, number, number, number][]; // [dia do ano, p10, p50, p90]
+};
+export type ResumoRios = { data_ref: string; fonte: string; amostra?: boolean; ufs: Record<string, ResumoEstacaoRio[]> };
+export type RiosUf = { uf: string; data_ref: string; estacoes: EstacaoRio[] };
+export const lerResumoRios = () => ler<ResumoRios>("rios/resumo.json").catch(() => null);
+
 // ---- Desastres (Atlas Digital de Desastres no Brasil) ----
 export type NumerosDesastres = {
   eventos: number;
