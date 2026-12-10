@@ -129,6 +129,20 @@ models:
               arguments:
                 values: [historico, telemetria]
 
+  - name: stg_calor
+    columns:
+      - name: geocode
+        data_tests: [not_null]
+      - name: data
+        data_tests: [not_null]
+      - name: tmax
+        data_tests: [not_null]
+      - name: fonte
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [era5, previsao]
+
   - name: stg_dolar
     columns:
       - name: data

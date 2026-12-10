@@ -261,6 +261,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  calor: {
+    fonte: "Open-Meteo: reanálise ERA5 do Copernicus (histórico diário desde 1981) e modelos de previsão do tempo (próximos 7 dias).",
+    itens: [
+      {
+        titulo: "Normal para a época",
+        texto:
+          "Para cada dia do ano, juntamos as máximas da mesma capital nos 30 anos completos mais recentes, num intervalo de 7 dias para cada lado. O normal é a mediana; \"muito acima do normal\" é passar do percentil 90 (a máxima que só 1 em cada 10 dias daquela época alcançava). \"Acima do normal\" é passar a mediana em mais de 1 °C.",
+      },
+      {
+        titulo: "Previsão ajustada",
+        texto:
+          "O modelo de previsão e o ERA5 não medem igual: um costuma ficar um pouco acima ou abaixo do outro. Comparamos os dois nos últimos 60 dias e tiramos essa diferença típica (a mediana) da previsão antes de compará-la com o normal.",
+      },
+      {
+        titulo: "Dias muito quentes por ano",
+        texto:
+          "Quantos dias do ano passaram do percentil 90 do normal daquela época. Ao contrário de um limite fixo, como 35 °C, a conta funciona igual em Porto Alegre e em Teresina. Só entram anos com pelo menos 360 dias de dado.",
+      },
+      {
+        titulo: "Histórico aos poucos",
+        texto:
+          "A API gratuita limita quantos dados podem ser baixados por dia. Por isso o histórico de cada capital entra aos poucos, 6 anos a cada atualização, do mais recente para o mais antigo, e fica guardado.",
+      },
+    ],
+  },
   desastres: {
     fonte: "Atlas Digital de Desastres no Brasil (Ministério da Integração e do Desenvolvimento Regional), a partir do S2iD.",
     itens: [

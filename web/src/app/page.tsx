@@ -16,6 +16,7 @@ import {
   lerResumoUbs,
   lerResumoDesastres,
   lerResumoRios,
+  lerCalor,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -29,6 +30,7 @@ import type {
   Produtos,
   ResumoEstacaoRio,
   ResumoRios,
+  CapitalCalor,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -84,6 +86,24 @@ function resumoRio(onde: string, e: ResumoEstacaoRio): Resumo {
   };
 }
 
+function resumoCalor(c: CapitalCalor): Resumo | null {
+  const hoje = c.proximos[0];
+  if (!hoje) return null;
+  const situacao =
+    hoje.situacao === "muito_acima"
+      ? "muito acima do normal"
+      : hoje.situacao === "acima"
+        ? "acima do normal"
+        : hoje.situacao === "normal"
+          ? "normal para a época"
+          : "";
+  return {
+    onde: c.capital,
+    destaque: `máxima de ${numero(hoje.tmax)} °C hoje`,
+    detalhe: [hoje.sensacao != null ? `sensação de ${numero(hoje.sensacao)} °C` : "", situacao].filter(Boolean).join(" · "),
+  };
+}
+
 function resumoRiosBrasil(r: ResumoRios): Resumo {
   const todas = Object.values(r.ufs).flat();
   const acima = todas.filter((e) => e.situacao === "acima").length;
@@ -117,7 +137,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -134,6 +154,7 @@ export default async function Inicio() {
       lerDolarInflacao(),
       lerResumoDesastres(),
       lerResumoRios(),
+      lerCalor(),
     ]);
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
@@ -292,6 +313,26 @@ export default async function Inicio() {
         rodovias.ufs[uf] ? resumoRodovias(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, rodovias.ufs[uf]) : null,
       ),
     },
+    ...(calor
+      ? [
+          {
+            href: "/meio-ambiente/calor/",
+            categoria: "Meio ambiente",
+            titulo: "Calor",
+            icone: "calor" as const,
+            dataDados: `previsão de ${dataBR(calor.data_ref)}`,
+            brasil: {
+              onde: "Capitais",
+              destaque: `${calor.capitais.filter((c) => c.proximos[0]?.situacao === "muito_acima").length} capitais muito acima do normal hoje`,
+              detalhe: `de ${calor.capitais.length} acompanhadas`,
+            },
+            porUf: porUf((uf) => {
+              const c = calor.capitais.find((x) => x.uf === uf);
+              return c ? resumoCalor(c) : null;
+            }),
+          },
+        ]
+      : []),
     ...(rios
       ? [
           {

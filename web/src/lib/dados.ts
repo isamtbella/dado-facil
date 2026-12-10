@@ -361,6 +361,55 @@ export type ResumoRios = { data_ref: string; fonte: string; amostra?: boolean; u
 export type RiosUf = { uf: string; data_ref: string; estacoes: EstacaoRio[] };
 export const lerResumoRios = () => ler<ResumoRios>("rios/resumo.json").catch(() => null);
 
+// ---- Calor (Open-Meteo: ERA5 e previsão) ----
+export type SituacaoCalor = "muito_acima" | "acima" | "normal" | null;
+export type DiaCalor = { data: string; tmax: number; sensacao: number | null; normal: number | null; situacao: SituacaoCalor };
+export type CapitalCalor = {
+  geocode: string;
+  capital: string;
+  uf: string;
+  desde: number;
+  normal_periodo: [number, number] | null;
+  ajuste_previsao: number | null;
+  proximos: DiaCalor[];
+  recentes: [string, number, number | null][]; // [data, máxima, normal]
+  anos: [number, number, number, number | null][]; // [ano, média da máxima, dias >= limiar, dias muito quentes]
+  mais_quentes: [number, string][]; // [máxima, data]
+};
+export type CalorCapitais = { data_ref: string; fonte: string; limiar: number; amostra?: boolean; capitais: CapitalCalor[] };
+export const lerCalor = () => ler<CalorCapitais>("calor/capitais.json").catch(() => null);
+
+// ---- Laboratório: sua cidade está esquentando? ----
+export type TendenciaCalor = {
+  por_decada: number;
+  intervalo: [number, number];
+  intercepto: number;
+  inclinacao_ano: number;
+  mann_kendall_p: number;
+  tau: number;
+  significativa: boolean;
+};
+export type CapitalTendencia = {
+  geocode: string;
+  capital: string;
+  uf: string;
+  anos: [number, number];
+  serie: [number, number][];
+  media_maxima: TendenciaCalor;
+  serie_quentes?: [number, number][];
+  dias_quentes?: TendenciaCalor;
+  diferenca_recente?: { referencia: [number, number]; recentes: [number, number]; graus: number };
+};
+export type ModeloCalor = {
+  data_ref: string;
+  modelo: string;
+  min_anos: number;
+  capitais_com_alta: number;
+  capitais: CapitalTendencia[];
+};
+/** Volta null enquanto o histórico ainda não tem anos suficientes. */
+export const lerModeloCalor = () => ler<ModeloCalor>("laboratorio/calor.json").catch(() => null);
+
 // ---- Desastres (Atlas Digital de Desastres no Brasil) ----
 export type NumerosDesastres = {
   eventos: number;

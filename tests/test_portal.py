@@ -1844,3 +1844,49 @@ def test_ana_meses_recentes_sem_cotas_vem_da_telemetria():
     hist = pd.DataFrame({"data": dias, "cota": 500.0})
     meses = [str(m) for m in ana_rios._meses_sem_cotas(hist, date(2026, 12, 10))]
     assert meses == ["2026-11", "2026-10", "2026-09", "2026-08"]
+
+
+def test_calor_le_resposta_e_anos_que_faltam(tmp_path):
+    from datetime import date
+
+    from dadofacil.coletores import clima_calor
+
+    resposta = {"daily": {"time": ["2026-12-01", "2026-12-02"], "temperature_2m_max": [34.1, None],
+                          "temperature_2m_min": [23.0, 22.0], "apparent_temperature_max": [38.2, 37.0]}}  # fmt: skip
+    df = clima_calor.ler_resposta(resposta)
+    assert df.to_dict("records") == [{"data": "2026-12-01", "tmax": 34.1, "tmin": 23.0, "sensacao": 38.2}]
+    (tmp_path / "1100205_2025.csv").write_text("data,tmax\n")
+    faltam = clima_calor.anos_faltando(tmp_path, "1100205", date(2026, 12, 10))
+    assert faltam[:2] == [2024, 2023] and faltam[-1] == clima_calor.ANO_INICIO
+
+
+def test_calor_normal_previsao_ajustada_e_tendencia():
+    import duckdb
+
+    from dadofacil import amostra, calor
+    from dadofacil.modelos import calor_tendencia
+
+    df = amostra.gerar_calor()
+    con = duckdb.connect()
+    con.execute("create schema staging")
+    con.register("x", df)
+    con.execute("create table staging.stg_calor as select * replace (cast(data as date) as data) from x")
+    saida = calor.exportar(con)["calor/capitais.json"]
+    pvh = next(c for c in saida["capitais"] if c["uf"] == "RO")
+    assert len(saida["capitais"]) == 27 and len(pvh["proximos"]) == 7
+    assert 0.5 <= pvh["ajuste_previsao"] <= 1.1  # a amostra põe a previsão 0,8 °C acima do ERA5
+    assert pvh["normal_periodo"] == [1996, 2025] and pvh["desde"] == 1981
+    assert all(d["normal"] is not None for d in pvh["proximos"])
+    # a amostra esquenta 0,25 °C por década: a tendência acha isso, com margem que inclui o valor certo
+    lab = calor_tendencia.exportar_de(saida)["laboratorio/calor.json"]
+    t = next(c for c in lab["capitais"] if c["uf"] == "RO")["media_maxima"]
+    assert t["significativa"] and t["intervalo"][0] <= 0.25 + 0.03 and t["intervalo"][1] >= 0.25 - 0.03
+
+
+def test_calor_tendencia_sem_alta_nao_passa():
+    from dadofacil.modelos import calor_tendencia
+
+    rng = np.random.default_rng(3)
+    anos = list(range(1981, 2026))
+    t = calor_tendencia.tendencia(anos, list(32 + rng.normal(0, 0.3, len(anos))))
+    assert not t["significativa"] and t["intervalo"][0] < 0 < t["intervalo"][1]

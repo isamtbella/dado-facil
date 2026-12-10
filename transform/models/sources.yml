@@ -18,6 +18,8 @@ sources:
         description: Estações de rio da ANA escolhidas para o site (telemétricas em funcionamento, até 4 por estado).
       - name: rios_niveis
         description: Nível do rio por dia, em cm (histórico de cotas e média diária da telemetria), ANA.
+      - name: calor
+        description: Temperatura diária nas capitais (Open-Meteo), histórico ERA5 e previsão, em °C.
       - name: cmo
         description: Custo marginal de operação (CMO) do Sudeste/Centro-Oeste, média semanal (ONS).
       - name: emprego

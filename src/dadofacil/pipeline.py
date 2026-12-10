@@ -24,6 +24,7 @@ from dadofacil.coletores import (
     anac_vra,
     aneel_tarifas,
     anp_combustiveis,
+    clima_calor,
     economia,
     ibge_ipca,
     infodengue,
@@ -103,6 +104,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"ar": qualidade_ar.COLUNAS},
         _uma("ar", qualidade_ar.coletar),
         _uma("ar", amostra.gerar_ar),
+    ),
+    "calor": (
+        {"calor": clima_calor.COLUNAS},
+        _uma("calor", clima_calor.coletar),
+        _uma("calor", amostra.gerar_calor),
     ),
     "rios": (
         {"rios_estacoes": ana_rios.COLUNAS_ESTACOES, "rios_niveis": ana_rios.COLUNAS_NIVEIS},

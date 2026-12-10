@@ -15,6 +15,7 @@ import {
   lerDolarInflacao,
   lerResumoDesastres,
   lerResumoRios,
+  lerCalor,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -41,7 +42,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -60,6 +61,7 @@ export default async function Sobre() {
       lerDolarInflacao(),
       lerResumoDesastres(),
       lerResumoRios(),
+      lerCalor(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -160,6 +162,18 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(calor
+      ? [
+          {
+            tema: "Calor",
+            href: "/meio-ambiente/calor/",
+            fonte: "Open-Meteo (ERA5 do Copernicus e previsão do tempo)",
+            ritmo: "todo dia",
+            dados: `previsão de ${dataBR(calor.data_ref)}`,
+            modulo: "calor",
+          },
+        ]
+      : []),
     ...(rios
       ? [
           {

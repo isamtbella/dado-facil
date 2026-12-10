@@ -20,10 +20,11 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-from dadofacil import config, rios
+from dadofacil import calor, config, rios
 from dadofacil.modelos import (
     atraso_voos,
     bandeira_previsao,
+    calor_tendencia,
     cidades_parecidas,
     dengue_previsao,
     gravidade_acidentes,
@@ -884,6 +885,8 @@ def main() -> None:
             "laboratorio_cidades": cidades_parecidas.exportar,
             "laboratorio_acidentes": lambda: gravidade_acidentes.exportar(con),
             "laboratorio_rios": lambda: rio_previsao.exportar(con),
+            "calor": lambda: calor.exportar(con),
+            "laboratorio_calor": lambda: calor_tendencia.exportar(con),
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -895,6 +898,7 @@ def main() -> None:
                 "laboratorio_dengue": "arboviroses",
                 "laboratorio_acidentes": "rodovias",
                 "laboratorio_rios": "rios",
+                "laboratorio_calor": "calor",
             }.get(modulo)
             if base_do_modelo and origem.get(base_do_modelo, "oficial") != "oficial":
                 continue

@@ -558,3 +558,33 @@ def gerar_rios(seed: int = 31, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.Data
             linhas.append({"codigo": e["codigo"], "data": d.isoformat(), "cota": round(cota, 1), "fonte": fonte})
             d += timedelta(days=1)
     return {"rios_estacoes": pd.DataFrame(estacoes), "rios_niveis": pd.DataFrame(linhas)}
+
+
+def gerar_calor(seed: int = 41, hoje: date = HOJE_QUEIMADAS) -> pd.DataFrame:
+    """Temperatura FICTÍCIA nas capitais: estação do ano, aquecimento de 0,25 °C por década e ruído.
+    A previsão (últimos 60 dias e próximos 7) fica 0,8 °C acima do histórico, como acontece entre modelos."""
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    partes = []
+    for cap in capitais():
+        lat = float(cap["lat"])
+        base = 31 + (abs(lat) < 10) * 1.5 - max(abs(lat) - 15, 0) * 0.35
+        amplitude = 1.2 + max(abs(lat) - 10, 0) * 0.25
+        dias = pd.date_range(date(1981, 1, 1), hoje - timedelta(days=5))
+        anos = (dias.year - 1981 + dias.dayofyear / 366) / 10
+        sazonal = amplitude * np.cos(2 * np.pi * (dias.dayofyear - (15 if lat < -10 else 260)) / 365)
+        anomalia = pd.Series(rng.normal(0, 0.8, len(dias))).ewm(alpha=0.3).mean().to_numpy()
+        tmax = base + sazonal + 0.25 * anos + anomalia + rng.normal(0, 0.9, len(dias))
+        hist = pd.DataFrame({"data": dias.strftime("%Y-%m-%d"), "tmax": tmax.round(1)})
+        hist["tmin"] = (hist["tmax"] - 9 + rng.normal(0, 0.8, len(dias))).round(1)
+        hist["sensacao"] = (hist["tmax"] + 3 + rng.normal(0, 0.8, len(dias))).round(1)
+        partes.append(hist.assign(geocode=cap["geocode"], fonte="era5"))
+        prev_dias = pd.date_range(hoje - timedelta(days=60), hoje + timedelta(days=6))
+        ref = hist.set_index("data")["tmax"]
+        p = [ref.get(d.strftime("%Y-%m-%d"), float(np.mean(tmax[-30:]))) + 0.8 + rng.normal(0, 0.3) for d in prev_dias]
+        prev = pd.DataFrame({"data": prev_dias.strftime("%Y-%m-%d"), "tmax": np.round(p, 1)})
+        prev["tmin"] = (prev["tmax"] - 9).round(1)
+        prev["sensacao"] = (prev["tmax"] + 3).round(1)
+        partes.append(prev.assign(geocode=cap["geocode"], fonte="previsao"))
+    return pd.concat(partes, ignore_index=True)[["geocode", "data", "tmax", "tmin", "sensacao", "fonte"]]
