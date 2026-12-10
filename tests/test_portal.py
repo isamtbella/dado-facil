@@ -1530,9 +1530,13 @@ def test_cnes_tira_unidades_que_nao_sao_porta_aberta():
         "5;110020;POSTO DE SAUDE DA PENITENCIARIA FEDERAL;1;1015;MUNICIPAL;NAO",  # acesso restrito: sai
         "6;110020;APAE POSTO;2;3999;MUNICIPAL;SIM",  # sem fins lucrativos que atende SUS: fica
         "7;110020;PESTALOZZI;2;3999;MUNICIPAL;NAO",  # sem fins lucrativos sem SUS: sai
+        "8;110020;SERVICOS DE PRATICAS INTEGRATIVAS E COMPLEMENTARES EM SAUDE;2;1244;MUNICIPAL;SIM",  # especializado
+        "9;110020;UBS DR ALVARO RIBEIRO CEO I;2;1244;MUNICIPAL;SIM",  # é UBS, mesmo com o CEO junto: fica
+        "10;110020;CASA DE DETENCAO DR JOSE MARIO;2;1244;MUNICIPAL;SIM",  # acesso restrito: sai
+        "11;110020;EMULTI ZONA RURAL;2;1244;MUNICIPAL;SIM",  # equipe de apoio: sai
     ]
     aps = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
-    assert sorted(aps["cnes"]) == ["1", "2", "6"]
+    assert sorted(aps["cnes"]) == ["1", "2", "6", "9"]
 
 
 def test_ana_autentica_e_nunca_guarda_a_senha(monkeypatch):

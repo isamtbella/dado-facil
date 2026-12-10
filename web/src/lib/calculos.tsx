@@ -316,7 +316,7 @@ export const CALCULOS: Record<string, Tema> = {
       {
         titulo: "Só unidades de porta aberta",
         texto:
-          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS e unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores. Elas saem pela natureza jurídica, pela marca de atendimento SUS e pelo nome. São cerca de 2,5% do cadastro. Entidades sem fins lucrativos ficam quando atendem pelo SUS.",
+          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS, unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores, e serviços especializados ou de apoio (práticas integrativas, centros de especialidades, policlínicas, reabilitação, vigilância, equipes multiprofissionais), que em geral atendem com encaminhamento da UBS. Elas saem pela natureza jurídica, pela marca de atendimento SUS e pelo nome; um nome que também diz UBS fica. São cerca de 4% do cadastro. Entidades sem fins lucrativos ficam quando atendem pelo SUS.",
       },
       {
         titulo: "Endereço, telefone e turno",

@@ -60,8 +60,20 @@ COLUNAS = {
 }
 # Unidades de saúde de acesso restrito (atendem só presos, internos, servidores ou militares)
 RESTRITAS = re.compile(
-    r"PRISION|PENITENC|PRESIDI|CADEIA|SOCIOEDUC|SOCIEDUC|CENTRO EDUCACIONAL|DO SERVIDOR|QUARTEL|BATALH|MILITAR|"
-    r"POLICIA|BOMBEIR"
+    r"PRISION|PENITENC|PRESIDI|CADEIA|DETENC|SOCIOEDUC|SOCIEDUC|CENTRO EDUCACIONAL|DO SERVIDOR|QUARTEL|BATALH|"
+    r"MILITAR|POLICIA|BOMBEIR"
+)
+# Serviços cadastrados como UBS que são especializados ou de apoio: atendem por encaminhamento da UBS, ou nem
+# atendem o público (vigilância, equipes multiprofissionais que circulam entre as UBS)
+ESPECIALIZADOS = re.compile(
+    r"INTEGRATIV|ESPECIALID|ESPECIALIZ|REFERENCIA|POLICLINICA|REABILIT|FISIOTERAP|CONSULTORIO NA RUA|TESTAGEM|"
+    r"SAUDE MENTAL|LABORATORIO|VIGILANCIA|ZOONOSE|ENDEMIA|\bNASF\b|\bE ?MULTI|MULTIPROFISSION|HANSEN|\bCEO\b|"
+    r"\bCTA\b|\bSAE\b|\bCAPS\b"
+)
+# ...a não ser que o nome diga que é uma UBS de verdade ("UBS Dr. Álvaro Ribeiro CEO I" tem as duas coisas)
+BASICA = re.compile(
+    r"\bUBS\b|\bUSF\b|\bUBSF\b|UNIDADE BASICA|SAUDE DA FAMILIA|\bPSF\b|\bESF\b|POSTO DE SAUDE|^PS |"
+    r"CENTRO DE SAUDE|CENTRO MUNICIPAL DE SAUDE"
 )
 OBRIGATORIAS = ["cnes", "municipio", "nome", "tipo"]
 
@@ -141,12 +153,15 @@ def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
     """Unidades em que qualquer pessoa pode chegar e ser atendida pelo SUS, sem encaminhamento.
 
     O tipo do cadastro não basta: há clínicas particulares e órgãos cadastrados como UBS. A regra, conferida no
-    CNES de dez/2026 (50.605 unidades ativas, saem ~2,5%), usa três campos do próprio cadastro:
+    CNES de dez/2026 (50.605 unidades ativas, saem ~4%), usa três campos do próprio cadastro:
     - natureza jurídica: fica a administração pública (código 1xxx); entidade sem fins lucrativos (3xxx) só se
       atende SUS; empresa (2xxx) sai, porque atende convênio ou por encaminhamento;
     - unidade estadual ou federal sem atendimento ambulatorial SUS sai (a atenção primária é das prefeituras;
       são órgãos, centros de referência e unidades internas);
-    - nome de unidade de acesso restrito (presídio, socioeducativo, quartel, do servidor) sai.
+    - nome de unidade de acesso restrito (presídio, socioeducativo, quartel, do servidor) sai;
+    - nome de serviço especializado ou de apoio (práticas integrativas, centro de especialidades, policlínica,
+      reabilitação, vigilância, equipe multiprofissional...) sai, a menos que o nome também diga que é UBS.
+      Conferido no mesmo arquivo: saem mais ~1,8%.
     Sem essas colunas no arquivo, nada sai.
     """
     vazio = pd.Series("", index=aps.index)
@@ -157,7 +172,8 @@ def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
     publica = natureza.isin(["1", ""]) | ((natureza == "3") & (sus == "sim"))
     orgao_sem_sus = (sus == "nao") & esfera.isin(["estadual", "federal", "dupla"])
     restrita = nome.str.contains(RESTRITAS)
-    return publica & ~orgao_sem_sus & ~restrita
+    especializado = nome.str.contains(ESPECIALIZADOS) & ~nome.str.contains(BASICA)
+    return publica & ~orgao_sem_sus & ~restrita & ~especializado
 
 
 def municipios_censo() -> dict[str, tuple[str, str, str]]:
