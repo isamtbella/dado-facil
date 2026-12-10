@@ -153,6 +153,50 @@ class ClienteANA:
         return self.get("HidroSerieCotas/v1", params).get("items") or []
 
 
+CAPITAIS = {
+    "AC": "RIO BRANCO", "AL": "MACEIO", "AP": "MACAPA", "AM": "MANAUS", "BA": "SALVADOR", "CE": "FORTALEZA",
+    "DF": "BRASILIA", "ES": "VITORIA", "GO": "GOIANIA", "MA": "SAO LUIS", "MT": "CUIABA", "MS": "CAMPO GRANDE",
+    "MG": "BELO HORIZONTE", "PA": "BELEM", "PB": "JOAO PESSOA", "PR": "CURITIBA", "PE": "RECIFE", "PI": "TERESINA",
+    "RJ": "RIO DE JANEIRO", "RN": "NATAL", "RS": "PORTO ALEGRE", "RO": "PORTO VELHO", "RR": "BOA VISTA",
+    "SC": "FLORIANOPOLIS", "SP": "SAO PAULO", "SE": "ARACAJU", "TO": "PALMAS",
+}  # fmt: skip
+
+
+def _sem_acento(texto) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode().upper().strip()
+
+
+def _numero(v) -> float:
+    try:
+        return float(str(v).replace(",", "."))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = 6) -> list[dict]:
+    """Estações de rio com envio automático (telemétricas) em funcionamento: as da capital primeiro,
+    depois as de rios maiores (maior área de drenagem), sem repetir cidade."""
+    candidatas = [
+        e for e in inventario
+        if str(e.get("Tipo_Estacao", "")).lower().startswith("fluvio")
+        and str(e.get("Tipo_Estacao_Telemetrica")) == "1" and str(e.get("Operando")) == "1"
+    ]  # fmt: skip
+    capital = CAPITAIS.get(uf, "")
+    candidatas.sort(key=lambda e: (_sem_acento(e.get("Municipio_Nome")) != capital, -_numero(e.get("Area_Drenagem"))))
+    escolhidas, cidades = [], set()
+    for e in candidatas:
+        cidade = _sem_acento(e.get("Municipio_Nome"))
+        if cidade in cidades:
+            continue
+        cidades.add(cidade)
+        escolhidas.append(e)
+        if len(escolhidas) >= maximo:
+            break
+    return escolhidas
+
+
 def _amostra(nome: str, itens) -> None:
     if not isinstance(itens, list):
         print(f"\n== {nome}: resposta não é lista: {str(itens)[:400]}")
@@ -196,13 +240,42 @@ def explorar(uf: str) -> None:
             print(f"\n== {nome}: erro {e}")
 
 
+def explorar2() -> None:
+    """Segunda rodada: histórico longo numa chamada só? quais estações cada estado teria?"""
+    cliente = ClienteANA(autenticar(*credenciais()))
+    hoje = date.today()
+    for inicio in (date(2012, 1, 1), date(2021, 1, 1)):
+        try:
+            itens = cliente.cotas(EXEMPLO_RO, inicio, hoje)
+            meses = sorted({(str(i.get("Data_Hora_Dado"))[:7], str(i.get("nivelconsistencia"))) for i in itens})
+            print(f"\nCotas de {inicio} até hoje: {len(itens)} itens; de {meses[:2]} até {meses[-2:]}")
+            dez = [i for i in itens if str(i.get("Data_Hora_Dado"))[5:7] == "12"][-2:]
+            for i in dez:
+                campos = ["Data_Hora_Dado", "nivelconsistencia", "Media", "Maxima", "Minima", "Cota_10"]
+                print("   dez:", {c: i.get(c) for c in campos})
+        except ErroANA as e:
+            print(f"\nCotas de {inicio} até hoje: erro {e}")
+    for uf in CAPITAIS:
+        try:
+            escolhidas = escolher_estacoes(cliente.inventario(uf), uf)
+        except ErroANA as e:
+            print(f"{uf}: erro {e}")
+            continue
+        print(f"{uf}: " + "; ".join(
+            f"{e.get('codigoestacao')} {e.get('Rio_Nome')} em {e.get('Municipio_Nome')} (área {e.get('Area_Drenagem')})"
+            for e in escolhidas))  # fmt: skip
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     args.add_argument("--explorar", action="store_true", help="mostra o formato das respostas da API")
     args.add_argument("--uf", default="RO")
+    args.add_argument("--explorar2", action="store_true", help="testa o histórico longo e a escolha das estações")
     a = args.parse_args()
-    if a.explorar:
+    if a.explorar2:
+        explorar2()
+    elif a.explorar:
         explorar(a.uf.upper())
     else:
         args.print_help()
