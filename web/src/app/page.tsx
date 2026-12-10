@@ -479,10 +479,10 @@ export default async function Inicio() {
       categoria: "Dinheiro",
       titulo: "Dólar e inflação",
       icone: "economia",
-      dataDados: `dólar de ${dataBR(economia.dolar.data)}`,
+      dataDados: `PTAX do Banco Central de ${dataBR(economia.dolar.data)}`,
       brasil: {
         onde: "Brasil",
-        destaque: `Dólar: R$ ${numero(economia.dolar.valor, 2)}`,
+        destaque: `Dólar oficial: R$ ${numero(economia.dolar.valor, 2)}`,
         detalhe: `Inflação em 12 meses: ${pct(economia.ipca.var_12m)}`,
       },
       porUf: {},

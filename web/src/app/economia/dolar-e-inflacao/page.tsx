@@ -63,8 +63,11 @@ export default async function PaginaDolarInflacao() {
           <div className="mt-4 space-y-3 text-base">
             <p>
               O <strong>dólar PTAX</strong> é a cotação de referência calculada
-              todo dia útil pelo Banco Central. O dólar do cartão e das casas de
-              câmbio costuma ser mais caro.
+              todo dia útil pelo Banco Central, com a média de quatro consultas
+              ao mercado entre 10h e 13h. Por isso pode ser diferente do dólar
+              &ldquo;agora&rdquo; que aparece no Google ou no banco, que muda a
+              cada minuto. O dólar do cartão e das casas de câmbio costuma ser
+              mais caro.
             </p>
             <p>
               O <strong>IPCA</strong> é a inflação oficial do país, medida pelo

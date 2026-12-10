@@ -140,7 +140,7 @@ export const CALCULOS: Record<string, Tema> = {
       {
         titulo: "Dólar PTAX",
         texto:
-          "É a média das cotações do dia calculada pelo Banco Central, usada como referência em contratos. O dólar do cartão de crédito e das casas de câmbio costuma ser mais caro, por causa de taxas e impostos.",
+          "É a média de quatro consultas ao mercado feitas pelo Banco Central entre 10h e 13h (horário de Brasília), usada como referência em contratos. Não é o dólar em tempo real: depois desse horário, o mercado continua mudando e o Google ou o banco podem mostrar outro valor. O dólar do cartão de crédito e das casas de câmbio costuma ser mais caro, por causa de taxas e impostos.",
       },
       {
         titulo: "Variação do dólar",

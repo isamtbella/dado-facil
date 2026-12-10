@@ -129,6 +129,12 @@ export function PainelEconomia({ dados }: { dados: DolarInflacao }) {
           <p className="mt-1 text-base text-suave">
             Cotação oficial (PTAX) de {dataBR(dolar.data)}
           </p>
+          <p className="mt-2 text-sm text-suave">
+            A PTAX é calculada uma vez por dia, com a média do mercado entre 10h
+            e 13h (horário de Brasília). Sites de busca e bancos mostram o dólar
+            em tempo real, que pode estar um pouco acima ou abaixo depois desse
+            horário.
+          </p>
           <dl className="mt-4 grid grid-cols-3 gap-3">
             <Variacao rotulo="Em 30 dias" valor={dolar.var_30d} />
             <Variacao rotulo="Em 12 meses" valor={dolar.var_12m} />
