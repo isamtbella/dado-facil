@@ -314,6 +314,11 @@ export const CALCULOS: Record<string, Tema> = {
           "Do cadastro inteiro (hospitais, clínicas, laboratórios...), ficam só os tipos da atenção primária: posto de saúde, centro de saúde/Unidade Básica de Saúde e unidade móvel fluvial. Unidades marcadas como desativadas saem.",
       },
       {
+        titulo: "Só unidades de porta aberta",
+        texto:
+          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS e unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores. Elas saem pela natureza jurídica, pela marca de atendimento SUS e pelo nome. São cerca de 2,5% do cadastro. Entidades sem fins lucrativos ficam quando atendem pelo SUS.",
+      },
+      {
         titulo: "Endereço, telefone e turno",
         texto:
           "Como estão no cadastro, informados por cada prefeitura. O turno é o período em que a unidade diz atender (por exemplo, manhã e tarde).",

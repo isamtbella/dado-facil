@@ -2,7 +2,9 @@
 
 O Ministério da Saúde publica no OpenDataSUS a relação dos estabelecimentos do CNES (CSV compactado).
 Ficam só os da atenção primária: posto de saúde (tipo 01), centro de saúde/UBS (02) e unidade móvel
-fluvial (32, os barcos que atendem comunidades ribeirinhas). Roda no computador, uma vez por mês:
+fluvial (32, os barcos que atendem comunidades ribeirinhas). Desses, saem os que não são porta aberta para
+a população (ver aberta_ao_publico): clínicas particulares cadastradas como UBS, unidades de presídios e de
+órgãos estaduais sem atendimento SUS. Roda no computador, uma vez por mês:
 
     python -m dadofacil.coletores.cnes_ubs              # baixa do OpenDataSUS
     python -m dadofacil.coletores.cnes_ubs arquivo.zip  # ou usa um arquivo já baixado (.zip ou .csv)
@@ -52,7 +54,15 @@ COLUNAS = {
     "latitude": r"^nu_latitude$|^latitude$",
     "longitude": r"^nu_longitude$|^longitude$",
     "desativado": r"^co_motivo_desab$|^motivo_desativacao$|^dt_desativacao$",
+    "natureza": r"^co_natureza_jur$|^natureza_juridica$",
+    "sus": r"^co_ambulatorial_sus$",
+    "esfera": r"^ds_esfera_administrativa$|^esfera_administrativa$",
 }
+# Unidades de saúde de acesso restrito (atendem só presos, internos, servidores ou militares)
+RESTRITAS = re.compile(
+    r"PRISION|PENITENC|PRESIDI|CADEIA|SOCIOEDUC|SOCIEDUC|CENTRO EDUCACIONAL|DO SERVIDOR|QUARTEL|BATALH|MILITAR|"
+    r"POLICIA|BOMBEIR"
+)
 OBRIGATORIAS = ["cnes", "municipio", "nome", "tipo"]
 
 
@@ -122,7 +132,32 @@ def ler(conteudo: bytes, nome: str = "cnes.zip") -> pd.DataFrame:
     aps = df[df["tipo"].isin(TIPOS)].copy()
     if "desativado" in aps:
         aps = aps[aps["desativado"].fillna("").str.strip().isin(["", "0", "00"])]
-    return aps
+    aberta = aberta_ao_publico(aps)
+    log.info("CNES: %d unidades de atenção primária; %d saem por não serem porta aberta", len(aps), (~aberta).sum())
+    return aps[aberta]
+
+
+def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
+    """Unidades em que qualquer pessoa pode chegar e ser atendida pelo SUS, sem encaminhamento.
+
+    O tipo do cadastro não basta: há clínicas particulares e órgãos cadastrados como UBS. A regra, conferida no
+    CNES de dez/2026 (50.605 unidades ativas, saem ~2,5%), usa três campos do próprio cadastro:
+    - natureza jurídica: fica a administração pública (código 1xxx); entidade sem fins lucrativos (3xxx) só se
+      atende SUS; empresa (2xxx) sai, porque atende convênio ou por encaminhamento;
+    - unidade estadual ou federal sem atendimento ambulatorial SUS sai (a atenção primária é das prefeituras;
+      são órgãos, centros de referência e unidades internas);
+    - nome de unidade de acesso restrito (presídio, socioeducativo, quartel, do servidor) sai.
+    Sem essas colunas no arquivo, nada sai.
+    """
+    vazio = pd.Series("", index=aps.index)
+    natureza = aps.get("natureza", vazio).fillna("").str.strip().str[:1]
+    sus = aps.get("sus", vazio).fillna("").map(normalizar)
+    esfera = aps.get("esfera", vazio).fillna("").map(normalizar)
+    nome = aps["nome"].fillna("").map(normalizar).str.upper()
+    publica = natureza.isin(["1", ""]) | ((natureza == "3") & (sus == "sim"))
+    orgao_sem_sus = (sus == "nao") & esfera.isin(["estadual", "federal", "dupla"])
+    restrita = nome.str.contains(RESTRITAS)
+    return publica & ~orgao_sem_sus & ~restrita
 
 
 def municipios_censo() -> dict[str, tuple[str, str, str]]:

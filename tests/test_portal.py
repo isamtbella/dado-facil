@@ -1518,3 +1518,18 @@ def test_atlas_desastres_avisa_se_o_formato_mudar():
         ad.ler(b"a;b\n1;2\n")
     with pytest.raises(RuntimeError, match="CSV"):
         ad.descobrir_csv("<html>sem link</html>")
+
+
+def test_cnes_tira_unidades_que_nao_sao_porta_aberta():
+    cab = "CO_CNES;CO_IBGE;NO_FANTASIA;TP_UNIDADE;CO_NATUREZA_JUR;DS_ESFERA_ADMINISTRATIVA;CO_AMBULATORIAL_SUS\n"
+    linhas = [
+        "1;110020;UBS AGENOR DE CARVALHO;2;1244;MUNICIPAL;SIM",
+        "2;110020;POSTO DE SAUDE SANTO ANTONIO;1;1244;MUNICIPAL;NAO",  # pública municipal: fica mesmo sem a marca SUS
+        "3;110020;MEDICANDO SERVICOS MEDICOS;2;2062;MUNICIPAL;SIM",  # empresa: sai
+        "4;110020;COMISSAO PERMANENTE TOMADA CONTAS ESPECIAL CPTCE;2;1023;ESTADUAL;NAO",  # órgão estadual: sai
+        "5;110020;POSTO DE SAUDE DA PENITENCIARIA FEDERAL;1;1015;MUNICIPAL;NAO",  # acesso restrito: sai
+        "6;110020;APAE POSTO;2;3999;MUNICIPAL;SIM",  # sem fins lucrativos que atende SUS: fica
+        "7;110020;PESTALOZZI;2;3999;MUNICIPAL;NAO",  # sem fins lucrativos sem SUS: sai
+    ]
+    aps = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
+    assert sorted(aps["cnes"]) == ["1", "2", "6"]
