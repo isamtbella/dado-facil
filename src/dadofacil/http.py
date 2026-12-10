@@ -31,3 +31,21 @@ def abrir(url: str, timeout: int = 120) -> bytes:
             ultimo_erro = e
     assert ultimo_erro is not None
     raise ultimo_erro
+
+
+def abrir_insistindo(url: str, timeout: int = 60, tentativas: int = 3, espera: int = 30) -> bytes:
+    """Como abrir(), mas tenta de novo quando o servidor não responde a tempo ou está sobrecarregado
+    (timeout, conexão recusada, 429, 5xx). Erros do pedido (4xx) não são repetidos."""
+    import time
+
+    for i in range(tentativas):
+        try:
+            return abrir(url, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500 or i == tentativas - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if i == tentativas - 1:
+                raise
+        time.sleep(espera)
+    raise RuntimeError("inalcançável")

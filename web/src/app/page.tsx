@@ -17,6 +17,11 @@ import {
   lerResumoDesastres,
   lerResumoRios,
   lerCalor,
+  lerModeloBandeira,
+  lerModeloCalor,
+  lerModeloDengue,
+  lerModeloQueimadas,
+  lerModeloRios,
   lerResumoSaneamento,
   lerResumoVoos,
   lerSituacao,
@@ -36,6 +41,8 @@ import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
 import { posicaoTema } from "@/lib/temas";
+import { montarResumoLab } from "@/lib/resumoLab";
+import { ResumoLaboratorio } from "@/components/ResumoLaboratorio";
 
 const pct = (v: number | null | undefined, casas = 1) =>
   v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v, casas)}%`;
@@ -137,7 +144,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -155,7 +162,19 @@ export default async function Inicio() {
       lerResumoDesastres(),
       lerResumoRios(),
       lerCalor(),
+      lerModeloBandeira(),
+      lerModeloRios(),
+      lerModeloDengue(),
+      lerModeloQueimadas(),
+      lerModeloCalor(),
     ]);
+  const resumoLab = montarResumoLab({
+    bandeira: labBandeira,
+    rios: labRios,
+    dengue: labDengue,
+    queimadas: labQueimadas,
+    calor: labCalor,
+  });
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>
     Object.fromEntries(ufs.map((uf) => [uf, f(uf)]).filter(([, r]) => r)) as Record<string, Resumo>;
@@ -541,6 +560,8 @@ export default async function Inicio() {
       </Link>
 
       <CardsTemas cards={[...cards].sort((a, b) => posicaoTema(a.href) - posicaoTema(b.href))} nomesUf={Object.fromEntries(ESTADOS)} />
+
+      <ResumoLaboratorio brasil={resumoLab.brasil} porUf={resumoLab.porUf} nomesUf={Object.fromEntries(ESTADOS)} />
 
     </div>
   );

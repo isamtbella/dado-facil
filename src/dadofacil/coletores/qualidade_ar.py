@@ -19,7 +19,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from dadofacil.coletores.infodengue import capitais
-from dadofacil.http import abrir
+from dadofacil.http import abrir_insistindo
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def coletar(hoje: date | None = None) -> pd.DataFrame:
             "end_date": (hoje - timedelta(days=1)).isoformat(),
         }
         try:
-            resposta = json.loads(abrir(f"{API}?{urllib.parse.urlencode(params)}", timeout=120))
+            resposta = json.loads(abrir_insistindo(f"{API}?{urllib.parse.urlencode(params)}"))
             partes.append(medias_diarias(resposta).assign(geocode=cap["geocode"]))
         except (OSError, ValueError) as e:
             falhas.append(cap["capital"])

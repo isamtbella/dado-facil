@@ -27,7 +27,7 @@ import pandas as pd
 
 from dadofacil import config
 from dadofacil.coletores.infodengue import capitais
-from dadofacil.http import abrir
+from dadofacil.http import abrir_insistindo
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def ler_resposta(resposta: dict) -> pd.DataFrame:
 
 
 def _pedir(url: str, params: dict) -> pd.DataFrame:
-    return ler_resposta(json.loads(abrir(f"{url}?{urllib.parse.urlencode(params)}", timeout=180)))
+    return ler_resposta(json.loads(abrir_insistindo(f"{url}?{urllib.parse.urlencode(params)}", timeout=120)))
 
 
 def _historico(cap: dict, inicio: date, fim: date) -> pd.DataFrame:

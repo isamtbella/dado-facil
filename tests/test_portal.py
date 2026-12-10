@@ -1890,3 +1890,31 @@ def test_calor_tendencia_sem_alta_nao_passa():
     anos = list(range(1981, 2026))
     t = calor_tendencia.tendencia(anos, list(32 + rng.normal(0, 0.3, len(anos))))
     assert not t["significativa"] and t["intervalo"][0] < 0 < t["intervalo"][1]
+
+
+def test_abrir_insistindo_tenta_de_novo_so_quando_vale(monkeypatch):
+    import urllib.error
+
+    from dadofacil import http
+
+    chamadas = []
+
+    def falso(url, timeout=120):
+        chamadas.append(url)
+        if len(chamadas) < 3:
+            raise urllib.error.URLError("_ssl.c:994: The handshake operation timed out")
+        return b"ok"
+
+    monkeypatch.setattr(http, "abrir", falso)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert http.abrir_insistindo("https://x") == b"ok" and len(chamadas) == 3
+    chamadas.clear()
+
+    def nao_achou(url, timeout=120):
+        chamadas.append(url)
+        raise urllib.error.HTTPError(url, 404, "não achou", {}, None)
+
+    monkeypatch.setattr(http, "abrir", nao_achou)
+    with pytest.raises(urllib.error.HTTPError):
+        http.abrir_insistindo("https://x")
+    assert len(chamadas) == 1  # erro do pedido: não adianta repetir
