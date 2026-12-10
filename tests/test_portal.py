@@ -1605,6 +1605,46 @@ def test_ana_le_cotas_mensais_e_telemetria():
     assert ana_rios.ler_telemetria(leituras).to_dict("records") == [{"data": "2026-12-10", "cota": 791.0}]
 
 
+def test_ana_tenta_de_novo_e_usa_copia_quando_cai(monkeypatch, tmp_path):
+    from datetime import date
+
+    from dadofacil import config
+    from dadofacil.coletores import ana_rios
+
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(ana_rios, "CAPITAIS", {"AC": "RIO BRANCO", "RO": "PORTO VELHO"})
+    monkeypatch.setattr(ana_rios, "ANOS_HISTORICO", 1)
+    monkeypatch.setattr(ana_rios.time, "sleep", lambda s: None)
+    estacao = {"codigoestacao": "15400000", "Municipio_Nome": "PORTO VELHO", "Area_Drenagem": "1",
+               "Tipo_Estacao": "Fluviometrica", "Tipo_Estacao_Telemetrica": "1", "Operando": "1"}  # fmt: skip
+    estado = {"no_ar": True, "pedidos": 0}
+
+    def falso(caminho, params=None, cabecalhos=None, timeout=120):
+        estado["pedidos"] += 1
+        if not estado["no_ar"]:
+            raise ana_rios.ErroANA(f"HTTP 503 em {caminho}: servidor fora do ar")
+        if caminho.startswith("HidroInventario"):
+            return {"items": [estacao] if params["Unidade Federativa"] == "RO" else []}
+        if caminho.startswith("HidroSerieCotas"):
+            ano = params["Data Inicial (yyyy-MM-dd)"][:4]
+            return {"items": [{"Data_Hora_Dado": f"{ano}-12-01", "Cota_01": "500"}]}
+        return {"items": [{"Data_Hora_Medicao": "2026-12-10 12:00", "Cota_Adotada": "800"}]}
+
+    monkeypatch.setattr(ana_rios, "_pedir", falso)
+    cliente = ana_rios.ClienteANA("t", esperas=(0,))
+    primeira = ana_rios.coletar(date(2026, 12, 10), cliente, pausa=0)
+    assert primeira["rios_estacoes"]["uf"].tolist() == ["RO"] and len(primeira["rios_niveis"]) == 3
+
+    # a ANA cai: cada pedido é tentado de novo, e depois de algumas falhas seguidas o coletor para de pedir
+    estado.update(no_ar=False, pedidos=0)
+    segunda = ana_rios.coletar(date(2026, 12, 10), ana_rios.ClienteANA("t", esperas=(0,)), pausa=0)
+    assert estado["pedidos"] == 2 * ana_rios.FALHAS_PARA_FORA * 2  # 2 tentativas x 3 pedidos x 2 rodadas
+    # e o estado fica com a última cópia guardada, em vez de sumir
+    assert segunda["rios_estacoes"]["uf"].tolist() == ["RO"]
+    ordem = ["data", "fonte"]
+    assert segunda["rios_niveis"].sort_values(ordem).equals(primeira["rios_niveis"].sort_values(ordem))
+
+
 def test_ana_escolhe_estacao_da_capital_com_historico_mais_longo():
     from dadofacil.coletores import ana_rios
 

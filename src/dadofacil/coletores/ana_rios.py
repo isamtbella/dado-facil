@@ -7,6 +7,10 @@ as da capital primeiro, depois as dos maiores rios. De cada uma vêm:
   A API entrega no máximo 366 dias por pedido; os anos fechados ficam em data/cache/rios e não são baixados
   de novo.
 
+Quando a ANA cai no meio da coleta (503/504), cada pedido é tentado de novo algumas vezes; se ela seguir fora,
+o coletor espera 5 minutos e tenta outra vez os estados que ficaram para trás. Se ainda assim não vier, cada
+estado fica com a última cópia guardada (estações escolhidas, ano corrente e telemetria), em vez de sumir.
+
 A API pede usuário e senha (cadastro na ANA); eles nunca ficam no código:
 - no GitHub Actions, vêm dos segredos ANA_USUARIO e ANA_SENHA;
 - no computador, das variáveis de ambiente de mesmo nome ou, se não existirem, são perguntados na hora
@@ -62,6 +66,16 @@ class ErroANA(RuntimeError):
     pass
 
 
+class ANAForaDoAr(ErroANA):
+    """O servidor da ANA parou de responder: os pedidos seguintes usam o que está guardado em cache."""
+
+
+TEMPORARIOS = (429, 500, 502, 503, 504)
+ESPERAS = (10, 30, 60)  # segundos entre novas tentativas de um mesmo pedido
+FALHAS_PARA_FORA = 3  # pedidos seguidos que falharam mesmo depois das novas tentativas
+PAUSA_RODADA = 300  # quando a ANA cai, espera 5 minutos e tenta de novo os estados que ficaram para trás
+
+
 def credenciais() -> tuple[str, str]:
     usuario, senha = os.environ.get("ANA_USUARIO", ""), os.environ.get("ANA_SENHA", "")
     if (not usuario or not senha) and not sys.stdin.isatty():
@@ -85,7 +99,16 @@ def _pedir(caminho: str, params: dict | None = None, cabecalhos: dict | None = N
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         corpo = e.read()[:300].decode("utf-8", "replace")
+        if "<html" in corpo.lower():  # página de erro do servidor: só o código interessa
+            corpo = "servidor fora do ar" if e.code in TEMPORARIOS else "erro do servidor"
         raise ErroANA(f"HTTP {e.code} em {caminho}: {corpo}") from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise ErroANA(f"sem resposta em {caminho}: {e}") from e
+
+
+def _temporario(erro: ErroANA) -> bool:
+    texto = str(erro)
+    return texto.startswith("sem resposta") or any(f"HTTP {c} " in texto for c in TEMPORARIOS)
 
 
 def _achar_token(itens) -> str | None:
@@ -140,11 +163,36 @@ class ClienteANA:
         lambda t: {"Token": f"Bearer {t}"},
     ]
 
-    def __init__(self, token: str):
+    def __init__(self, token: str, esperas: tuple[int, ...] = ESPERAS):
         self.token = token.removeprefix("Bearer ").strip()
         self.formato = 0
+        self.esperas = esperas
+        self.falhas_seguidas = 0
+
+    @property
+    def fora_do_ar(self) -> bool:
+        return self.falhas_seguidas >= FALHAS_PARA_FORA
 
     def get(self, caminho: str, params: dict) -> dict:
+        """Pedido com novas tentativas quando o servidor está sobrecarregado (503/504). Depois de alguns
+        pedidos seguidos sem resposta, desiste de vez (ANAForaDoAr) para não ficar esperando à toa."""
+        if self.fora_do_ar:
+            raise ANAForaDoAr(f"ANA fora do ar; {caminho} não foi pedido")
+        for espera in (*self.esperas, None):
+            try:
+                r = self._get(caminho, params)
+                self.falhas_seguidas = 0
+                return r
+            except ErroANA as e:
+                if not _temporario(e):
+                    raise
+                if espera is None:
+                    self.falhas_seguidas += 1
+                    raise
+                time.sleep(espera)
+        raise AssertionError  # inalcançável
+
+    def _get(self, caminho: str, params: dict) -> dict:
         ultimo = None
         for i in [self.formato, *[j for j in range(len(self.FORMATOS)) if j != self.formato]]:
             try:
@@ -271,59 +319,116 @@ def ler_telemetria(itens: list[dict]) -> pd.DataFrame:
     return df.groupby("data", as_index=False)["cota"].mean().round(1)
 
 
-def _historico(cliente: ClienteANA, codigo: int, hoje: date, pasta: Path) -> pd.DataFrame:
-    partes = []
+def _ler_csv(arquivo: Path) -> pd.DataFrame:
+    if arquivo.exists():
+        return pd.read_csv(arquivo, dtype={"data": str})
+    return pd.DataFrame(columns=["data", "cota"])
+
+
+def _historico(cliente: ClienteANA, codigo: int, hoje: date, pasta: Path) -> tuple[pd.DataFrame, bool]:
+    """Série diária dos últimos anos. Anos fechados vêm do cache; o ano corrente é baixado de novo e,
+    se a ANA falhar, fica a última cópia guardada. Devolve (série, se usou cópia no lugar do dado novo)."""
+    partes, de_cache = [], False
     for ano in range(hoje.year - ANOS_HISTORICO, hoje.year + 1):
         cache = pasta / f"{codigo}_{ano}.csv"
         if ano < hoje.year and cache.exists():
-            partes.append(pd.read_csv(cache, dtype={"data": str}))
+            partes.append(_ler_csv(cache))
             continue
+        if ano == hoje.year:  # ano ainda aberto: cópia à parte, para não passar por ano fechado em janeiro
+            cache = pasta / f"{codigo}_{ano}_parcial.csv"
         try:
             df = ler_cotas(cliente.cotas(codigo, date(ano, 1, 1), min(date(ano, 12, 31), hoje)))
         except ErroANA as e:
-            log.warning("ANA: histórico de %s em %d falhou: %s", codigo, ano, e)
+            if not isinstance(e, ANAForaDoAr):
+                log.warning("ANA: histórico de %s em %d falhou: %s", codigo, ano, e)
+            de_cache = True
+            partes.append(_ler_csv(cache))
             continue
+        df.to_csv(cache, index=False)
         if ano < hoje.year:
-            df.to_csv(cache, index=False)
+            (pasta / f"{codigo}_{ano}_parcial.csv").unlink(missing_ok=True)
         partes.append(df)
     partes = [p for p in partes if len(p)]
-    return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", "cota"])
+    serie = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", "cota"])
+    return serie, de_cache
 
 
-def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
+def _estacoes_da_uf(cliente: ClienteANA, uf: str, pasta: Path) -> tuple[list[dict], bool]:
+    """Estações escolhidas do estado; se o inventário falhar, usa a última escolha guardada."""
+    cache = pasta / f"estacoes_{uf}.json"
+    try:
+        escolhidas = escolher_estacoes(cliente.inventario(uf), uf)
+    except ErroANA as e:
+        if not isinstance(e, ANAForaDoAr):
+            log.warning("ANA: inventário de %s falhou: %s", uf, e)
+        return (json.loads(cache.read_text()) if cache.exists() else []), True
+    cache.write_text(json.dumps(escolhidas, ensure_ascii=False))
+    return escolhidas, False
+
+
+def _coletar_uf(cliente: ClienteANA, uf: str, hoje: date, pasta: Path) -> tuple[list[dict], list[pd.DataFrame], bool]:
+    """Estações e níveis de um estado. O último valor diz se algo veio do cache por falha da ANA."""
+    escolhidas, faltou = _estacoes_da_uf(cliente, uf, pasta)
+    estacoes, niveis = [], []
+    for ordem, e in enumerate(escolhidas):
+        codigo = int(e["codigoestacao"])
+        cache_tele = pasta / f"{codigo}_telemetria.csv"
+        try:
+            tele = ler_telemetria(cliente.telemetrica(codigo, hoje))
+            tele.to_csv(cache_tele, index=False)
+        except ErroANA as erro:
+            if not isinstance(erro, ANAForaDoAr):
+                log.warning("ANA: telemetria de %s falhou: %s", codigo, erro)
+            faltou = True
+            tele = _ler_csv(cache_tele)
+        hist, de_cache = _historico(cliente, codigo, hoje, pasta)
+        faltou = faltou or de_cache
+        if tele.empty and hist.empty:
+            continue
+        estacoes.append({
+            "codigo": codigo, "uf": uf, "estacao": e.get("Estacao_Nome"), "rio": e.get("Rio_Nome"),
+            "municipio": e.get("Municipio_Nome"),
+            "capital": int(_sem_acento(e.get("Municipio_Nome")) == CAPITAIS[uf]),
+            "area": e.get("Area_Drenagem"), "latitude": e.get("Latitude"), "longitude": e.get("Longitude"),
+            "ordem": ordem,
+        })  # fmt: skip
+        for df, fonte in ((hist, "historico"), (tele, "telemetria")):
+            if len(df):
+                niveis.append(df.assign(codigo=codigo, fonte=fonte))
+        time.sleep(0.2)  # gentileza com o servidor da ANA
+    return estacoes, niveis, faltou
+
+
+def coletar(hoje: date | None = None, cliente: ClienteANA | None = None, pausa: int = PAUSA_RODADA,
+            rodadas: int = 2) -> dict[str, pd.DataFrame]:  # fmt: skip
+    """Coleta estado a estado. Se a ANA cair no meio, os estados que ficaram para trás são tentados de
+    novo depois de uma pausa; se ainda assim não vier, fica a última cópia guardada de cada estação."""
     hoje = hoje or date.today()
     pasta = config.CACHE_DIR / "rios"
     pasta.mkdir(parents=True, exist_ok=True)
-    cliente = ClienteANA(autenticar(*credenciais()))
-    estacoes, niveis = [], []
-    for uf in CAPITAIS:
-        try:
-            escolhidas = escolher_estacoes(cliente.inventario(uf), uf)
-        except ErroANA as e:
-            log.warning("ANA: inventário de %s falhou: %s", uf, e)
-            continue
-        for ordem, e in enumerate(escolhidas):
-            codigo = int(e["codigoestacao"])
-            try:
-                tele = ler_telemetria(cliente.telemetrica(codigo, hoje))
-            except ErroANA as erro:
-                log.warning("ANA: telemetria de %s falhou: %s", codigo, erro)
-                tele = pd.DataFrame(columns=["data", "cota"])
-            hist = _historico(cliente, codigo, hoje, pasta)
-            if tele.empty and hist.empty:
-                continue
-            estacoes.append({
-                "codigo": codigo, "uf": uf, "estacao": e.get("Estacao_Nome"), "rio": e.get("Rio_Nome"),
-                "municipio": e.get("Municipio_Nome"),
-                "capital": int(_sem_acento(e.get("Municipio_Nome")) == CAPITAIS[uf]),
-                "area": e.get("Area_Drenagem"), "latitude": e.get("Latitude"), "longitude": e.get("Longitude"),
-                "ordem": ordem,
-            })  # fmt: skip
-            for df, fonte in ((hist, "historico"), (tele, "telemetria")):
-                if len(df):
-                    niveis.append(df.assign(codigo=codigo, fonte=fonte))
-            time.sleep(0.2)  # gentileza com o servidor da ANA
-        log.info("ANA: %s com %d estações", uf, sum(1 for x in estacoes if x["uf"] == uf))
+    cliente = cliente or ClienteANA(autenticar(*credenciais()))
+    por_uf: dict[str, tuple[list[dict], list[pd.DataFrame]]] = {}
+    pendentes = list(CAPITAIS)
+    for rodada in range(rodadas):
+        if rodada:
+            log.info("ANA: %d estados ficaram para trás; nova tentativa em %d s", len(pendentes), pausa)
+            time.sleep(pausa)
+            cliente.falhas_seguidas = 0
+        faltaram = []
+        for uf in pendentes:
+            estacoes, niveis, faltou = _coletar_uf(cliente, uf, hoje, pasta)
+            if uf not in por_uf or estacoes:
+                por_uf[uf] = (estacoes, niveis)
+            if faltou:
+                faltaram.append(uf)
+            log.info("ANA: %s com %d estações%s", uf, len(estacoes), " (com dados guardados)" if faltou else "")
+        pendentes = faltaram
+        if not pendentes:
+            break
+    if pendentes:
+        log.warning("ANA: sem dado novo em %s; ficou a última cópia guardada", ", ".join(pendentes))
+    estacoes = [e for est, _ in por_uf.values() for e in est]
+    niveis = [n for _, niv in por_uf.values() for n in niv]
     if not estacoes:
         raise ErroANA("Nenhuma estação com dados")
     niveis_df = pd.concat(niveis, ignore_index=True)[COLUNAS_NIVEIS]
