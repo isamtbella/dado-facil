@@ -31,7 +31,8 @@ def normal_por_dia(hist: pd.DataFrame) -> pd.DataFrame:
             continue
         p10, p50, p90 = np.percentile(janela["cota"], [10, 50, 90])
         linhas.append({"dia": dia, "p10": p10, "p50": p50, "p90": p90})
-    return pd.DataFrame(linhas)
+    # sem nenhum dia com anos suficientes (estação nova), a tabela vem vazia mas com as colunas
+    return pd.DataFrame(linhas, columns=["dia", "p10", "p50", "p90"])
 
 
 def situacao(cota: float, normal: pd.DataFrame, dia: int) -> str | None:

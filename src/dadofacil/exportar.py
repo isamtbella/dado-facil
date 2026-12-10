@@ -12,6 +12,7 @@ import csv
 import hashlib
 import json
 import re
+import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -898,7 +899,13 @@ def main() -> None:
                 print(f"{modulo}: coleta falhou, mantida a versão publicada anterior.")
                 modulos.setdefault(modulo, {})["falhou_em"] = hoje
                 continue
-            dados = exportar_modulo()
+            try:
+                dados = exportar_modulo()
+            except Exception:  # um módulo com problema não derruba os outros: fica a versão anterior
+                traceback.print_exc()
+                print(f"{modulo}: erro ao montar os arquivos, mantida a versão publicada anterior.")
+                modulos.setdefault(modulo, {})["falhou_em"] = hoje
+                continue
             if not dados:  # módulo sem dados ainda (ex.: Laboratório antes do primeiro treino)
                 continue
             principal = next(iter(dados.values()))

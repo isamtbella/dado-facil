@@ -1664,6 +1664,16 @@ def test_ana_escolhe_estacao_da_capital_com_historico_mais_longo():
     assert escolhidas == ["15400000", "15318000", "15250001"]  # uma por cidade
 
 
+def test_rios_estacao_nova_sem_anos_para_o_normal():
+    from dadofacil import rios
+
+    dias = pd.date_range("2024-01-01", "2026-12-10")  # só 2 anos antes do atual: sem "normal"
+    hist = pd.DataFrame({"data": dias, "cota": 500.0, "fonte": "historico"})
+    meta = {"codigo": 1, "rio": "RIO X", "municipio": "CIDADE", "capital": False}
+    e = rios.estacao(meta, hist)
+    assert e["situacao"] is None and e["normal"] == [] and e["nivel"] == 5.0
+
+
 def test_rios_normal_situacao_e_regua_diferente():
     from dadofacil import rios
 
