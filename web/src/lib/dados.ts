@@ -424,6 +424,42 @@ export type ModeloCalor = {
 /** Volta null enquanto o histórico ainda não tem anos suficientes. */
 export const lerModeloCalor = () => ler<ModeloCalor>("laboratorio/calor.json").catch(() => null);
 
+// ---- Desmatamento (INPE: PRODES e DETER) ----
+export type AvisosDesmatamento = {
+  ano: number; // ano de monitoramento (agosto a julho), pelo ano em que termina
+  meses: [string, number | null, number][]; // [mês, km² neste ano, km² no mesmo mês do ano anterior]
+  ate: string;
+  acumulado: number;
+  acumulado_anterior: number;
+  variacao: number | null;
+};
+export type UfDesmatamento = {
+  taxa: [number, number][] | null; // PRODES Amazônia Legal: [ano, km²]
+  biomas: Record<string, [number, number][]>; // área mapeada por bioma: [ano, km²]
+  avisos: AvisosDesmatamento | null;
+};
+export type ResumoDesmatamento = {
+  data_ref: string;
+  referencias: { taxa: number | null; mapeamento: number; avisos: string | null };
+  fonte: string;
+  amostra?: boolean;
+  biomas: Record<string, string>;
+  brasil: { taxa_amazonia: [number, number][]; avisos: Record<string, AvisosDesmatamento | null> };
+  ufs: Record<string, UfDesmatamento>;
+};
+export type MunicipioDesmatamento = {
+  codigo: string;
+  nome: string;
+  ultimo: number;
+  anterior: number;
+  biomas: Record<string, number>;
+  serie: [number, number][];
+  avisos_12m: number | null;
+};
+export type DesmatamentoUf = { uf: string; ano: number; municipios: MunicipioDesmatamento[]; total_municipios: number };
+/** Volta null antes da primeira coleta. */
+export const lerResumoDesmatamento = () => ler<ResumoDesmatamento>("desmatamento/resumo.json").catch(() => null);
+
 // ---- Desastres (Atlas Digital de Desastres no Brasil) ----
 export type NumerosDesastres = {
   eventos: number;

@@ -143,6 +143,33 @@ models:
               arguments:
                 values: [era5, previsao]
 
+  - name: stg_desmatamento_taxas
+    columns:
+      - name: ano
+        data_tests: [not_null]
+      - name: uf
+        data_tests: [not_null]
+
+  - name: stg_desmatamento_incrementos
+    columns:
+      - name: bioma
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [amazonia, cerrado, caatinga, mata_atlantica, pampa, pantanal]
+      - name: nivel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [uf, mun]
+
+  - name: stg_desmatamento_avisos
+    columns:
+      - name: mes
+        data_tests: [not_null]
+      - name: uf
+        data_tests: [not_null]
+
   - name: stg_dolar
     columns:
       - name: data

@@ -20,6 +20,12 @@ sources:
         description: Nível do rio por dia, em cm (histórico de cotas e média diária da telemetria), ANA.
       - name: calor
         description: Temperatura diária nas capitais (Open-Meteo), histórico ERA5 e previsão, em °C.
+      - name: desmatamento_taxas
+        description: Taxa anual de desmatamento do PRODES Amazônia Legal por estado (km²), INPE.
+      - name: desmatamento_incrementos
+        description: Área desmatada mapeada pelo PRODES por bioma, ano, estado e município (km²), INPE.
+      - name: desmatamento_avisos
+        description: Avisos de desmatamento do DETER (Amazônia Legal e Cerrado) por mês, estado e município (km²), INPE.
       - name: cmo
         description: Custo marginal de operação (CMO) do Sudeste/Centro-Oeste, média semanal (ONS).
       - name: emprego

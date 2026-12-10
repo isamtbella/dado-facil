@@ -17,6 +17,7 @@ import {
   lerResumoDesastres,
   lerResumoRios,
   lerCalor,
+  lerResumoDesmatamento,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -36,6 +37,7 @@ import type {
   ResumoEstacaoRio,
   ResumoRios,
   CapitalCalor,
+  ResumoDesmatamento,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -115,6 +117,25 @@ function resumoCalor(c: CapitalCalor): Resumo | null {
   };
 }
 
+function resumoDesmatamento(onde: string, d: ResumoDesmatamento, uf: string | null): Resumo | null {
+  const u = uf ? d.ufs[uf] : null;
+  const taxa = uf ? u?.taxa : d.brasil.taxa_amazonia;
+  const av = uf ? u?.avisos : d.brasil.avisos["amazonia"];
+  const ult = taxa?.at(-1);
+  const bioma = !ult && u ? Object.entries(u.biomas).find(([, s]) => s.length) : undefined;
+  if (!ult && !bioma) return null;
+  const destaque = ult
+    ? `${numero(ult[1])} km² desmatados em ${ult[0]}`
+    : `${numero(bioma![1].at(-1)![1])} km² mapeados em ${bioma![1].at(-1)![0]}`;
+  const detalhe =
+    av?.variacao != null
+      ? `avisos desde agosto: ${av.variacao > 0 ? "+" : "−"}${numero(Math.abs(av.variacao))}% contra o ano anterior`
+      : ult
+        ? "taxa oficial do PRODES"
+        : `área mapeada pelo PRODES (${d.biomas[bioma![0]] ?? bioma![0]})`;
+  return { onde, destaque, detalhe };
+}
+
 function resumoRiosBrasil(r: ResumoRios): Resumo {
   const todas = Object.values(r.ufs).flat();
   const acima = todas.filter((e) => e.situacao === "acima").length;
@@ -148,7 +169,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -171,6 +192,7 @@ export default async function Inicio() {
       lerModeloDengue(),
       lerModeloQueimadas(),
       lerModeloCalor(),
+      lerResumoDesmatamento(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -357,6 +379,25 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(desmat
+      ? [
+          {
+            href: "/meio-ambiente/desmatamento/",
+            categoria: "Meio ambiente",
+            titulo: "Desmatamento",
+            icone: "desmatamento" as const,
+            dataDados: `PRODES ${desmat.referencias.taxa ?? desmat.referencias.mapeamento}`,
+            brasil: resumoDesmatamento("Amazônia Legal", desmat, null) ?? {
+              onde: "Brasil",
+              destaque: "Taxa e avisos do INPE",
+              detalhe: "",
+            },
+            porUf: porUf((uf) =>
+              resumoDesmatamento(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, desmat, uf),
+            ),
           },
         ]
       : []),

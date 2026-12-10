@@ -28,6 +28,7 @@ from dadofacil.coletores import (
     economia,
     ibge_ipca,
     infodengue,
+    inpe_desmatamento,
     inpe_queimadas,
     novo_caged,
     ons_aneel,
@@ -104,6 +105,15 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         {"ar": qualidade_ar.COLUNAS},
         _uma("ar", qualidade_ar.coletar),
         _uma("ar", amostra.gerar_ar),
+    ),
+    "desmatamento": (
+        {
+            "desmatamento_taxas": inpe_desmatamento.COLUNAS_TAXAS,
+            "desmatamento_incrementos": inpe_desmatamento.COLUNAS_INCREMENTOS,
+            "desmatamento_avisos": inpe_desmatamento.COLUNAS_AVISOS,
+        },
+        inpe_desmatamento.coletar,
+        amostra.gerar_desmatamento,
     ),
     "calor": (
         {"calor": clima_calor.COLUNAS},

@@ -588,3 +588,52 @@ def gerar_calor(seed: int = 41, hoje: date = HOJE_QUEIMADAS) -> pd.DataFrame:
         prev["sensacao"] = (prev["tmax"] + 3).round(1)
         partes.append(prev.assign(geocode=cap["geocode"], fonte="previsao"))
     return pd.concat(partes, ignore_index=True)[["geocode", "data", "tmax", "tmin", "sensacao", "fonte"]]
+
+
+def gerar_desmatamento(seed: int = 51, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    """Desmatamento FICTÍCIO: taxas por estado da Amazônia Legal, área mapeada por município e avisos mensais."""
+    rnd = random.Random(seed)
+    amazonia = {
+        "RO": ["1100205", "1100023", "1100122"],
+        "AC": ["1200401", "1200203"],
+        "AM": ["1302603", "1300144"],
+        "PA": ["1500107", "1505106", "1508126"],
+        "MT": ["5103403", "5106752"],
+    }
+    nomes = {
+        "1100205": "Porto Velho", "1100023": "Ariquemes", "1100122": "Ji-Paraná", "1200401": "Rio Branco",
+        "1200203": "Cruzeiro do Sul", "1302603": "Manaus", "1300144": "Apuí", "1500107": "Abaetetuba",
+        "1505106": "Óbidos", "1508126": "Uruará", "5103403": "Cuiabá", "5106752": "Pontes e Lacerda",
+    }  # fmt: skip
+    taxas, inc, av = [], [], []
+
+    def incremento(bioma, ano, nivel, codigo, nome, uf, area):
+        inc.append({"bioma": bioma, "ano": ano, "nivel": nivel, "codigo": codigo, "nome": nome, "uf": uf,
+                    "area_km2": round(area, 2)})  # fmt: skip
+
+    for uf, muns in amazonia.items():
+        base = rnd.uniform(300, 3000)
+        for ano in range(1988, hoje.year + 1):
+            fator = 1.6 if ano < 2005 else 0.5 if ano < 2019 else 0.9 if ano < 2023 else 0.45
+            taxas.append({"ano": ano, "uf": uf, "taxa_km2": round(base * fator * rnd.uniform(0.7, 1.3))})
+        for ano in range(2008, hoje.year + 1):
+            total = 0.0
+            for m in muns:
+                a = base * 0.15 * rnd.uniform(0.2, 1.5) * (0.5 if ano >= 2023 else 1)
+                total += a
+                incremento("amazonia", ano, "mun", m, nomes[m], uf, a)
+            incremento("amazonia", ano, "uf", uf, uf, uf, total)
+        for mes in pd.period_range("2023-08", pd.Timestamp(hoje), freq="M"):
+            seca = 2.0 if mes.month in (6, 7, 8, 9) else 0.6
+            for m in muns:
+                area = round(base * 0.004 * seca * rnd.uniform(0.3, 1.7), 3)
+                av.append({"bioma": "amazonia", "mes": str(mes), "uf": uf, "municipio": nomes[m].upper(), "codigo": m,
+                           "area_km2": area})  # fmt: skip
+    for ano in range(2013, hoje.year + 1):
+        incremento("cerrado", ano, "uf", "MT", "MT", "MT", rnd.uniform(800, 2000))
+        incremento("cerrado", ano, "mun", "5103403", "Cuiabá", "MT", rnd.uniform(5, 40))
+    return {
+        "desmatamento_taxas": pd.DataFrame(taxas),
+        "desmatamento_incrementos": pd.DataFrame(inc),
+        "desmatamento_avisos": pd.DataFrame(av),
+    }

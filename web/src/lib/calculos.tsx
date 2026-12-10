@@ -261,6 +261,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  desmatamento: {
+    fonte: "INPE, plataforma TerraBrasilis: taxas do PRODES Amazônia Legal, área mapeada do PRODES nos seis biomas e avisos do DETER (Amazônia Legal e Cerrado).",
+    itens: [
+      {
+        titulo: "Ano PRODES",
+        texto:
+          "Vai de 1º de agosto a 31 de julho e leva o nome do ano em que termina: o PRODES 2026 é o desmatamento de agosto de 2025 a julho de 2026. Os avisos do DETER seguem o mesmo calendário.",
+      },
+      {
+        titulo: "Taxa e área mapeada",
+        texto:
+          "A taxa (só na Amazônia Legal) é a estimativa oficial do INPE para o ano inteiro, com correção das áreas sob nuvem. A área mapeada é a soma dos polígonos desmatados vistos nas imagens, por estado e município, em cada bioma. No município, somamos os biomas que ele tem.",
+      },
+      {
+        titulo: "Avisos comparados com o ano anterior",
+        texto:
+          "Somamos os avisos de desmatamento (corte raso, com vegetação e mineração) de agosto até o último mês completo e comparamos com os mesmos meses do ano anterior. O mês em andamento fica de fora, para não comparar um mês pela metade.",
+      },
+      {
+        titulo: "Municípios",
+        texto:
+          "Ordenados pela área mapeada no último ano em que todos os biomas do estado já foram publicados. Os avisos são dos últimos 12 meses completos.",
+      },
+    ],
+  },
   temperatura: {
     fonte: "Open-Meteo: reanálise ERA5 do Copernicus (histórico diário desde 1981) e modelos de previsão do tempo (próximos 7 dias).",
     itens: [

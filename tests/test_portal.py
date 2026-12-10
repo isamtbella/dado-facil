@@ -1922,3 +1922,56 @@ def test_abrir_insistindo_tenta_de_novo_so_quando_vale(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         http.abrir_insistindo("https://x")
     assert len(chamadas) == 1  # erro do pedido: não adianta repetir
+
+
+def test_desmatamento_le_arquivos_do_terrabrasilis():
+    from dadofacil.coletores import inpe_desmatamento as d
+
+    loinames = {"lois": [
+        {"gid": 1, "name": "uf", "loinames": [{"gid": 18277, "loiname": "Rondônia"}]},
+        {"gid": 2, "name": "mun", "loinames": [{"gid": 19260, "loiname": "Porto Velho", "codibge": 1100205}]},
+        {"gid": 3, "name": "consunit", "loinames": [{"gid": 1, "loiname": "RESEX X"}]},
+    ]}  # fmt: skip
+    periodo = lambda a, b, feats: {"startDate": {"year": a}, "endDate": {"year": b}, "features": feats}  # noqa: E731
+    dados = {"periods": [
+        periodo(2025, 2026, [{"loi": 2, "loiname": 19260, "areas": [{"type": 1, "area": 46.05}]},
+                             {"loi": 1, "loiname": 18277, "areas": [{"type": 1, "area": 142.06}]},
+                             {"loi": 3, "loiname": 1, "areas": [{"type": 1, "area": 9.0}]}]),
+        periodo(1500, 2007, [{"loi": 2, "loiname": 19260, "areas": [{"type": 1, "area": 7326.6}]}]),  # acumulado: sai
+    ]}  # fmt: skip
+    inc = d.ler_incrementos("amazonia", dados, loinames)
+    assert inc[["ano", "nivel", "codigo", "uf", "area_km2"]].values.tolist() == [
+        [2026, "mun", "1100205", "RO", 46.05], [2026, "uf", "RO", "RO", 142.06]]  # fmt: skip
+    rates = {"periods": [periodo(2025, 2026, [{"loi": 1, "loiname": 18277, "areas": [{"area": 149}]}])]}
+    taxas = d.ler_taxas(rates, loinames)
+    assert taxas.values.tolist() == [[2026, "RO", 149.0]]
+    texto = ("FID,classname,view_date,areamunkm,municipality,mun_geocod,uf\n"
+             "a,DESMATAMENTO_CR,2026-10-07,0.5,Porto Velho,1100205,RO\n"
+             "b,DESMATAMENTO_CR,2026-10-20,0.25,Porto Velho,1100205,RO\n"
+             "c,CICATRIZ_DE_QUEIMADA,2026-10-07,9.0,Porto Velho,1100205,RO\n"
+             "d,MINERACAO,2026-11-01,0.1,BATAYPORÃ,,MS\n")  # fmt: skip
+    av = d.ler_avisos("cerrado", texto)
+    assert av[["mes", "uf", "municipio", "area_km2"]].values.tolist() == [
+        ["2026-10", "RO", "PORTO VELHO", 0.75], ["2026-11", "MS", "BATAYPORA", 0.1]]  # fmt: skip
+    assert d.inicio_avisos(date(2026, 12, 10)).isoformat() == "2023-08-01"
+    assert d.inicio_avisos(date(2026, 7, 10)).isoformat() == "2022-08-01"
+
+
+def test_desmatamento_compara_ano_de_monitoramento_e_municipios():
+    from dadofacil import amostra, desmatamento
+
+    d = amostra.gerar_desmatamento()
+    out = desmatamento.exportar_de(
+        d["desmatamento_taxas"], d["desmatamento_incrementos"], d["desmatamento_avisos"], hoje=date(2026, 11, 20)
+    )
+    r = out["desmatamento/resumo.json"]
+    ro = r["ufs"]["RO"]["avisos"]
+    assert r["data_ref"] == "2026-10" and ro["ano"] == 2027 and ro["ate"] == "2026-10"  # novembro ainda não fechou
+    assert [m[0] for m in ro["meses"]][:3] == ["2026-08", "2026-09", "2026-10"] and ro["meses"][3][1] is None
+    av = d["desmatamento_avisos"]
+    soma = av[(av["uf"] == "RO") & av["mes"].isin(["2026-08", "2026-09", "2026-10"])]["area_km2"].sum()
+    assert abs(ro["acumulado"] - soma) < 0.2
+    mt = out["desmatamento/uf/MT.json"]
+    cuiaba = next(m for m in mt["municipios"] if m["codigo"] == "5103403")
+    assert set(cuiaba["biomas"]) == {"amazonia", "cerrado"}  # soma os dois biomas
+    assert abs(cuiaba["ultimo"] - sum(cuiaba["biomas"].values())) < 0.2
