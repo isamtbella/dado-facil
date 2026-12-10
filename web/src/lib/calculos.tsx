@@ -334,14 +334,19 @@ export const CALCULOS: Record<string, Tema> = {
       "Relação dos estabelecimentos do CNES (Cadastro Nacional de Estabelecimentos de Saúde), publicada no OpenDataSUS.",
     itens: [
       {
-        titulo: "Quais unidades entram",
+        titulo: "Categorias",
         texto:
-          "Do cadastro inteiro (hospitais, clínicas, laboratórios...), ficam só os tipos da atenção primária: posto de saúde, centro de saúde/Unidade Básica de Saúde e unidade móvel fluvial. Unidades marcadas como desativadas saem.",
+          "Cada unidade entra numa categoria pelo tipo no cadastro: posto de saúde/UBS (tipos 01, 02 e unidade fluvial), urgência (UPA, pronto-socorro e unidade mista), hospital (geral, especializado e hospital-dia), CAPS, especialistas e exames (policlínica, clínica especializada, diagnóstico), hemocentro e vigilância em saúde. Unidades desativadas saem.",
       },
       {
-        titulo: "Porta aberta e serviços especializados",
+        titulo: "Só o que atende pelo SUS",
         texto:
-          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa. Saem da lista: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS, unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores, e serviços de apoio (vigilância, laboratório, equipes multiprofissionais). Os serviços especializados (práticas integrativas, centros de especialidades, policlínicas, reabilitação, CAPS, testagem) ficam num bloco separado, com aviso de que em geral atendem com encaminhamento da UBS. A separação usa a natureza jurídica, a marca de atendimento SUS e o nome; um nome que também diz UBS conta como porta aberta.",
+          "Ficam as unidades públicas e as particulares ou filantrópicas que atendem pelo SUS. Saem as só particulares, as de acesso restrito (presídios, socioeducativo, quartéis, hospitais militares, unidades só para servidores) e os órgãos que não atendem ninguém.",
+      },
+      {
+        titulo: "Postos que não são posto",
+        texto:
+          "Algumas unidades aparecem no cadastro como UBS, mas são outra coisa. Pelo nome, as de vigilância, zoonoses e endemias vão para Vigilância; serviços especializados (práticas integrativas, especialidades, reabilitação, CAPS, laboratório) vão para Especialistas; equipes que circulam entre as UBS (eMulti, NASF) saem. Um nome que também diz UBS fica como posto. Entre os postos, empresas e órgãos estaduais sem atendimento SUS saem.",
       },
       {
         titulo: "Endereço, telefone e turno",

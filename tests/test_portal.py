@@ -1025,23 +1025,37 @@ CNES_EXEMPLO = (
 )
 
 
-def test_cnes_fica_so_com_atencao_primaria_e_liga_ao_censo():
-    aps = cnes_ubs.ler(CNES_EXEMPLO.encode("latin-1"), "cnes.csv")
-    assert sorted(aps["tipo"]) == ["02", "32"]  # o hospital (tipo 05) sai
-    cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110001": ("1100015", "Alta Floresta D'Oeste", "RO")}
-    arquivos, sem_cidade = cnes_ubs.montar(aps, cidades, "2026-12-08")
-    assert sem_cidade == 0
-    assert arquivos["ubs/resumo.json"]["ufs"]["RO"] == {
-        "unidades": 2, "especializados": 0, "municipios_com": 1, "municipios": 2
+def test_cnes_separa_por_categoria_e_liga_ao_censo():
+    unidades = cnes_ubs.ler(CNES_EXEMPLO.encode("latin-1"), "cnes.csv")
+    assert dict(zip(unidades["tipo"], unidades["categoria"], strict=True)) == {
+        "02": "posto", "32": "posto", "05": "hospital"
     }  # fmt: skip
+    cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110001": ("1100015", "Alta Floresta D'Oeste", "RO")}
+    arquivos, sem_cidade = cnes_ubs.montar(unidades, cidades, "2026-12-08")
+    assert sem_cidade == 0
+    ro = arquivos["ubs/resumo.json"]["ufs"]["RO"]
+    assert (ro["unidades"], ro["por_categoria"]["hospital"], ro["municipios_com"], ro["municipios"]) == (2, 1, 1, 2)
+    # o estado só lista as cidades e as contagens; as unidades ficam no arquivo da cidade
     pv = next(m for m in arquivos["ubs/uf/RO.json"]["municipios"] if m["codigo"] == "1100205")
-    ubs = next(u for u in pv["unidades"] if u["tipo"] == "Unidade Básica de Saúde")
+    assert pv["contagem"] == {"posto": 2, "hospital": 1}
+    assert "ubs/m/1100015.json" not in arquivos  # cidade sem unidade não ganha arquivo
+    lista = arquivos["ubs/m/1100205.json"]["unidades"]
+    assert [u["categoria"] for u in lista] == ["posto", "posto", "hospital"]
+    ubs = next(u for u in lista if u["tipo"] == "Unidade Básica de Saúde")
     assert ubs["nome"] == "UBS Agenor de Carvalho"
     assert (ubs["endereco"], ubs["cep"], ubs["telefone"]) == ("Rua Jatuarana, 1234", "76820-000", "(69) 3211-1234")
     assert (ubs["lat"], ubs["lon"]) == (-8.7612, -63.8567)
     assert ubs["turno"] == "Atendimentos nos turnos da manhã e a tarde"
-    fluvial = next(u for u in pv["unidades"] if u["tipo"] == "Unidade fluvial")
+    fluvial = next(u for u in lista if u["tipo"] == "Unidade fluvial")
     assert fluvial["endereco"] == "Rio Madeira, s/n" and fluvial["lat"] is None
+
+
+def test_cnes_grava_e_apaga_cidade_que_ficou_sem_unidade(tmp_path):
+    velho = tmp_path / "ubs" / "m" / "9999999.json"
+    velho.parent.mkdir(parents=True)
+    velho.write_text("{}")
+    cnes_ubs.gravar({"ubs/m/1100205.json": {"x": 1}}, tmp_path)
+    assert not velho.exists() and (tmp_path / "ubs" / "m" / "1100205.json").exists()
 
 
 # ---- Laboratório: atraso de voos ----
@@ -1100,7 +1114,7 @@ def test_cnes_aceita_arquivo_com_codificacao_misturada():
     # começa em UTF-8 e tem um byte solto de latin-1 (espaço especial 0xA0) numa linha
     dados = texto.encode("utf-8").replace(b"RIO MADEIRA", b"RIO\xa0MADEIRA")
     aps = cnes_ubs.ler(dados, "cnes.csv")
-    assert "UBS SÃO JOÃO" in set(aps["nome"]) and len(aps) == 2
+    assert "UBS SÃO JOÃO" in set(aps["nome"]) and len(aps) == 3  # UBS, fluvial e hospital
 
 
 def test_corrige_acentos_perdidos_nos_cadastros():
@@ -1522,24 +1536,35 @@ def test_atlas_desastres_avisa_se_o_formato_mudar():
         ad.descobrir_csv("<html>sem link</html>")
 
 
-def test_cnes_tira_unidades_que_nao_sao_porta_aberta():
+def test_cnes_categorias_e_quem_fica_fora():
     cab = "CO_CNES;CO_IBGE;NO_FANTASIA;TP_UNIDADE;CO_NATUREZA_JUR;DS_ESFERA_ADMINISTRATIVA;CO_AMBULATORIAL_SUS\n"
     linhas = [
         "1;110020;UBS AGENOR DE CARVALHO;2;1244;MUNICIPAL;SIM",
         "2;110020;POSTO DE SAUDE SANTO ANTONIO;1;1244;MUNICIPAL;NAO",  # pública municipal: fica mesmo sem a marca SUS
-        "3;110020;MEDICANDO SERVICOS MEDICOS;2;2062;MUNICIPAL;SIM",  # empresa: sai
-        "4;110020;COMISSAO PERMANENTE TOMADA CONTAS ESPECIAL CPTCE;2;1023;ESTADUAL;NAO",  # órgão estadual: sai
+        "3;110020;MEDICANDO SERVICOS MEDICOS;2;2062;MUNICIPAL;SIM",  # empresa cadastrada como UBS: sai
+        "4;110020;COMISSAO PERMANENTE TOMADA CONTAS ESPECIAL CPTCE;2;1023;ESTADUAL;NAO",  # órgão: sai
         "5;110020;POSTO DE SAUDE DA PENITENCIARIA FEDERAL;1;1015;MUNICIPAL;NAO",  # acesso restrito: sai
         "6;110020;APAE POSTO;2;3999;MUNICIPAL;SIM",  # sem fins lucrativos que atende SUS: fica
         "7;110020;PESTALOZZI;2;3999;MUNICIPAL;NAO",  # sem fins lucrativos sem SUS: sai
-        "8;110020;SERVICOS DE PRATICAS INTEGRATIVAS E COMPLEMENTARES EM SAUDE;2;1244;MUNICIPAL;SIM",  # com aviso
-        "9;110020;UBS DR ALVARO RIBEIRO CEO I;2;1244;MUNICIPAL;SIM",  # é UBS, mesmo com o CEO junto: fica
+        "8;110020;SERVICOS DE PRATICAS INTEGRATIVAS E COMPLEMENTARES EM SAUDE;2;1244;MUNICIPAL;SIM",
+        "9;110020;UBS DR ALVARO RIBEIRO CEO I;2;1244;MUNICIPAL;SIM",  # é UBS, mesmo com o CEO junto
         "10;110020;CASA DE DETENCAO DR JOSE MARIO;2;1244;MUNICIPAL;SIM",  # acesso restrito: sai
-        "11;110020;EMULTI ZONA RURAL;2;1244;MUNICIPAL;SIM",  # equipe de apoio: sai
+        "11;110020;EMULTI ZONA RURAL;2;1244;MUNICIPAL;SIM",  # equipe que circula entre as UBS: sai
+        "12;110020;VIGILANCIA EM SAUDE MUNICIPAL;2;1244;MUNICIPAL;SIM",  # posto que é vigilância
+        "13;110020;UPA ZONA LESTE;73;1244;MUNICIPAL;SIM",
+        "14;110020;HOSPITAL DE BASE;5;1023;ESTADUAL;NAO",  # hospital público: fica (a marca SUS é só ambulatorial)
+        "15;110020;HOSPITAL PARTICULAR SEM SUS;5;2062;MUNICIPAL;NAO",  # sai
+        "16;110020;HOSPITAL MILITAR DE AREA;5;1015;FEDERAL;NAO",  # acesso restrito: sai
+        "17;110020;SANTA CASA;5;3069;MUNICIPAL;SIM",  # filantrópico com SUS: fica
+        "18;110020;CAPS III;70;1244;MUNICIPAL;SIM",
+        "19;110020;CLINICA CONVENIADA;36;2062;MUNICIPAL;SIM",  # particular que atende SUS: especializado
+        "20;110020;HEMOCENTRO;69;1023;ESTADUAL;SIM",
+        "21;110020;FARMACIA X;43;2062;MUNICIPAL;NAO",  # tipo fora do interesse
     ]
-    aps = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
-    assert dict(zip(aps["cnes"], aps["acesso"], strict=True)) == {
-        "1": "direto", "2": "direto", "6": "direto", "8": "encaminhamento", "9": "direto"
+    df = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
+    assert dict(zip(df["cnes"], df["categoria"], strict=True)) == {
+        "1": "posto", "2": "posto", "6": "posto", "8": "especializado", "9": "posto", "12": "vigilancia",
+        "13": "urgencia", "14": "hospital", "17": "hospital", "18": "caps", "19": "especializado", "20": "sangue",
     }  # fmt: skip
 
 

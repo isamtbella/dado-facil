@@ -7,9 +7,9 @@ import { CALCULOS } from "@/lib/calculos";
 import { lerResumoUbs } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: "Postos de saúde perto de você",
+  title: "Postos de saúde, UPAs e hospitais do SUS perto de você",
   description:
-    "Endereço, telefone e turno de atendimento das Unidades Básicas de Saúde e postos de saúde da sua cidade, e como funciona o atendimento a distância pelo SUS.",
+    "Endereço, telefone e horário dos postos de saúde, UPAs, hospitais, CAPS, especialistas, hemocentros e vigilância em saúde da sua cidade, e como chegar a cada um pelo SUS.",
 };
 
 export default async function PaginaUbs() {
@@ -19,10 +19,10 @@ export default async function PaginaUbs() {
     <div className="mx-auto max-w-6xl px-5 py-8">
       <header className="mb-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Saúde</p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">Postos de saúde perto de você</h1>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Unidades de saúde perto de você</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          Onde ficam as Unidades Básicas de Saúde (UBS) e os postos de saúde da sua cidade, a porta de entrada do SUS
-          para consultas, vacinas, pré-natal, curativos e remédios.
+          Onde ficam os postos de saúde, as UPAs, os hospitais e os outros serviços do SUS na sua cidade, e como chegar
+          a cada um: com ou sem encaminhamento.
         </p>
         <BotaoRelatorio />
       </header>

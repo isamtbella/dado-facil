@@ -417,9 +417,11 @@ export type ResumoFarmacia = {
 export const lerResumoFarmacia = () => ler<ResumoFarmacia>("farmacia/resumo.json").catch(() => null);
 
 // ---- Postos de saúde (CNES) ----
+export type CategoriaUbs = "posto" | "urgencia" | "hospital" | "caps" | "especializado" | "sangue" | "vigilancia";
 export type Unidade = {
   nome: string;
-  tipo: string;
+  categoria: CategoriaUbs;
+  tipo: string; // tipo no CNES
   endereco: string;
   bairro: string;
   cep: string | null;
@@ -427,15 +429,27 @@ export type Unidade = {
   turno: string | null;
   lat: number | null;
   lon: number | null;
-  especializado?: boolean; // serviço especializado: em geral atende com encaminhamento da UBS
 };
-export type MunicipioUbs = { codigo: string; nome: string; unidades: Unidade[] };
+/** Arquivo do estado: só as cidades e quantas unidades de cada categoria. */
+export type MunicipioUbs = { codigo: string; nome: string; contagem: Partial<Record<CategoriaUbs, number>> };
 export type UbsUf = { uf: string; baixado_em: string; municipios: MunicipioUbs[] };
+/** Arquivo da cidade, com as unidades. */
+export type CidadeUbs = { codigo: string; nome: string; uf: string; baixado_em: string; unidades: Unidade[] };
 export type ResumoUbs = {
   fonte: string;
   baixado_em: string;
-  total: number;
-  ufs: Record<string, { unidades: number; especializados?: number; municipios_com: number; municipios: number }>;
+  total: number; // postos de saúde e UBS
+  categorias?: Record<CategoriaUbs, number>;
+  ufs: Record<
+    string,
+    {
+      unidades: number;
+      especializados?: number;
+      por_categoria?: Record<CategoriaUbs, number>;
+      municipios_com: number;
+      municipios: number;
+    }
+  >;
 };
 /** Volta null enquanto o CNES ainda não foi baixado (o coletor roda à mão). */
 export const lerResumoUbs = () => ler<ResumoUbs>("ubs/resumo.json").catch(() => null);
