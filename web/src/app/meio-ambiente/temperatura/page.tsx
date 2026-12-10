@@ -3,19 +3,19 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
-import { PainelCalor } from "@/components/calor/PainelCalor";
+import { PainelTemperatura } from "@/components/temperatura/PainelTemperatura";
 import { CALCULOS } from "@/lib/calculos";
 import { lerCalor } from "@/lib/dados";
 import { dataBR } from "@/lib/formato";
 
 export const metadata: Metadata = {
   title:
-    "Calor nas capitais: temperatura de hoje e dos próximos dias contra o normal",
+    "Temperatura nas capitais: calor e frio dos próximos dias contra o normal",
   description:
-    "A temperatura máxima e a sensação térmica dos próximos 7 dias em cada capital, comparadas com o normal da época, e quantos dias muito quentes houve em cada ano desde 1981.",
+    "As temperaturas máxima e mínima e a sensação térmica dos próximos 7 dias em cada capital, comparadas com o normal da época, e quantos dias muito quentes e noites muito frias houve em cada ano desde 1981.",
 };
 
-export default async function PaginaCalor() {
+export default async function PaginaTemperatura() {
   const dados = await lerCalor();
 
   return (
@@ -24,18 +24,18 @@ export default async function PaginaCalor() {
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">
           Meio ambiente
         </p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">Calor</h1>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight">Temperatura</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          A temperatura máxima e a sensação térmica dos próximos dias na sua
-          capital, comparadas com o que é normal para esta época do ano, e se os
-          dias muito quentes estão ficando mais comuns.
+          O calor e o frio dos próximos dias na sua capital, comparados com o
+          que é normal para esta época do ano, e se os dias muito quentes e as
+          noites muito frias estão ficando mais ou menos comuns.
           {dados && ` Previsão a partir de ${dataBR(dados.data_ref)}.`}
         </p>
         <BotaoRelatorio />
       </header>
 
       {dados ? (
-        <PainelCalor dados={dados} />
+        <PainelTemperatura dados={dados} />
       ) : (
         <p className="rounded-2xl border border-borda bg-white p-6 text-lg">
           Os dados desta página estão sendo preparados.
@@ -56,22 +56,28 @@ export default async function PaginaCalor() {
               evapora menos e a sensação passa da temperatura.
             </li>
             <li>
-              <strong>Normal para a época:</strong> a máxima mais comum nesta
-              data nos 30 anos anteriores.
+              <strong>Mínima:</strong> a temperatura mais baixa do dia, em geral
+              de madrugada.
+            </li>
+            <li>
+              <strong>Normal para a época:</strong> a máxima e a mínima mais
+              comuns nesta data nos 30 anos anteriores.
             </li>
           </ul>
           <p className="mt-4 text-base">
             Em dias de calor forte, beba água ao longo do dia, evite sol entre
-            10h e 16h e fique de olho em crianças pequenas e idosos. Para
-            alertas oficiais, siga o INMET e a Defesa Civil.
+            10h e 16h e fique de olho em crianças pequenas e idosos. No frio, o
+            cuidado maior é com bebês, idosos e quem dorme na rua. Para alertas
+            oficiais, siga o INMET e a Defesa Civil.
           </p>
           <p className="mt-3 text-base">
-            A sua cidade está esquentando? Veja o experimento{" "}
+            A temperatura da sua cidade está mudando com os anos? Veja o
+            experimento{" "}
             <Link
-              href="/laboratorio/calor/"
+              href="/laboratorio/temperatura/"
               className="font-semibold text-marca-700 hover:underline"
             >
-              Sua cidade está esquentando?
+              A temperatura da sua cidade está mudando?
             </Link>
             , no Laboratório.
           </p>
@@ -105,7 +111,7 @@ export default async function PaginaCalor() {
         </article>
       </section>
 
-      <ComoCalculamos {...CALCULOS.calor} />
+      <ComoCalculamos {...CALCULOS.temperatura} />
     </div>
   );
 }

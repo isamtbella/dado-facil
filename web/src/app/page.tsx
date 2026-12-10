@@ -96,18 +96,22 @@ function resumoRio(onde: string, e: ResumoEstacaoRio): Resumo {
 function resumoCalor(c: CapitalCalor): Resumo | null {
   const hoje = c.proximos[0];
   if (!hoje) return null;
-  const situacao =
-    hoje.situacao === "muito_acima"
-      ? "muito acima do normal"
-      : hoje.situacao === "acima"
-        ? "acima do normal"
-        : hoje.situacao === "normal"
-          ? "normal para a época"
-          : "";
+  const aviso =
+    hoje.calor === "muito_acima"
+      ? "muito quente para a época"
+      : hoje.frio === "muito_abaixo"
+        ? "muito frio para a época"
+        : hoje.calor === "acima"
+          ? "mais quente que o normal"
+          : hoje.frio === "abaixo"
+            ? "mais frio que o normal"
+            : hoje.calor || hoje.frio
+              ? "normal para a época"
+              : "";
   return {
     onde: c.capital,
-    destaque: `máxima de ${numero(hoje.tmax)} °C hoje`,
-    detalhe: [hoje.sensacao != null ? `sensação de ${numero(hoje.sensacao)} °C` : "", situacao].filter(Boolean).join(" · "),
+    destaque: `${numero(hoje.tmax)} °C de máxima${hoje.tmin != null ? `, ${numero(hoje.tmin)} °C de mínima` : ""}`,
+    detalhe: [hoje.sensacao != null ? `sensação de ${numero(hoje.sensacao)} °C` : "", aviso].filter(Boolean).join(" · "),
   };
 }
 
@@ -335,17 +339,19 @@ export default async function Inicio() {
     ...(calor
       ? [
           {
-            href: "/meio-ambiente/calor/",
+            href: "/meio-ambiente/temperatura/",
             categoria: "Meio ambiente",
-            titulo: "Calor",
+            titulo: "Temperatura",
             icone: "calor" as const,
             dataDados: `previsão de ${dataBR(calor.data_ref)}`,
             brasil: {
               onde: "Capitais",
-              destaque: ((n) => `${n} ${n === 1 ? "capital" : "capitais"} muito acima do normal hoje`)(
-                calor.capitais.filter((c) => c.proximos[0]?.situacao === "muito_acima").length,
+              destaque: ((n) => `${n} ${n === 1 ? "capital muito quente" : "capitais muito quentes"} para a época hoje`)(
+                calor.capitais.filter((c) => c.proximos[0]?.calor === "muito_acima").length,
               ),
-              detalhe: `de ${calor.capitais.length} acompanhadas`,
+              detalhe: ((n) => `${n} ${n === 1 ? "muito fria" : "muito frias"}, de ${calor.capitais.length} acompanhadas`)(
+                calor.capitais.filter((c) => c.proximos[0]?.frio === "muito_abaixo").length,
+              ),
             },
             porUf: porUf((uf) => {
               const c = calor.capitais.find((x) => x.uf === uf);

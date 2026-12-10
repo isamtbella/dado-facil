@@ -165,8 +165,8 @@ export default async function Sobre() {
     ...(calor
       ? [
           {
-            tema: "Calor",
-            href: "/meio-ambiente/calor/",
+            tema: "Temperatura",
+            href: "/meio-ambiente/temperatura/",
             fonte: "Open-Meteo (ERA5 do Copernicus e previsão do tempo)",
             ritmo: "todo dia",
             dados: `previsão de ${dataBR(calor.data_ref)}`,

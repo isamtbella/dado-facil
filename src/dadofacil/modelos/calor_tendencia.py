@@ -1,10 +1,12 @@
-"""Laboratório: sua cidade está esquentando? Tendência da temperatura máxima nas capitais desde 1981.
+"""Laboratório: a temperatura da sua cidade está mudando? Tendência nas capitais desde 1981.
 
 Dados: a série diária do ERA5 (Open-Meteo) que a página "Calor" já coleta, só com anos completos.
 
-Para cada capital, duas medidas por ano:
-- a média da temperatura máxima do ano;
-- os dias muito quentes para a época (máxima acima do percentil 90 do normal daquele dia do ano).
+Para cada capital, quatro medidas por ano:
+- a média da temperatura máxima (os dias) e a da mínima (as noites);
+- os dias muito quentes para a época (máxima acima do percentil 90 do normal daquele dia do ano);
+- as noites muito frias para a época (mínima abaixo do percentil 10).
+A conta vale nos dois sentidos: se a cidade estiver esfriando, a inclinação sai negativa.
 
 Tendência: regressão linear simples (mínimos quadrados) da medida contra o ano, em °C (ou dias) por
 década, com o intervalo de 95% da inclinação (distribuição t). Para não depender só da reta, também o teste
@@ -49,32 +51,30 @@ def tendencia(anos: list[int], valores: list[float]) -> dict:
     }
 
 
+def _serie(anos: list[list], indice: int) -> tuple[list[int], list[float]]:
+    pares = [(a[0], a[indice]) for a in anos if len(a) > indice and a[indice] is not None]
+    return [p[0] for p in pares], [p[1] for p in pares]
+
+
 def capital(c: dict) -> dict | None:
-    anos = [a for a in c["anos"] if a[1] is not None]
-    if len(anos) < MIN_ANOS:
+    """Tendência da máxima (calor), da mínima (noites) e dos dias muito quentes e noites muito frias."""
+    ano, media = _serie(c["anos"], 1)
+    if len(ano) < MIN_ANOS:
         return None
-    ano = [a[0] for a in anos]
-    media = [a[1] for a in anos]
-    saida = {
-        "geocode": c["geocode"],
-        "capital": c["capital"],
-        "uf": c["uf"],
-        "anos": [ano[0], ano[-1]],
-        "serie": [[a, m] for a, m in zip(ano, media, strict=True)],
-        "media_maxima": tendencia(ano, media),
-    }
-    quentes = [a for a in anos if a[3] is not None]
-    if len(quentes) >= MIN_ANOS:
-        saida["serie_quentes"] = [[a[0], a[3]] for a in quentes]
-        saida["dias_quentes"] = tendencia([a[0] for a in quentes], [a[3] for a in quentes])
-    referencia = [m for a, m in zip(ano, media, strict=True) if REFERENCIA[0] <= a <= REFERENCIA[1]]
-    recentes = media[-ANOS_RECENTES:]
-    if len(referencia) >= 25:
-        saida["diferenca_recente"] = {
-            "referencia": list(REFERENCIA),
-            "recentes": [ano[-ANOS_RECENTES], ano[-1]],
-            "graus": round(float(np.mean(recentes) - np.mean(referencia)), 2),
-        }
+    saida = {"geocode": c["geocode"], "capital": c["capital"], "uf": c["uf"], "anos": [ano[0], ano[-1]]}
+    # nome -> posição em "anos": [ano, média da máxima, dias >= 35, dias muito quentes, média da mínima, noites frias]
+    for nome, indice in (("media_maxima", 1), ("dias_quentes", 3), ("media_minima", 4), ("noites_frias", 5)):
+        x, y = _serie(c["anos"], indice)
+        if len(x) < MIN_ANOS:
+            continue
+        saida[nome] = {**tendencia(x, y), "serie": [[a, v] for a, v in zip(x, y, strict=True)]}
+        referencia = [v for a, v in zip(x, y, strict=True) if REFERENCIA[0] <= a <= REFERENCIA[1]]
+        if nome.startswith("media") and len(referencia) >= 25:
+            saida[nome]["diferenca_recente"] = {
+                "referencia": list(REFERENCIA),
+                "recentes": [x[-ANOS_RECENTES], x[-1]],
+                "graus": round(float(np.mean(y[-ANOS_RECENTES:]) - np.mean(referencia)), 2),
+            }
     return saida
 
 
@@ -84,13 +84,17 @@ def exportar_de(calor: dict) -> dict[str, dict]:
         log.info("Laboratório (calor): ainda sem %d anos completos de histórico", MIN_ANOS)
         return {}
     sig = sum(c["media_maxima"]["significativa"] and c["media_maxima"]["por_decada"] > 0 for c in capitais)
-    log.info("Laboratório (calor): %d de %d capitais com alta significativa da máxima", sig, len(capitais))
+    sig_min = sum(
+        c.get("media_minima", {}).get("significativa", False) and c["media_minima"]["por_decada"] > 0 for c in capitais
+    )
+    log.info("Laboratório (temperatura): %d de %d capitais com alta clara da máxima", sig, len(capitais))
     return {
         "laboratorio/calor.json": {
             "data_ref": calor["data_ref"],
             "modelo": "Regressão linear (SciPy) e teste de Mann-Kendall, por capital",
             "min_anos": MIN_ANOS,
             "capitais_com_alta": sig,
+            "capitais_com_alta_minima": sig_min,
             "capitais": capitais,
         }
     }

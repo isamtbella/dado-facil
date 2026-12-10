@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/meio-ambiente/calor", "destination": "/meio-ambiente/temperatura/", "permanent": true },
+    { "source": "/meio-ambiente/calor/", "destination": "/meio-ambiente/temperatura/", "permanent": true },
+    { "source": "/laboratorio/calor", "destination": "/laboratorio/temperatura/", "permanent": true },
+    { "source": "/laboratorio/calor/", "destination": "/laboratorio/temperatura/", "permanent": true }
+  ]
+}

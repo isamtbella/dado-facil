@@ -18,11 +18,11 @@ export const DIAS_NOVO = 30;
 
 export const EXPERIMENTOS: Experimento[] = [
   {
-    href: "/laboratorio/calor/",
-    curto: "calor nas capitais",
+    href: "/laboratorio/temperatura/",
+    curto: "temperatura nas capitais",
     icone: Thermometer,
-    titulo: "Sua cidade está esquentando?",
-    pergunta: "Quanto a temperatura máxima subiu em cada capital desde 1981, com a margem de incerteza.",
+    titulo: "A temperatura da sua cidade está mudando?",
+    pergunta: "Quanto os dias e as noites esquentaram ou esfriaram em cada capital desde 1981, com a margem de incerteza.",
     tecnica: "Regressão linear e Mann-Kendall",
     desde: "2026-12-10",
   },

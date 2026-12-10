@@ -7,7 +7,6 @@ export const GRUPOS: Grupo[] = ["Saúde", "Dinheiro e trabalho", "Meio ambiente"
 
 export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo }[] = [
   { href: "/alimentacao/precos/", rotulo: "Alimentos", grupo: "Dinheiro e trabalho" },
-  { href: "/meio-ambiente/calor/", rotulo: "Calor", grupo: "Meio ambiente" },
   { href: "/combustiveis/precos/", rotulo: "Combustíveis", grupo: "Dinheiro e trabalho" },
   { href: "/energia/reservatorios/", rotulo: "Conta de luz", grupo: "Dinheiro e trabalho" },
   { href: "/economia/dolar-e-inflacao/", rotulo: "Dólar e inflação", grupo: "Dinheiro e trabalho" },
@@ -21,6 +20,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },
   { href: "/transporte/rodovias/", rotulo: "Rodovias", grupo: "Transporte" },
   { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },
+  { href: "/meio-ambiente/temperatura/", rotulo: "Temperatura", curto: "Calor e frio", grupo: "Meio ambiente" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
 ];
 
@@ -39,7 +39,7 @@ export function nomePagina(caminho: string): string {
   if (c === "/") return "Página inicial";
   const extras = [
     { href: "/laboratorio/rios/", rotulo: "Laboratório: nível dos rios" },
-    { href: "/laboratorio/calor/", rotulo: "Laboratório: calor nas capitais" },
+    { href: "/laboratorio/temperatura/", rotulo: "Laboratório: temperatura nas capitais" },
     { href: "/laboratorio/dengue/", rotulo: "Laboratório: dengue" },
     { href: "/laboratorio/cidades/", rotulo: "Laboratório: cidades parecidas" },
     { href: "/laboratorio/acidentes/", rotulo: "Laboratório: acidentes nas rodovias" },

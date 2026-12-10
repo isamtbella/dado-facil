@@ -6,6 +6,7 @@ import type {
   ModeloDengue,
   ModeloQueimadas,
   ModeloRios,
+  TendenciaCalor,
 } from "@/lib/dados";
 import { ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
@@ -94,12 +95,20 @@ function queimadas(m: ModeloQueimadas | null, uf: string): LinhaLab | null {
 
 function calor(m: ModeloCalor | null, uf: string): LinhaLab | null {
   const c = m?.capitais.find((x) => x.uf === uf);
-  if (!c || !c.media_maxima.significativa) return null;
-  const t = c.media_maxima.por_decada;
+  if (!c) return null;
+  const parte = (t: TendenciaCalor | undefined, quem: string) =>
+    t?.significativa
+      ? `${quem} ${t.por_decada > 0 ? "esquentaram" : "esfriaram"} ${numero(Math.abs(t.por_decada), 2)}\u00a0°C por década`
+      : null;
+  const partes = [
+    parte(c.media_maxima, "os dias"),
+    parte(c.media_minima, "as noites"),
+  ].filter(Boolean);
+  if (!partes.length) return null;
   return {
-    href: "/laboratorio/calor/",
-    tema: "Calor",
-    texto: `${c.capital} ${t > 0 ? "esquentou" : "esfriou"} ${numero(Math.abs(t), 2)}\u00a0°C por década desde ${c.anos[0]}`,
+    href: "/laboratorio/temperatura/",
+    tema: "Temperatura",
+    texto: `${c.capital}: ${partes.join(" e ")} desde ${c.anos[0]}`,
   };
 }
 
@@ -124,8 +133,8 @@ export function montarResumoLab(modelos: {
   const brasil: LinhaLab[] = [nacional].filter((l): l is LinhaLab => l != null);
   if (modelos.calor?.capitais.length) {
     brasil.push({
-      href: "/laboratorio/calor/",
-      tema: "Calor",
+      href: "/laboratorio/temperatura/",
+      tema: "Temperatura",
       texto: `${modelos.calor.capitais_com_alta} de ${modelos.calor.capitais.length} capitais com alta clara da temperatura máxima desde ${modelos.calor.capitais[0].anos[0]}`,
     });
   }

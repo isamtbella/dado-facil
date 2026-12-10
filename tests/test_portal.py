@@ -1860,7 +1860,7 @@ def test_calor_le_resposta_e_anos_que_faltam(tmp_path):
     assert faltam[:2] == [2024, 2023] and faltam[-1] == clima_calor.ANO_INICIO
 
 
-def test_calor_normal_previsao_ajustada_e_tendencia():
+def test_temperatura_normal_previsao_ajustada_e_tendencia():
     import duckdb
 
     from dadofacil import amostra, calor
@@ -1876,11 +1876,15 @@ def test_calor_normal_previsao_ajustada_e_tendencia():
     assert len(saida["capitais"]) == 27 and len(pvh["proximos"]) == 7
     assert 0.5 <= pvh["ajuste_previsao"] <= 1.1  # a amostra põe a previsão 0,8 °C acima do ERA5
     assert pvh["normal_periodo"] == [1996, 2025] and pvh["desde"] == 1981
-    assert all(d["normal"] is not None for d in pvh["proximos"])
+    assert all(d["normal_max"] is not None and d["normal_min"] is not None for d in pvh["proximos"])
+    assert {d["calor"] for d in pvh["proximos"]} <= {"muito_acima", "acima", "normal"}
+    assert len(pvh["mais_frias"]) == 5 and len(pvh["anos"][0]) == 6
     # a amostra esquenta 0,25 °C por década: a tendência acha isso, com margem que inclui o valor certo
     lab = calor_tendencia.exportar_de(saida)["laboratorio/calor.json"]
-    t = next(c for c in lab["capitais"] if c["uf"] == "RO")["media_maxima"]
+    ro = next(c for c in lab["capitais"] if c["uf"] == "RO")
+    t = ro["media_maxima"]
     assert t["significativa"] and t["intervalo"][0] <= 0.25 + 0.03 and t["intervalo"][1] >= 0.25 - 0.03
+    assert ro["media_minima"]["significativa"] and len(ro["noites_frias"]["serie"]) == len(t["serie"])
 
 
 def test_calor_tendencia_sem_alta_nao_passa():

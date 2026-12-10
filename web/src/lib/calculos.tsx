@@ -261,13 +261,13 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
-  calor: {
+  temperatura: {
     fonte: "Open-Meteo: reanálise ERA5 do Copernicus (histórico diário desde 1981) e modelos de previsão do tempo (próximos 7 dias).",
     itens: [
       {
         titulo: "Normal para a época",
         texto:
-          "Para cada dia do ano, juntamos as máximas da mesma capital nos 30 anos completos mais recentes, num intervalo de 7 dias para cada lado. O normal é a mediana; \"muito acima do normal\" é passar do percentil 90 (a máxima que só 1 em cada 10 dias daquela época alcançava). \"Acima do normal\" é passar a mediana em mais de 1 °C.",
+          "Para cada dia do ano, juntamos as máximas e as mínimas da mesma capital nos 30 anos completos mais recentes, num intervalo de 7 dias para cada lado. O normal é a mediana. \"Muito quente\" é a máxima passar do percentil 90 (a que só 1 em cada 10 dias daquela época alcançava), e \"mais quente\", passar a mediana em mais de 1 °C. No frio vale o mesmo com a mínima: \"muito frio\" abaixo do percentil 10 e \"mais frio\" mais de 1 °C abaixo da mediana.",
       },
       {
         titulo: "Previsão ajustada",
@@ -275,9 +275,9 @@ export const CALCULOS: Record<string, Tema> = {
           "O modelo de previsão e o ERA5 não medem igual: um costuma ficar um pouco acima ou abaixo do outro. Comparamos os dois nos últimos 60 dias e tiramos essa diferença típica (a mediana) da previsão antes de compará-la com o normal.",
       },
       {
-        titulo: "Dias muito quentes por ano",
+        titulo: "Dias muito quentes e noites muito frias por ano",
         texto:
-          "Quantos dias do ano passaram do percentil 90 do normal daquela época. Ao contrário de um limite fixo, como 35 °C, a conta funciona igual em Porto Alegre e em Teresina. Só entram anos com pelo menos 360 dias de dado.",
+          "Quantos dias do ano passaram do percentil 90 da máxima normal daquela época, e quantas noites ficaram abaixo do percentil 10 da mínima. Ao contrário de um limite fixo, como 35 °C, a conta funciona igual em Porto Alegre e em Teresina. Só entram anos com pelo menos 360 dias de dado.",
       },
       {
         titulo: "Histórico aos poucos",

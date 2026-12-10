@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
-import { TendenciaCalor } from "@/components/laboratorio/TendenciaCalor";
+import { TendenciaTemperatura } from "@/components/laboratorio/TendenciaTemperatura";
 import { lerModeloCalor } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: "Laboratório: sua cidade está esquentando?",
+  title: "Laboratório: a temperatura da sua cidade está mudando?",
   description:
-    "Experimento com regressão linear e teste de Mann-Kendall: quanto a temperatura máxima subiu em cada capital desde 1981, com a margem de incerteza.",
+    "Experimento com regressão linear e teste de Mann-Kendall: quanto as temperaturas máxima e mínima mudaram em cada capital desde 1981, para cima ou para baixo, com a margem de incerteza.",
 };
 
-export default async function PaginaTendenciaCalor() {
+export default async function PaginaTendenciaTemperatura() {
   const modelo = await lerModeloCalor();
 
   return (
@@ -25,24 +25,25 @@ export default async function PaginaTendenciaCalor() {
           Laboratório · experimental
         </Link>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">
-          Sua cidade está esquentando?
+          A temperatura da sua cidade está mudando?
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          Quanto a temperatura máxima subiu em cada capital desde 1981, com a
-          margem de incerteza e um teste para separar uma alta de verdade de uma
+          Quanto os dias (a máxima) e as noites (a mínima) mudaram em cada
+          capital desde 1981, para mais quente ou para mais frio, com a margem
+          de incerteza e um teste para separar uma mudança de verdade de uma
           variação ao acaso. Para a previsão dos próximos dias, veja a página{" "}
           <Link
-            href="/meio-ambiente/calor/"
+            href="/meio-ambiente/temperatura/"
             className="font-semibold text-marca-700 hover:underline"
           >
-            Calor
+            Temperatura
           </Link>
           .
         </p>
       </header>
 
       {modelo && modelo.capitais.length > 0 ? (
-        <TendenciaCalor modelo={modelo} />
+        <TendenciaTemperatura modelo={modelo} />
       ) : (
         <p className="rounded-2xl border border-borda bg-white p-6 text-lg">
           O histórico de temperatura está sendo montado, alguns anos a cada
@@ -52,12 +53,12 @@ export default async function PaginaTendenciaCalor() {
       )}
 
       <ComoCalculamos
-        fonte="Open-Meteo: reanálise ERA5 do Copernicus, temperatura máxima diária nas capitais desde 1981 (só anos completos)."
+        fonte="Open-Meteo: reanálise ERA5 do Copernicus, temperaturas máxima e mínima diárias nas capitais desde 1981 (só anos completos)."
         itens={[
           {
             titulo: "O que é medido",
             texto:
-              "Para cada capital e cada ano: a média da temperatura máxima e quantos dias foram muito quentes para a época (acima do percentil 90 do normal daquele dia do ano, nos 30 anos mais recentes).",
+              "Para cada capital e cada ano: a média da máxima (os dias) e da mínima (as noites), quantos dias foram muito quentes para a época (máxima acima do percentil 90 do normal daquele dia do ano, nos 30 anos mais recentes) e quantas noites foram muito frias (mínima abaixo do percentil 10). A conta vale nos dois sentidos: se a cidade estiver esfriando, a mudança sai negativa.",
           },
           {
             titulo: "A tendência",
@@ -67,7 +68,7 @@ export default async function PaginaTendenciaCalor() {
           {
             titulo: "O teste",
             texto:
-              'Teste de Mann-Kendall: verifica se a série sobe (ou desce) de forma consistente, sem supor uma linha reta. A alta só conta como "passou no teste" se o teste der p menor que 0,05 e a margem de 95% não incluir o zero.',
+              'Teste de Mann-Kendall: verifica se a série sobe (ou desce) de forma consistente, sem supor uma linha reta. A mudança só conta como "clara" se o teste der p menor que 0,05 e a margem de 95% não incluir o zero.',
           },
           {
             titulo: "O que ele não sabe",

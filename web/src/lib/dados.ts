@@ -361,9 +361,19 @@ export type ResumoRios = { data_ref: string; fonte: string; amostra?: boolean; u
 export type RiosUf = { uf: string; data_ref: string; estacoes: EstacaoRio[] };
 export const lerResumoRios = () => ler<ResumoRios>("rios/resumo.json").catch(() => null);
 
-// ---- Calor (Open-Meteo: ERA5 e previsão) ----
+// ---- Temperatura (Open-Meteo: ERA5 e previsão) ----
 export type SituacaoCalor = "muito_acima" | "acima" | "normal" | null;
-export type DiaCalor = { data: string; tmax: number; sensacao: number | null; normal: number | null; situacao: SituacaoCalor };
+export type SituacaoFrio = "muito_abaixo" | "abaixo" | "normal" | null;
+export type DiaTemperatura = {
+  data: string;
+  tmax: number;
+  tmin: number | null;
+  sensacao: number | null;
+  normal_max: number | null;
+  normal_min: number | null;
+  calor: SituacaoCalor;
+  frio: SituacaoFrio;
+};
 export type CapitalCalor = {
   geocode: string;
   capital: string;
@@ -371,15 +381,17 @@ export type CapitalCalor = {
   desde: number;
   normal_periodo: [number, number] | null;
   ajuste_previsao: number | null;
-  proximos: DiaCalor[];
-  recentes: [string, number, number | null][]; // [data, máxima, normal]
-  anos: [number, number, number, number | null][]; // [ano, média da máxima, dias >= limiar, dias muito quentes]
+  proximos: DiaTemperatura[];
+  recentes: [string, number, number | null, number | null, number | null][]; // [data, máx, normal máx, mín, normal mín]
+  // [ano, média da máxima, dias >= limiar, dias muito quentes, média da mínima, noites muito frias]
+  anos: [number, number, number, number | null, number | null, number | null][];
   mais_quentes: [number, string][]; // [máxima, data]
+  mais_frias: [number, string][]; // [mínima, data]
 };
 export type CalorCapitais = { data_ref: string; fonte: string; limiar: number; amostra?: boolean; capitais: CapitalCalor[] };
 export const lerCalor = () => ler<CalorCapitais>("calor/capitais.json").catch(() => null);
 
-// ---- Laboratório: sua cidade está esquentando? ----
+// ---- Laboratório: a temperatura da sua cidade está mudando? ----
 export type TendenciaCalor = {
   por_decada: number;
   intervalo: [number, number];
@@ -388,23 +400,25 @@ export type TendenciaCalor = {
   mann_kendall_p: number;
   tau: number;
   significativa: boolean;
+  serie: [number, number][];
+  diferenca_recente?: { referencia: [number, number]; recentes: [number, number]; graus: number };
 };
 export type CapitalTendencia = {
   geocode: string;
   capital: string;
   uf: string;
   anos: [number, number];
-  serie: [number, number][];
   media_maxima: TendenciaCalor;
-  serie_quentes?: [number, number][];
   dias_quentes?: TendenciaCalor;
-  diferenca_recente?: { referencia: [number, number]; recentes: [number, number]; graus: number };
+  media_minima?: TendenciaCalor;
+  noites_frias?: TendenciaCalor;
 };
 export type ModeloCalor = {
   data_ref: string;
   modelo: string;
   min_anos: number;
   capitais_com_alta: number;
+  capitais_com_alta_minima?: number;
   capitais: CapitalTendencia[];
 };
 /** Volta null enquanto o histórico ainda não tem anos suficientes. */

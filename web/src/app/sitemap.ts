@@ -9,7 +9,7 @@ const OUTRAS = [
   "/",
   "/laboratorio/",
   "/laboratorio/rios/",
-  "/laboratorio/calor/",
+  "/laboratorio/temperatura/",
   "/laboratorio/dengue/",
   "/laboratorio/bandeira/",
   "/laboratorio/queimadas/",
