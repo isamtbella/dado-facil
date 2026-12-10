@@ -26,6 +26,7 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from dadofacil import config
@@ -63,12 +64,14 @@ RESTRITAS = re.compile(
     r"PRISION|PENITENC|PRESIDI|CADEIA|DETENC|SOCIOEDUC|SOCIEDUC|CENTRO EDUCACIONAL|DO SERVIDOR|QUARTEL|BATALH|"
     r"MILITAR|POLICIA|BOMBEIR"
 )
-# Serviços cadastrados como UBS que são especializados ou de apoio: atendem por encaminhamento da UBS, ou nem
-# atendem o público (vigilância, equipes multiprofissionais que circulam entre as UBS)
+# Serviços de apoio cadastrados como UBS: não recebem o público (vigilância, laboratório, equipes que circulam
+# entre as UBS): saem da lista
+APOIO = re.compile(r"VIGILANCIA|ZOONOSE|ENDEMIA|LABORATORIO|CONSULTORIO NA RUA|\bNASF\b|\bE ?MULTI|MULTIPROFISSION")
+# Serviços especializados cadastrados como UBS: atendem o público, mas em geral com encaminhamento da UBS.
+# Ficam na lista, separados e com aviso
 ESPECIALIZADOS = re.compile(
-    r"INTEGRATIV|ESPECIALID|ESPECIALIZ|REFERENCIA|POLICLINICA|REABILIT|FISIOTERAP|CONSULTORIO NA RUA|TESTAGEM|"
-    r"SAUDE MENTAL|LABORATORIO|VIGILANCIA|ZOONOSE|ENDEMIA|\bNASF\b|\bE ?MULTI|MULTIPROFISSION|HANSEN|\bCEO\b|"
-    r"\bCTA\b|\bSAE\b|\bCAPS\b"
+    r"INTEGRATIV|ESPECIALID|ESPECIALIZ|REFERENCIA|POLICLINICA|REABILIT|FISIOTERAP|TESTAGEM|SAUDE MENTAL|HANSEN|"
+    r"\bCEO\b|\bCTA\b|\bSAE\b|\bCAPS\b"
 )
 # ...a não ser que o nome diga que é uma UBS de verdade ("UBS Dr. Álvaro Ribeiro CEO I" tem as duas coisas)
 BASICA = re.compile(
@@ -144,13 +147,17 @@ def ler(conteudo: bytes, nome: str = "cnes.zip") -> pd.DataFrame:
     aps = df[df["tipo"].isin(TIPOS)].copy()
     if "desativado" in aps:
         aps = aps[aps["desativado"].fillna("").str.strip().isin(["", "0", "00"])]
-    aberta = aberta_ao_publico(aps)
-    log.info("CNES: %d unidades de atenção primária; %d saem por não serem porta aberta", len(aps), (~aberta).sum())
-    return aps[aberta]
+    acesso = classificar(aps)
+    log.info(
+        "CNES: %d unidades de atenção primária; %d de porta aberta, %d especializadas, %d saem",
+        len(aps), (acesso == "direto").sum(), (acesso == "encaminhamento").sum(), (acesso == "fora").sum(),
+    )  # fmt: skip
+    return aps.assign(acesso=acesso)[acesso != "fora"]
 
 
-def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
-    """Unidades em que qualquer pessoa pode chegar e ser atendida pelo SUS, sem encaminhamento.
+def classificar(aps: pd.DataFrame) -> pd.Series:
+    """ "direto" (porta aberta: qualquer pessoa chega e é atendida pelo SUS), "encaminhamento" (serviço
+    especializado, em geral com encaminhamento da UBS) ou "fora" (não atende o público).
 
     O tipo do cadastro não basta: há clínicas particulares e órgãos cadastrados como UBS. A regra, conferida no
     CNES de dez/2026 (50.605 unidades ativas, saem ~4%), usa três campos do próprio cadastro:
@@ -159,9 +166,10 @@ def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
     - unidade estadual ou federal sem atendimento ambulatorial SUS sai (a atenção primária é das prefeituras;
       são órgãos, centros de referência e unidades internas);
     - nome de unidade de acesso restrito (presídio, socioeducativo, quartel, do servidor) sai;
-    - nome de serviço especializado ou de apoio (práticas integrativas, centro de especialidades, policlínica,
-      reabilitação, vigilância, equipe multiprofissional...) sai, a menos que o nome também diga que é UBS.
-      Conferido no mesmo arquivo: saem mais ~1,8%.
+    - nome de serviço de apoio (vigilância, laboratório, equipe multiprofissional) sai;
+    - nome de serviço especializado (práticas integrativas, centro de especialidades, policlínica, reabilitação,
+      CAPS, testagem) fica como "encaminhamento".
+    Nas duas últimas, um nome que também diz que é UBS ("UBS Dr. Álvaro Ribeiro CEO I") vale como porta aberta.
     Sem essas colunas no arquivo, nada sai.
     """
     vazio = pd.Series("", index=aps.index)
@@ -172,8 +180,11 @@ def aberta_ao_publico(aps: pd.DataFrame) -> pd.Series:
     publica = natureza.isin(["1", ""]) | ((natureza == "3") & (sus == "sim"))
     orgao_sem_sus = (sus == "nao") & esfera.isin(["estadual", "federal", "dupla"])
     restrita = nome.str.contains(RESTRITAS)
-    especializado = nome.str.contains(ESPECIALIZADOS) & ~nome.str.contains(BASICA)
-    return publica & ~orgao_sem_sus & ~restrita & ~especializado
+    basica = nome.str.contains(BASICA)
+    apoio = nome.str.contains(APOIO) & ~basica
+    especializado = nome.str.contains(ESPECIALIZADOS) & ~basica
+    fora = ~publica | orgao_sem_sus | restrita | apoio
+    return pd.Series(np.select([fora, especializado], ["fora", "encaminhamento"], "direto"), index=aps.index)
 
 
 def municipios_censo() -> dict[str, tuple[str, str, str]]:
@@ -239,6 +250,7 @@ def montar(aps: pd.DataFrame, cidades: dict[str, tuple[str, str, str]], baixado_
                 "turno": _frase(r.get("turno")),
                 "lat": _coordenada(r.get("latitude")),
                 "lon": _coordenada(r.get("longitude")),
+                **({"especializado": True} if r.get("acesso") == "encaminhamento" else {}),
             }
         )
     fonte = {"fonte": "Ministério da Saúde, CNES (OpenDataSUS)", "baixado_em": baixado_em}
@@ -246,14 +258,19 @@ def montar(aps: pd.DataFrame, cidades: dict[str, tuple[str, str, str]], baixado_
     arquivos: dict[str, dict] = {}
     por_uf: dict[str, list] = {}
     for codigo, nome, uf in cidades.values():
-        unidades = sorted(por_mun.get(codigo, []), key=lambda u: (normalizar(u["bairro"]), normalizar(u["nome"])))
+        unidades = sorted(
+            por_mun.get(codigo, []),
+            key=lambda u: (u.get("especializado", False), normalizar(u["bairro"]), normalizar(u["nome"])),
+        )
         por_uf.setdefault(uf, []).append({"codigo": codigo, "nome": nome, "unidades": unidades})
     for uf, municipios in sorted(por_uf.items()):
         municipios.sort(key=lambda m: normalizar(m["nome"]))
-        total = sum(len(m["unidades"]) for m in municipios)
+        abertas = [[u for u in m["unidades"] if not u.get("especializado")] for m in municipios]
+        total = sum(len(a) for a in abertas)
         resumo["ufs"][uf] = {
             "unidades": total,
-            "municipios_com": sum(1 for m in municipios if m["unidades"]),
+            "especializados": sum(len(m["unidades"]) for m in municipios) - total,
+            "municipios_com": sum(1 for a in abertas if a),
             "municipios": len(municipios),
         }
         resumo["total"] += total
@@ -284,7 +301,8 @@ if __name__ == "__main__":
     arquivos, sem_cidade = montar(aps, cidades, date.today().isoformat())
     gravar(arquivos)
     resumo = arquivos["ubs/resumo.json"]
-    print(f"{resumo['total']} unidades de atenção primária ({aps['tipo'].map(TIPOS).value_counts().to_dict()})")
+    print(f"{resumo['total']} unidades de porta aberta ({aps['tipo'].map(TIPOS).value_counts().to_dict()})")
+    print(f"{(aps['acesso'] == 'encaminhamento').sum()} serviços especializados (ficam separados, com aviso)")
     if sem_cidade:
         print(f"{sem_cidade} unidades com município não achado no Censo")
     ro = resumo["ufs"].get("RO", {})

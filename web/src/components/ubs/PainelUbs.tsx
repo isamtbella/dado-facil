@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, Phone, Search } from "lucide-react";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
-import type { ResumoUbs, UbsUf, Unidade } from "@/lib/dados";
+import type { MunicipioUbs, ResumoUbs, UbsUf, Unidade } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { CAPITAIS, ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
@@ -19,6 +19,46 @@ function linkMapa(u: Unidade, cidade: string, uf: string) {
       ? `${u.lat},${u.lon}`
       : [u.nome, u.endereco, u.bairro, `${cidade} - ${uf}`, u.cep].filter(Boolean).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+
+function Cartao({ u, cidadeNome, uf }: { u: Unidade; cidadeNome: string; uf: string }) {
+  return (
+                <li className="rounded-xl border border-borda p-4">
+                  <p className="font-semibold">{u.nome}</p>
+                  <p className="text-sm text-suave">{u.especializado ? "Serviço especializado" : u.tipo}</p>
+                  {u.especializado && (
+                    <p className="mt-1 inline-block rounded-md bg-amber-50 px-2 py-0.5 text-sm text-amber-900">
+                      Em geral atende com encaminhamento da UBS. Ligue antes.
+                    </p>
+                  )}
+                  <p className="mt-1 text-base">
+                    {u.endereco}
+                    {u.bairro && <> · {u.bairro}</>}
+                    {u.cep && <span className="text-suave"> · CEP {u.cep}</span>}
+                  </p>
+                  {u.turno && <p className="mt-1 text-sm">{u.turno}</p>}
+                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                    <a
+                      href={linkMapa(u, cidadeNome, uf)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-marca-700 hover:underline print:hidden"
+                    >
+                      <MapPin size={18} aria-hidden="true" />
+                      Ver no mapa
+                    </a>
+                    {u.telefone && (
+                      <a
+                        href={`tel:+55${u.telefone.replace(/\D/g, "")}`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-marca-700 hover:underline"
+                      >
+                        <Phone size={18} aria-hidden="true" />
+                        {u.telefone}
+                      </a>
+                    )}
+                  </div>
+                </li>
+  );
 }
 
 export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
@@ -54,7 +94,10 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
     const us = cidade?.unidades ?? [];
     return termo ? us.filter((u) => normalizar(`${u.nome} ${u.endereco} ${u.bairro}`).includes(termo)) : us;
   }, [cidade, busca]);
-  const semUnidade = municipios.filter((m) => !m.unidades.length);
+  const abertas = lista.filter((u) => !u.especializado);
+  const especializados = lista.filter((u) => u.especializado);
+  const nAbertas = (m: MunicipioUbs) => m.unidades.filter((u) => !u.especializado).length;
+  const semUnidade = municipios.filter((m) => !nAbertas(m));
   const est = uf ? resumo.ufs[uf] : null;
 
   return (
@@ -101,7 +144,7 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
               >
                 {municipios.map((m) => (
                   <option key={m.codigo} value={m.codigo}>
-                    {m.nome} ({m.unidades.length})
+                    {m.nome} ({nAbertas(m)})
                   </option>
                 ))}
               </select>
@@ -119,11 +162,16 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
         {cidade && (
           <>
             <p className="mt-5 text-lg">
-              {cidade.unidades.length ? (
+              {nAbertas(cidade) ? (
                 <>
-                  <strong>{numero(cidade.unidades.length)}</strong>{" "}
-                  {cidade.unidades.length === 1 ? "unidade de atenção primária" : "unidades de atenção primária"} em{" "}
-                  {cidade.nome}.
+                  <strong>{numero(nAbertas(cidade))}</strong>{" "}
+                  {nAbertas(cidade) === 1 ? "unidade de saúde de porta aberta" : "unidades de saúde de porta aberta"}{" "}
+                  em {cidade.nome}
+                  {cidade.unidades.length > nAbertas(cidade) &&
+                    `, e ${numero(cidade.unidades.length - nAbertas(cidade))} ${
+                      cidade.unidades.length - nAbertas(cidade) === 1 ? "serviço especializado" : "serviços especializados"
+                    }`}
+                  .
                 </>
               ) : (
                 <>{cidade.nome} não tem unidade de atenção primária no cadastro do CNES.</>
@@ -152,39 +200,24 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
               </div>
             )}
             <ul className="mt-5 grid gap-3 text-left md:grid-cols-2">
-              {lista.map((u) => (
-                <li key={`${u.nome}-${u.endereco}`} className="rounded-xl border border-borda p-4">
-                  <p className="font-semibold">{u.nome}</p>
-                  <p className="text-sm text-suave">{u.tipo}</p>
-                  <p className="mt-1 text-base">
-                    {u.endereco}
-                    {u.bairro && <> · {u.bairro}</>}
-                    {u.cep && <span className="text-suave"> · CEP {u.cep}</span>}
-                  </p>
-                  {u.turno && <p className="mt-1 text-sm">{u.turno}</p>}
-                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                    <a
-                      href={linkMapa(u, cidade.nome, uf)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold text-marca-700 hover:underline print:hidden"
-                    >
-                      <MapPin size={18} aria-hidden="true" />
-                      Ver no mapa
-                    </a>
-                    {u.telefone && (
-                      <a
-                        href={`tel:+55${u.telefone.replace(/\D/g, "")}`}
-                        className="inline-flex items-center gap-1.5 font-semibold text-marca-700 hover:underline"
-                      >
-                        <Phone size={18} aria-hidden="true" />
-                        {u.telefone}
-                      </a>
-                    )}
-                  </div>
-                </li>
+              {abertas.map((u) => (
+                <Cartao key={`${u.nome}-${u.endereco}`} u={u} cidadeNome={cidade.nome} uf={uf} />
               ))}
             </ul>
+            {especializados.length > 0 && (
+              <>
+                <h3 className="mt-8 text-left text-xl font-semibold">Serviços especializados em {cidade.nome}</h3>
+                <p className="mt-1 text-left text-base text-suave">
+                  Estão no cadastro como atenção primária, mas são serviços especializados (como práticas integrativas,
+                  reabilitação ou centro de especialidades). Em geral, o atendimento começa com um encaminhamento da UBS.
+                </p>
+                <ul className="mt-4 grid gap-3 text-left md:grid-cols-2">
+                  {especializados.map((u) => (
+                    <Cartao key={`${u.nome}-${u.endereco}`} u={u} cidadeNome={cidade.nome} uf={uf} />
+                  ))}
+                </ul>
+              </>
+            )}
             {busca && !lista.length && <p className="mt-4 text-base">Nenhuma unidade encontrada com “{busca}”.</p>}
           </>
         )}
@@ -200,7 +233,9 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
             Em {NOMES_UF[uf]}
           </h2>
           <p className="mt-2 text-lg">
-            {numero(est.unidades)} unidades de atenção primária. <strong>{numero(est.municipios_com)}</strong> de{" "}
+            {numero(est.unidades)} unidades de saúde de porta aberta
+            {est.especializados ? ` e ${numero(est.especializados)} serviços especializados` : ""}.{" "}
+            <strong>{numero(est.municipios_com)}</strong> de{" "}
             {numero(est.municipios)} cidades têm pelo menos uma no cadastro.
           </p>
           {semUnidade.length > 0 && (
@@ -220,6 +255,10 @@ export function PainelUbs({ resumo }: { resumo: ResumoUbs }) {
                 { titulo: "Cidade", valor: (u) => u.cidade },
                 { titulo: "Unidade", valor: (u) => u.nome },
                 { titulo: "Tipo", valor: (u) => u.tipo },
+                {
+                  titulo: "Acesso",
+                  valor: (u) => (u.especializado ? "Serviço especializado (em geral com encaminhamento)" : "Porta aberta"),
+                },
                 { titulo: "Endereço", valor: (u) => u.endereco },
                 { titulo: "Bairro", valor: (u) => u.bairro },
                 { titulo: "CEP", valor: (u) => u.cep },

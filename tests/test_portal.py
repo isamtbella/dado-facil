@@ -1031,7 +1031,9 @@ def test_cnes_fica_so_com_atencao_primaria_e_liga_ao_censo():
     cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110001": ("1100015", "Alta Floresta D'Oeste", "RO")}
     arquivos, sem_cidade = cnes_ubs.montar(aps, cidades, "2026-12-08")
     assert sem_cidade == 0
-    assert arquivos["ubs/resumo.json"]["ufs"]["RO"] == {"unidades": 2, "municipios_com": 1, "municipios": 2}
+    assert arquivos["ubs/resumo.json"]["ufs"]["RO"] == {
+        "unidades": 2, "especializados": 0, "municipios_com": 1, "municipios": 2
+    }  # fmt: skip
     pv = next(m for m in arquivos["ubs/uf/RO.json"]["municipios"] if m["codigo"] == "1100205")
     ubs = next(u for u in pv["unidades"] if u["tipo"] == "Unidade Básica de Saúde")
     assert ubs["nome"] == "UBS Agenor de Carvalho"
@@ -1530,13 +1532,15 @@ def test_cnes_tira_unidades_que_nao_sao_porta_aberta():
         "5;110020;POSTO DE SAUDE DA PENITENCIARIA FEDERAL;1;1015;MUNICIPAL;NAO",  # acesso restrito: sai
         "6;110020;APAE POSTO;2;3999;MUNICIPAL;SIM",  # sem fins lucrativos que atende SUS: fica
         "7;110020;PESTALOZZI;2;3999;MUNICIPAL;NAO",  # sem fins lucrativos sem SUS: sai
-        "8;110020;SERVICOS DE PRATICAS INTEGRATIVAS E COMPLEMENTARES EM SAUDE;2;1244;MUNICIPAL;SIM",  # especializado
+        "8;110020;SERVICOS DE PRATICAS INTEGRATIVAS E COMPLEMENTARES EM SAUDE;2;1244;MUNICIPAL;SIM",  # com aviso
         "9;110020;UBS DR ALVARO RIBEIRO CEO I;2;1244;MUNICIPAL;SIM",  # é UBS, mesmo com o CEO junto: fica
         "10;110020;CASA DE DETENCAO DR JOSE MARIO;2;1244;MUNICIPAL;SIM",  # acesso restrito: sai
         "11;110020;EMULTI ZONA RURAL;2;1244;MUNICIPAL;SIM",  # equipe de apoio: sai
     ]
     aps = cnes_ubs.ler((cab + "\n".join(linhas) + "\n").encode("latin-1"), "cnes.csv")
-    assert sorted(aps["cnes"]) == ["1", "2", "6", "9"]
+    assert dict(zip(aps["cnes"], aps["acesso"], strict=True)) == {
+        "1": "direto", "2": "direto", "6": "direto", "8": "encaminhamento", "9": "direto"
+    }  # fmt: skip
 
 
 def test_ana_autentica_e_nunca_guarda_a_senha(monkeypatch):

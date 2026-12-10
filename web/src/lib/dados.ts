@@ -427,6 +427,7 @@ export type Unidade = {
   turno: string | null;
   lat: number | null;
   lon: number | null;
+  especializado?: boolean; // serviço especializado: em geral atende com encaminhamento da UBS
 };
 export type MunicipioUbs = { codigo: string; nome: string; unidades: Unidade[] };
 export type UbsUf = { uf: string; baixado_em: string; municipios: MunicipioUbs[] };
@@ -434,7 +435,7 @@ export type ResumoUbs = {
   fonte: string;
   baixado_em: string;
   total: number;
-  ufs: Record<string, { unidades: number; municipios_com: number; municipios: number }>;
+  ufs: Record<string, { unidades: number; especializados?: number; municipios_com: number; municipios: number }>;
 };
 /** Volta null enquanto o CNES ainda não foi baixado (o coletor roda à mão). */
 export const lerResumoUbs = () => ler<ResumoUbs>("ubs/resumo.json").catch(() => null);

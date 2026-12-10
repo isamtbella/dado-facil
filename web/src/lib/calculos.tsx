@@ -339,9 +339,9 @@ export const CALCULOS: Record<string, Tema> = {
           "Do cadastro inteiro (hospitais, clínicas, laboratórios...), ficam só os tipos da atenção primária: posto de saúde, centro de saúde/Unidade Básica de Saúde e unidade móvel fluvial. Unidades marcadas como desativadas saem.",
       },
       {
-        titulo: "Só unidades de porta aberta",
+        titulo: "Porta aberta e serviços especializados",
         texto:
-          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS, unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores, e serviços especializados ou de apoio (práticas integrativas, centros de especialidades, policlínicas, reabilitação, vigilância, equipes multiprofissionais), que em geral atendem com encaminhamento da UBS. Elas saem pela natureza jurídica, pela marca de atendimento SUS e pelo nome; um nome que também diz UBS fica. São cerca de 4% do cadastro. Entidades sem fins lucrativos ficam quando atendem pelo SUS.",
+          "Algumas unidades aparecem no cadastro como UBS, mas não recebem qualquer pessoa. Saem da lista: clínicas particulares (atendem convênio ou por encaminhamento), órgãos estaduais e federais sem atendimento SUS, unidades de presídios, do sistema socioeducativo, de quartéis ou só para servidores, e serviços de apoio (vigilância, laboratório, equipes multiprofissionais). Os serviços especializados (práticas integrativas, centros de especialidades, policlínicas, reabilitação, CAPS, testagem) ficam num bloco separado, com aviso de que em geral atendem com encaminhamento da UBS. A separação usa a natureza jurídica, a marca de atendimento SUS e o nome; um nome que também diz UBS conta como porta aberta.",
       },
       {
         titulo: "Endereço, telefone e turno",
