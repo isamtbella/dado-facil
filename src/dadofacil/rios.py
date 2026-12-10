@@ -10,6 +10,9 @@ from dadofacil.coletores.cnes_ubs import titulo
 
 JANELA = 7  # dias para cada lado ao calcular o normal de um dia do ano
 MIN_ANOS_NORMAL = 5
+ANOS_NORMAL = 10  # o normal da época usa só os anos mais recentes (o rio de hoje, com as barragens de hoje)
+MIN_DIAS_ANO_EVENTO = 300  # um ano só entra no ranking de cheias e secas se tiver quase todos os dias medidos
+EVENTOS = 3
 LIMITE_REFERENCIA = 30.0  # cm: se histórico e telemetria discordam mais que isso, a régua não é a mesma
 
 
@@ -61,6 +64,25 @@ def juntar(niveis: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
     return serie, referencia_diferente
 
 
+def cheias_e_secas(serie: pd.DataFrame, n: int = EVENTOS) -> dict | None:
+    """As n maiores cheias (maior nível do ano) e as n maiores secas (menor nível do ano), cada uma num
+    ano diferente, só com anos quase completos."""
+    if serie.empty:
+        return None
+    s = serie.assign(ano=serie["data"].dt.year)
+    completos = s.groupby("ano")["cota"].count()
+    s = s[s["ano"].isin(completos[completos >= MIN_DIAS_ANO_EVENTO].index)]
+    if s["ano"].nunique() < MIN_ANOS_NORMAL:
+        return None
+
+    def lista(idx) -> list[list]:
+        return [[_m(s.loc[i, "cota"]), s.loc[i, "data"].date().isoformat()] for i in idx]
+
+    maximos = s.loc[s.groupby("ano")["cota"].idxmax()].nlargest(n, "cota").index
+    minimos = s.loc[s.groupby("ano")["cota"].idxmin()].nsmallest(n, "cota").index
+    return {"cheias": lista(maximos), "secas": lista(minimos), "anos": int(s["ano"].nunique())}
+
+
 def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
     serie, referencia_diferente = juntar(niveis)
     if serie.empty:
@@ -74,7 +96,10 @@ def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
         if len(antes) and (data_atual - antes["data"].iloc[-1]).days <= 10
         else None
     )
-    passado = serie[serie["data"].dt.year < ano] if not referencia_diferente else serie.iloc[0:0]
+    anos_serie = serie["data"].dt.year
+    passado = (
+        serie[(anos_serie < ano) & (anos_serie >= ano - ANOS_NORMAL)] if not referencia_diferente else serie.iloc[0:0]
+    )
     normal = normal_por_dia(passado)
     base_recorde = serie if not referencia_diferente else serie.iloc[0:0]
     recorde = {}
@@ -90,6 +115,8 @@ def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
                 "data": base_recorde.loc[imin, "data"].date().isoformat(),
             },
         }
+
+    eventos = cheias_e_secas(base_recorde)
 
     def do_ano(a: int) -> list[list]:
         s = serie[serie["data"].dt.year == a]
@@ -107,6 +134,8 @@ def estacao(meta: dict, niveis: pd.DataFrame) -> dict | None:
         "anos_historico": int(passado["data"].dt.year.nunique()),
         "referencia_diferente": referencia_diferente,
         "recorde": recorde or None,
+        "desde": int(base_recorde["data"].dt.year.min()) if len(base_recorde) else None,
+        "eventos": eventos,
         "ano": do_ano(ano),
         "ano_passado": do_ano(ano - 1),
         "normal": [[int(r.dia), _m(r.p10), _m(r.p50), _m(r.p90)] for r in normal.itertuples()],

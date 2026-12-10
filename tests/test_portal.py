@@ -1779,3 +1779,68 @@ def test_laboratorio_rios_le_as_tabelas_staging():
     con.execute("create table staging.stg_rios_niveis as select * from niveis_df")
     m = rp.exportar(con)["laboratorio/rios.json"]
     assert m["data_ref"] == "2026-12-10" and m["estacoes"]["1"]["ultimo"]["data"] == "2026-12-10"
+
+
+def test_ana_historico_antigo_e_telemetria_antiga_aos_poucos(monkeypatch, tmp_path):
+    from datetime import date
+
+    from dadofacil import config
+    from dadofacil.coletores import ana_rios
+
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(ana_rios, "CAPITAIS", {"RO": "PORTO VELHO", "RS": "PORTO ALEGRE"})
+    monkeypatch.setattr(ana_rios.time, "sleep", lambda s: None)
+    base = {"Tipo_Estacao": "Fluviometrica", "Tipo_Estacao_Telemetrica": "1", "Operando": "1", "Area_Drenagem": "1"}
+    convencional = {**base, "codigoestacao": "1", "Municipio_Nome": "PORTO VELHO",
+                    "Data_Periodo_Escala_Inicio": "2010-03-01 00:00:00.0"}  # fmt: skip
+    automatica = {**base, "codigoestacao": "2", "Municipio_Nome": "PORTO ALEGRE",
+                  "Data_Periodo_Telemetrica_Inicio": "2025-06-01 00:00:00.0"}  # fmt: skip
+    pedidos = []
+
+    def falso(caminho, params=None, cabecalhos=None, timeout=120):
+        if caminho.startswith("HidroInventario"):
+            return {"items": [convencional] if params["Unidade Federativa"] == "RO" else [automatica]}
+        codigo = params["Código da Estação"]
+        if caminho.startswith("HidroSerieCotas"):
+            ano = params["Data Inicial (yyyy-MM-dd)"][:4]
+            pedidos.append(("cotas", codigo, ano))
+            if codigo == 2:  # só automática: sem série de cotas
+                return {"items": []}
+            return {"items": [{"Data_Hora_Dado": f"{ano}-{m:02d}-01", **{f"Cota_{d:02d}": "500" for d in range(1, 29)}}
+                              for m in range(1, 13)]}  # fmt: skip
+        dia = params["Data de Busca (yyyy-MM-dd)"]
+        pedidos.append(("tele", codigo, dia))
+        fim = pd.Timestamp(dia)
+        return {"items": [{"Data_Hora_Medicao": f"{d.date()} 12:00", "Cota_Adotada": "300"}
+                          for d in pd.date_range(fim - pd.Timedelta(days=30), fim)]}  # fmt: skip
+
+    monkeypatch.setattr(ana_rios, "_pedir", falso)
+    hoje = date(2026, 12, 10)
+    ana_rios.coletar(hoje, ana_rios.ClienteANA("t", esperas=(0,)), pausa=0)
+    antigos = sorted(a for t, c, a in pedidos if t == "cotas" and c == 1 and int(a) < 2016)
+    assert antigos == ["2012", "2013", "2014", "2015"]  # 4 por vez, do mais novo para o mais velho
+    meses = [d for t, c, d in pedidos if t == "tele" and c == 2 and d != "2026-12-10"]
+    assert len(meses) == ana_rios.MAX_MESES_TELEMETRIA and meses[0] == "2026-11-30"
+
+    pedidos.clear()
+    saida = ana_rios.coletar(hoje, ana_rios.ClienteANA("t", esperas=(0,)), pausa=0)
+    antigos = sorted(a for t, c, a in pedidos if t == "cotas" and c == 1 and int(a) < 2016)
+    assert antigos == ["2010", "2011"]  # o resto, até o início da estação
+    meses = [d for t, c, d in pedidos if t == "tele" and c == 2 and d != "2026-12-10"]
+    assert len(meses) == 6 and meses[-1] == "2025-06-30"  # o resto, até o início da telemetria
+    niveis = saida["rios_niveis"]
+    auto = niveis[(niveis["codigo"] == 2) & (niveis["fonte"] == "historico")]
+    assert auto["data"].min() == "2025-06-01" and auto["data"].max() == "2026-11-30"
+    conv = niveis[(niveis["codigo"] == 1) & (niveis["fonte"] == "historico")]
+    assert conv["data"].min() == "2010-01-01"
+
+
+def test_ana_meses_recentes_sem_cotas_vem_da_telemetria():
+    from datetime import date
+
+    from dadofacil.coletores import ana_rios
+
+    dias = pd.date_range("2025-01-01", "2026-07-31").strftime("%Y-%m-%d")
+    hist = pd.DataFrame({"data": dias, "cota": 500.0})
+    meses = [str(m) for m in ana_rios._meses_sem_cotas(hist, date(2026, 12, 10))]
+    assert meses == ["2026-11", "2026-10", "2026-09", "2026-08"]

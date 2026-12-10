@@ -56,7 +56,11 @@ P_UF = "Unidade Federativa"
 
 # Estação do Rio Madeira em Porto Velho (a mais conhecida do estado), para o teste da exploração
 EXEMPLO_RO = 15400000
-ANOS_HISTORICO = 10
+ANOS_HISTORICO = 10  # janela sempre completa (o normal da época usa estes anos)
+ANO_INICIO = 1990  # para recordes e grandes cheias e secas, o histórico vai até aqui, aos poucos
+MAX_ANOS_ANTIGOS = 4  # anos antigos baixados por estação a cada execução (os fechados ficam em cache)
+MAX_MESES_TELEMETRIA = 12  # meses de telemetria antiga por estação a cada execução
+MIN_DIAS_CONVENCIONAL = 365  # nos 3 últimos anos fechados; abaixo disso a estação é "só automática"
 POR_UF = 4
 COLUNAS_ESTACOES = ["codigo", "uf", "estacao", "rio", "municipio", "capital", "area", "latitude", "longitude", "ordem"]
 COLUNAS_NIVEIS = ["codigo", "data", "cota", "fonte"]
@@ -242,6 +246,18 @@ def _numero(v) -> float:
         return 0.0
 
 
+def inicio_estacao(e: dict, campos: tuple[str, ...] | None = None) -> str:
+    """Primeira data de medição da estação no inventário (AAAA-MM-DD), ou "9999" se não houver."""
+    campos = campos or (
+        "Data_Periodo_Escala_Inicio",
+        "Data_Periodo_Registrador_Nivel_Inicio",
+        "Data_Periodo_Telemetrica_Inicio",
+    )
+    datas = [str(e.get(c) or "")[:10] for c in campos]
+    datas = [d for d in datas if d[:2] in ("19", "20") and not d.startswith("1800")]
+    return min(datas) if datas else "9999"
+
+
 def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> list[dict]:
     """Estações de rio com envio automático (telemétricas) em funcionamento: as da capital primeiro,
     depois as de rios maiores (maior área de drenagem), sem repetir cidade."""
@@ -251,16 +267,7 @@ def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> 
         and str(e.get("Tipo_Estacao_Telemetrica")) == "1" and str(e.get("Operando")) == "1"
     ]  # fmt: skip
     capital = CAPITAIS.get(uf, "")
-
-    def inicio(e: dict) -> str:
-        campos = (
-            "Data_Periodo_Escala_Inicio",
-            "Data_Periodo_Registrador_Nivel_Inicio",
-            "Data_Periodo_Telemetrica_Inicio",
-        )
-        datas = [str(e.get(c) or "")[:10] for c in campos]
-        datas = [d for d in datas if d[:2] in ("19", "20") and not d.startswith("1800")]
-        return min(datas) if datas else "9999"
+    inicio = inicio_estacao
 
     # na capital, a estação com histórico mais longo (é a de referência da cidade); fora dela, os maiores rios
     candidatas.sort(
@@ -325,32 +332,98 @@ def _ler_csv(arquivo: Path) -> pd.DataFrame:
     return pd.DataFrame(columns=["data", "cota"])
 
 
-def _historico(cliente: ClienteANA, codigo: int, hoje: date, pasta: Path) -> tuple[pd.DataFrame, bool]:
-    """Série diária dos últimos anos. Anos fechados vêm do cache; o ano corrente é baixado de novo e,
-    se a ANA falhar, fica a última cópia guardada. Devolve (série, se usou cópia no lugar do dado novo)."""
+def _ano_convencional(cliente: ClienteANA, codigo: int, ano: int, hoje: date, pasta: Path) -> pd.DataFrame:
+    """Um ano da série de cotas. Ano fechado: do cache ou baixado e guardado. Ano corrente: sempre baixado,
+    com cópia à parte (para não passar por ano fechado em janeiro). Levanta ErroANA se a ANA falhar."""
+    cache = pasta / f"{codigo}_{ano}.csv"
+    if ano < hoje.year and cache.exists():
+        return _ler_csv(cache)
+    if ano == hoje.year:
+        cache = pasta / f"{codigo}_{ano}_parcial.csv"
+    df = ler_cotas(cliente.cotas(codigo, date(ano, 1, 1), min(date(ano, 12, 31), hoje)))
+    df.to_csv(cache, index=False)
+    if ano < hoje.year:
+        (pasta / f"{codigo}_{ano}_parcial.csv").unlink(missing_ok=True)
+    return df
+
+
+def _historico(cliente: ClienteANA, codigo: int, hoje: date, pasta: Path, inicio: str = "9999"):
+    """Série diária de cotas (estações convencionais).
+    - Últimos ANOS_HISTORICO anos e o corrente: sempre completos. Se a ANA falhar, fica a cópia guardada.
+    - Anos antigos (até ANO_INICIO, ou até o início da estação): MAX_ANOS_ANTIGOS por execução, do mais
+      novo para o mais velho; uma falha aqui só adia o download para a próxima semana.
+    Devolve (série, se usou cópia no lugar de dado novo)."""
     partes, de_cache = [], False
     for ano in range(hoje.year - ANOS_HISTORICO, hoje.year + 1):
-        cache = pasta / f"{codigo}_{ano}.csv"
-        if ano < hoje.year and cache.exists():
-            partes.append(_ler_csv(cache))
-            continue
-        if ano == hoje.year:  # ano ainda aberto: cópia à parte, para não passar por ano fechado em janeiro
-            cache = pasta / f"{codigo}_{ano}_parcial.csv"
         try:
-            df = ler_cotas(cliente.cotas(codigo, date(ano, 1, 1), min(date(ano, 12, 31), hoje)))
+            partes.append(_ano_convencional(cliente, codigo, ano, hoje, pasta))
         except ErroANA as e:
             if not isinstance(e, ANAForaDoAr):
                 log.warning("ANA: histórico de %s em %d falhou: %s", codigo, ano, e)
             de_cache = True
+            cache = pasta / (f"{codigo}_{ano}_parcial.csv" if ano == hoje.year else f"{codigo}_{ano}.csv")
+            partes.append(_ler_csv(cache))
+    primeiro = max(ANO_INICIO, int(inicio[:4]) if inicio[:4].isdigit() else ANO_INICIO)
+    novos = 0
+    for ano in range(hoje.year - ANOS_HISTORICO - 1, primeiro - 1, -1):
+        cache = pasta / f"{codigo}_{ano}.csv"
+        if cache.exists():
             partes.append(_ler_csv(cache))
             continue
-        df.to_csv(cache, index=False)
-        if ano < hoje.year:
-            (pasta / f"{codigo}_{ano}_parcial.csv").unlink(missing_ok=True)
-        partes.append(df)
+        if novos >= MAX_ANOS_ANTIGOS or cliente.fora_do_ar:
+            continue
+        novos += 1
+        try:
+            partes.append(_ano_convencional(cliente, codigo, ano, hoje, pasta))
+        except ErroANA:
+            pass  # tenta de novo na próxima execução
     partes = [p for p in partes if len(p)]
     serie = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", "cota"])
-    return serie, de_cache
+    return serie.sort_values("data").reset_index(drop=True), de_cache
+
+
+def _so_automatica(hist: pd.DataFrame, hoje: date) -> bool:
+    """A estação quase não tem série de cotas nos 3 últimos anos fechados (só mede pela telemetria)."""
+    anos = {str(a) for a in range(hoje.year - 3, hoje.year)}
+    return int(hist["data"].astype(str).str[:4].isin(anos).sum()) < MIN_DIAS_CONVENCIONAL
+
+
+def _meses_telemetria(hoje: date, inicio: str, anos: int = ANOS_HISTORICO) -> list[pd.Period]:
+    """Meses fechados, do mais recente para o mais antigo, até `anos` anos atrás ou até o início da
+    telemetria da estação."""
+    limite = f"{hoje.year - anos}-01-01"
+    if inicio[:2] in ("19", "20"):
+        limite = max(limite, inicio[:7] + "-01")
+    return list(pd.period_range(limite, pd.Timestamp(hoje), freq="M")[:-1][::-1])  # sem o mês corrente
+
+
+def _telemetria_antiga(cliente: ClienteANA, codigo: int, meses: list[pd.Period], pasta: Path) -> pd.DataFrame:
+    """Telemetria de meses passados (média do dia), mês a mês. Meses fechados ficam em cache; a cada
+    execução baixa até MAX_MESES_TELEMETRIA meses que faltam, na ordem da lista."""
+    partes, novos = [], 0
+    for mes in meses:
+        cache = pasta / f"{codigo}_tele_{mes}.csv"
+        if cache.exists():
+            partes.append(_ler_csv(cache))
+            continue
+        if novos >= MAX_MESES_TELEMETRIA or cliente.fora_do_ar:
+            continue
+        novos += 1
+        try:
+            df = ler_telemetria(cliente.telemetrica(codigo, mes.end_time.date()))
+        except ErroANA:
+            continue  # tenta de novo na próxima execução
+        df = df[df["data"].str[:7] == str(mes)]
+        df.to_csv(cache, index=False)
+        partes.append(df)
+    partes = [p for p in partes if len(p)]
+    return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", "cota"])
+
+
+def _meses_sem_cotas(hist: pd.DataFrame, hoje: date) -> list[pd.Period]:
+    """Nos últimos 12 meses fechados, os que a série de cotas ainda não cobre (ela sai com meses de atraso)."""
+    dias = hist["data"].astype(str).str[:7].value_counts()
+    return [m for m in _meses_telemetria(hoje, "", anos=1)[:12] if dias.get(str(m), 0) < 20]
 
 
 def _estacoes_da_uf(cliente: ClienteANA, uf: str, pasta: Path) -> tuple[list[dict], bool]:
@@ -381,8 +454,20 @@ def _coletar_uf(cliente: ClienteANA, uf: str, hoje: date, pasta: Path) -> tuple[
                 log.warning("ANA: telemetria de %s falhou: %s", codigo, erro)
             faltou = True
             tele = _ler_csv(cache_tele)
-        hist, de_cache = _historico(cliente, codigo, hoje, pasta)
+        hist, de_cache = _historico(cliente, codigo, hoje, pasta, inicio_estacao(e))
         faltou = faltou or de_cache
+        if _so_automatica(hist, hoje):
+            # sem série de cotas: o histórico vem da própria telemetria (mesma régua da medição de hoje)
+            inicio_tele = inicio_estacao(e, ("Data_Periodo_Telemetrica_Inicio",))
+            antiga = _telemetria_antiga(cliente, codigo, _meses_telemetria(hoje, inicio_tele), pasta)
+            antiga = antiga[~antiga["data"].isin(hist["data"])]
+            hist = pd.concat([hist, antiga], ignore_index=True).sort_values("data")
+        else:
+            # a série de cotas sai com meses de atraso: os meses recentes que faltam vêm da telemetria, que
+            # entra como telemetria (se a régua for outra, a página percebe e não mistura)
+            recente = _telemetria_antiga(cliente, codigo, _meses_sem_cotas(hist, hoje), pasta)
+            recente = recente[~recente["data"].isin(tele["data"])]
+            tele = pd.concat([recente, tele], ignore_index=True).sort_values("data")
         if tele.empty and hist.empty:
             continue
         estacoes.append({

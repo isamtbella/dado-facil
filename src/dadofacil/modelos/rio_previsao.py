@@ -35,6 +35,7 @@ HORIZONTES = (7, 14)
 DIAS = (1, 3, 7, 14)
 ANOS_TESTE = 6
 MIN_ANOS_TREINO = 3
+MAX_ANOS_TREINO = 15  # o histórico pode ir até 1990; o modelo aprende com o rio dos anos mais recentes
 MIN_DIAS_ANO = 200  # um ano só conta se tiver pelo menos tantos dias medidos
 MIN_TESTES = 3
 GANHO_MINIMO = 0.10
@@ -131,7 +132,9 @@ class Previsor:
     def __init__(self, d, h, anos, acima, ate: pd.Timestamp | None = None):
         self.X, self.y, self.escala = variaveis(d, h, anos, acima)
         self.base = [c for c in self.X.columns if not c.startswith("acima")]
-        treino = self.X.index + pd.Timedelta(days=h) < ate if ate is not None else np.ones(len(self.X), bool)
+        treino = self.X.index.year.isin(anos) | (self.X.index.year > max(anos))  # sem os anos velhos demais
+        if ate is not None:
+            treino &= self.X.index + pd.Timedelta(days=h) < ate
         self.sem = _treinar(self.X.loc[treino, self.base], self.y[treino])
         extras = [c for c in self.X.columns if c.startswith("acima")]
         self.com = _treinar(self.X.loc[treino], self.y[treino]) if extras else None
@@ -159,7 +162,7 @@ def validar(d: pd.Series, h: int, acima: list[pd.Series] | None) -> dict | None:
     anos = anos_validos(d)
     linhas = []
     for ano in anos[-ANOS_TESTE:]:
-        anteriores = [a for a in anos if a < ano]
+        anteriores = [a for a in anos if a < ano][-MAX_ANOS_TREINO:]
         if len(anteriores) < MIN_ANOS_TREINO:
             continue
         prev = Previsor(d, h, anteriores, acima, ate=pd.Timestamp(f"{ano}-01-01"))
@@ -207,7 +210,7 @@ def prever_hoje(d: pd.Series, h: int, acima: list[pd.Series] | None, data_ref: p
     ultimo = d.last_valid_index()
     if ultimo is None or (data_ref - ultimo).days > 10:
         return None
-    prev = Previsor(d, h, anos, acima)
+    prev = Previsor(d, h, anos[-MAX_ANOS_TREINO:], acima)
     p = prev.prever(pd.Index([ultimo]))
     if p.empty:
         return None

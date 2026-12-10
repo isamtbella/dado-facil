@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Area,
@@ -93,6 +94,23 @@ function dataDoDia(dia: number, ano: number): string {
   return `${String(d.getUTCDate()).padStart(2, "0")}/${MESES[d.getUTCMonth()]}`;
 }
 
+/** Completa falhas curtas (até 5 dias) por interpolação; as longas ficam em branco no gráfico, sem uma
+ * reta ligando meses sem medição. */
+function semFuros(pontos: [number, number][]): [number, number][] {
+  const saida: [number, number][] = [];
+  pontos.forEach(([dia, v], i) => {
+    const anterior = pontos[i - 1];
+    if (anterior && dia - anterior[0] > 1 && dia - anterior[0] <= 5) {
+      for (let d = anterior[0] + 1; d < dia; d++) {
+        const t = (d - anterior[0]) / (dia - anterior[0]);
+        saida.push([d, anterior[1] + t * (v - anterior[1])]);
+      }
+    }
+    saida.push([dia, v]);
+  });
+  return saida;
+}
+
 function Grafico({ e }: { e: EstacaoRio }) {
   const anoAtual = Number(e.data.slice(0, 4));
   const dados = useMemo(() => {
@@ -103,12 +121,21 @@ function Grafico({ e }: { e: EstacaoRio }) {
     };
     for (const [dia, p10, p50, p90] of e.normal)
       Object.assign(linha(dia), { faixa: [p10, p90], p50 });
-    for (const [dia, v] of e.ano) linha(dia).ano = v;
-    for (const [dia, v] of e.ano_passado) linha(dia).passado = v;
+    for (const [dia, v] of semFuros(e.ano)) linha(dia).ano = v;
+    for (const [dia, v] of semFuros(e.ano_passado)) linha(dia).passado = v;
     return [...porDia.values()].sort(
       (a, b) => (a.dia as number) - (b.dia as number),
     );
   }, [e]);
+
+  // rio que varia pouco (menos de 5 m no ano): eixo com uma casa decimal, para os valores não se repetirem
+  const valores = dados.flatMap((d) =>
+    [d.ano, d.passado, d.p50].filter((v): v is number => typeof v === "number"),
+  );
+  const amplitude = valores.length
+    ? Math.max(...valores) - Math.min(...valores)
+    : 99;
+  const casas = amplitude < 2 ? 2 : amplitude < 5 ? 1 : 0;
 
   return (
     <div
@@ -133,7 +160,7 @@ function Grafico({ e }: { e: EstacaoRio }) {
             tickLine={false}
           />
           <YAxis
-            tickFormatter={(v: number) => `${numero(v, 0)} m`}
+            tickFormatter={(v: number) => `${numero(v, casas)} m`}
             width={52}
             tick={{ fill: "#334155", fontSize: 14 }}
             axisLine={false}
@@ -195,7 +222,6 @@ function Grafico({ e }: { e: EstacaoRio }) {
             dot={false}
             strokeWidth={2}
             isAnimationActive={false}
-            connectNulls
           />
           <Line
             dataKey="ano"
@@ -203,7 +229,6 @@ function Grafico({ e }: { e: EstacaoRio }) {
             dot={false}
             strokeWidth={2.5}
             isAnimationActive={false}
-            connectNulls
           />
           {e.recorde && (
             <ReferenceLine
@@ -265,6 +290,41 @@ function Legenda({ ano }: { ano: number }) {
       </li>
       {item("#5eead4", "Nível típico", true)}
     </ul>
+  );
+}
+
+function periodoRecorde(qual: "Maior" | "Menor", e: EstacaoRio): string {
+  return e.desde
+    ? `${qual} nível desde ${e.desde}`
+    : `${qual} nível nos últimos ${e.anos_historico + 1} anos`;
+}
+
+function ListaEventos({
+  titulo,
+  itens,
+}: {
+  titulo: string;
+  itens: [number, string][];
+}) {
+  return (
+    <div className="rounded-xl border border-borda p-4">
+      <p className="text-sm font-semibold text-suave">{titulo}</p>
+      <ol className="mt-2 space-y-1">
+        {itens.map(([nivel, data], i) => (
+          <li key={data} className="flex justify-between gap-3 tabular-nums">
+            <span>
+              {i + 1}º · {data.slice(0, 4)}
+            </span>
+            <span>
+              <strong>{metros(nivel)}</strong>{" "}
+              <span className="text-sm text-suave">
+                em {dataBR(data).slice(0, 5)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -377,7 +437,7 @@ export function PainelRios({ resumo }: { resumo: ResumoRios }) {
           <p className="mt-1 text-base text-suave">
             {detalhe.normal.length > 0
               ? `A faixa clara mostra onde o rio costuma estar em cada época, pelos ${detalhe.anos_historico} anos anteriores.`
-              : "Ainda não há anos suficientes de medição para mostrar o normal da época."}
+              : "Ainda não há anos suficientes de medição para mostrar o normal da época. O histórico desta estação está sendo montado: a cada atualização semanal, entram mais meses."}
           </p>
           <Grafico e={detalhe} />
           <Legenda ano={Number(detalhe.data.slice(0, 4))} />
@@ -385,7 +445,7 @@ export function PainelRios({ resumo }: { resumo: ResumoRios }) {
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="rounded-xl border border-borda p-4">
                 <dt className="text-sm text-suave">
-                  Maior nível nos últimos {detalhe.anos_historico + 1} anos
+                  {periodoRecorde("Maior", detalhe)}
                 </dt>
                 <dd className="mt-1 text-2xl font-bold tabular-nums">
                   {metros(detalhe.recorde.max.nivel)}
@@ -396,7 +456,7 @@ export function PainelRios({ resumo }: { resumo: ResumoRios }) {
               </div>
               <div className="rounded-xl border border-borda p-4">
                 <dt className="text-sm text-suave">
-                  Menor nível nos últimos {detalhe.anos_historico + 1} anos
+                  {periodoRecorde("Menor", detalhe)}
                 </dt>
                 <dd className="mt-1 text-2xl font-bold tabular-nums">
                   {metros(detalhe.recorde.min.nivel)}
@@ -407,6 +467,33 @@ export function PainelRios({ resumo }: { resumo: ResumoRios }) {
               </div>
             </dl>
           )}
+          {detalhe.eventos && (
+            <div className="mt-6">
+              <h3 className="text-xl font-semibold">
+                Maiores cheias e secas medidas
+              </h3>
+              <p className="mt-1 text-sm text-suave">
+                O maior e o menor nível de cada ano, nos {detalhe.eventos.anos}{" "}
+                anos com medição quase completa
+                {detalhe.desde ? ` desde ${detalhe.desde}` : ""}.
+              </p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <ListaEventos titulo="Cheias" itens={detalhe.eventos.cheias} />
+                <ListaEventos titulo="Secas" itens={detalhe.eventos.secas} />
+              </div>
+            </div>
+          )}
+          <p className="mt-4 text-base">
+            Enchentes e secas que viraram situação de emergência em{" "}
+            {detalhe.municipio}:{" "}
+            <Link
+              href="/meio-ambiente/desastres/"
+              className="font-semibold text-marca-700 hover:underline"
+            >
+              veja na página Enchentes e secas
+            </Link>
+            .
+          </p>
           {detalhe.referencia_diferente && (
             <p className="mt-4 text-sm text-suave">
               A medição automática desta estação usa uma régua diferente da do

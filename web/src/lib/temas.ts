@@ -34,6 +34,7 @@ export function nomePagina(caminho: string): string {
   const c = caminho.endsWith("/") ? caminho : `${caminho}/`;
   if (c === "/") return "Página inicial";
   const extras = [
+    { href: "/laboratorio/rios/", rotulo: "Laboratório: nível dos rios" },
     { href: "/laboratorio/dengue/", rotulo: "Laboratório: dengue" },
     { href: "/laboratorio/cidades/", rotulo: "Laboratório: cidades parecidas" },
     { href: "/laboratorio/acidentes/", rotulo: "Laboratório: acidentes nas rodovias" },

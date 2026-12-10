@@ -242,7 +242,17 @@ export const CALCULOS: Record<string, Tema> = {
       {
         titulo: "Normal para a época",
         texto:
-          "Para cada dia do ano, juntamos os níveis da mesma estação nos anos anteriores, num intervalo de 7 dias para cada lado. A faixa normal vai do percentil 10 ao 90: o rio fica nela em 8 de cada 10 anos. Acima do percentil 90 é acima do normal; abaixo do 10, abaixo do normal. Só comparamos quando há pelo menos 5 anos de medição.",
+          "Para cada dia do ano, juntamos os níveis da mesma estação nos anos anteriores, num intervalo de 7 dias para cada lado. A faixa normal vai do percentil 10 ao 90: o rio fica nela em 8 de cada 10 anos. Acima do percentil 90 é acima do normal; abaixo do 10, abaixo do normal. Usa os 10 anos anteriores, que mostram o rio como ele é hoje. Só comparamos quando há pelo menos 5 anos de medição.",
+      },
+      {
+        titulo: "Histórico",
+        texto:
+          "Vem da série de cotas da ANA, desde 1990 (ou desde o início da estação). Estações que só medem de forma automática não têm essa série: nelas, o histórico é montado com a própria medição automática, mês a mês. Os meses mais recentes, que a série de cotas ainda não publicou, também vêm da medição automática. O histórico antigo é baixado aos poucos, a cada atualização semanal.",
+      },
+      {
+        titulo: "Maiores cheias e secas",
+        texto:
+          "O maior e o menor nível de cada ano, só nos anos com pelo menos 300 dias medidos, ordenados. São medidas na régua da estação; as enchentes e secas que viraram situação de emergência estão na página Enchentes e secas.",
       },
       {
         titulo: "Mesma régua",

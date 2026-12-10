@@ -350,6 +350,9 @@ export type EstacaoRio = ResumoEstacaoRio & {
   anos_historico: number;
   referencia_diferente: boolean;
   recorde: { max: { nivel: number; data: string }; min: { nivel: number; data: string } } | null;
+  desde?: number | null; // primeiro ano da série usada nos recordes
+  // maiores cheias (maior nível do ano) e secas (menor nível do ano): [metros, data]
+  eventos?: { cheias: [number, string][]; secas: [number, string][]; anos: number } | null;
   ano: [number, number][]; // [dia do ano, metros]
   ano_passado: [number, number][];
   normal: [number, number, number, number][]; // [dia do ano, p10, p50, p90]
