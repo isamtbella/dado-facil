@@ -442,6 +442,30 @@ export type IndicadorComparacao = {
 export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
 export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
 
+// ---- Custo de vida (junta os outros temas) ----
+export type ItemCustoVida = {
+  id: "gasolina" | "etanol" | "glp" | "luz" | "mercado" | "imovel";
+  nome: string;
+  unidade: string | null;
+  preco: number | null;
+  var_12m: number | null;
+  href: string;
+  nota?: string;
+};
+export type BlocoCustoVida = {
+  itens: ItemCustoVida[];
+  ipca?: { regiao: string; proprio: boolean; geral_12m: number | null };
+};
+export type ResumoCustoVida = {
+  data_ref: string;
+  referencias: { combustiveis: string | null; tarifas: string | null; ipca: string | null; imoveis: string | null };
+  inflacao_brasil: { var_12m: number | null; mes: string | null };
+  salario_minimo: { valor: number; desde: string; mes: string; valor_12m: number; var_12m: number | null } | null;
+  brasil: BlocoCustoVida;
+  ufs: Record<string, BlocoCustoVida>;
+};
+export const lerCustoVida = () => ler<ResumoCustoVida>("custo_vida/resumo.json").catch(() => null);
+
 // ---- Moradia (Banco Central e SINAPI; casas vazias do Censo) ----
 export type MoradiaLocal = {
   imoveis?: {

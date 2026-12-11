@@ -19,6 +19,7 @@ import {
   lerCalor,
   lerResumoDesmatamento,
   lerResumoMoradia,
+  lerCustoVida,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -40,6 +41,7 @@ import type {
   CapitalCalor,
   ResumoDesmatamento,
   ResumoMoradia,
+  ResumoCustoVida,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -119,6 +121,24 @@ function resumoCalor(c: CapitalCalor): Resumo | null {
   };
 }
 
+function resumoCusto(onde: string, d: ResumoCustoVida, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  const pegar = (id: string) => b?.itens.find((i) => i.id === id)?.var_12m;
+  const partes = [
+    ["gasolina", pegar("gasolina")],
+    ["luz", pegar("luz")],
+    ["gás", pegar("glp")],
+  ].filter(([, v]) => v != null) as [string, number][];
+  if (!partes.length) return null;
+  const inflacao = (uf ? b?.ipca?.geral_12m : null) ?? d.inflacao_brasil.var_12m;
+  const sinal = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${numero(Math.abs(v), 1)}%`;
+  return {
+    onde,
+    destaque: partes.map(([n, v]) => `${n} ${sinal(v)}`).join(", ").replace(/^./, (c) => c.toUpperCase()),
+    detalhe: `em 12 meses${inflacao != null ? ` · inflação oficial ${sinal(inflacao)}` : ""}`,
+  };
+}
+
 function resumoMoradia(onde: string, d: ResumoMoradia, uf: string | null): Resumo | null {
   const im = (uf ? d.ufs[uf] : d.brasil)?.imoveis;
   if (!im?.valor) return null;
@@ -185,7 +205,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -210,6 +230,7 @@ export default async function Inicio() {
       lerModeloCalor(),
       lerResumoDesmatamento(),
       lerResumoMoradia(),
+      lerCustoVida(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -396,6 +417,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(custo
+      ? [
+          {
+            href: "/custo-de-vida/",
+            categoria: "Dinheiro e trabalho",
+            titulo: "Custo de vida",
+            icone: "custo" as const,
+            dataDados: custo.referencias.combustiveis ?? custo.data_ref,
+            brasil: resumoCusto("Brasil", custo, null) ?? { onde: "Brasil", destaque: "Quanto subiram as contas", detalhe: "" },
+            porUf: porUf((uf) => resumoCusto(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, custo, uf)),
           },
         ]
       : []),

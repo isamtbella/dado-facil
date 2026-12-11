@@ -2087,3 +2087,30 @@ def test_moradia_le_fontes_e_ignora_mes_incompleto():
     lido = ibge_domicilios.ler(resposta, "2022", ibge_domicilios.CONSULTAS["2022"][2])
     assert lido["11"] == {"nome": "Rondônia", "particular": 729244, "vago": 121896}
     assert ibge_domicilios.linha({"2022": lido["11"]})[4:] == [729244, None, 121896, None]
+
+
+def test_custo_de_vida_junta_os_temas_e_usa_a_regiao_mais_proxima(tmp_path):
+    import json
+    from datetime import date
+
+    from dadofacil import custo_vida
+
+    def grava(nome, dados):
+        (tmp_path / nome).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / nome).write_text(json.dumps(dados), encoding="utf-8")
+
+    grava("combustiveis/resumo.json", {"mes_ref": {"rotulo": "outubro de 2026"}, "brasil": {},
+                                       "ufs": {"RO": {"gasolina": {"preco": 7.4, "var_12m": 5.0}}}})  # fmt: skip
+    grava("energia/tarifas.json", {"data_ref": "2026-11-01", "distribuidoras": [
+        {"uf": "RO", "concessionaria": True, "inicio": "2026-03-01", "tarifa_kwh": 1.1, "reajuste_pct": 10.0},
+        {"uf": "RO", "concessionaria": True, "inicio": "2024-12-01", "tarifa_kwh": 0.9, "reajuste_pct": 50.0},
+    ]})  # fmt: skip
+    grava("alimentos/resumo.json", {"mes_ref": {"rotulo": "outubro de 2026"}, "locais": [
+        {"local": "1200401", "nome": "Rio Branco - AC", "geral_12m": 5.2, "domicilio_12m": 3.0}]})  # fmt: skip
+    r = custo_vida.montar(tmp_path, hoje=date(2026, 12, 11))
+    ro = {i["id"]: i for i in r["ufs"]["RO"]["itens"]}
+    assert ro["gasolina"]["preco"] == 7.4
+    # só o reajuste dos últimos 12 meses conta: (1,1 + 0,9) / (1,0 + 0,9) - 1 = 5,3%
+    assert ro["luz"]["preco"] == 1.0 and ro["luz"]["var_12m"] == 5.3
+    assert ro["mercado"]["var_12m"] == 3.0
+    assert r["ufs"]["RO"]["ipca"] == {"regiao": "Rio Branco - AC", "proprio": False, "geral_12m": 5.2}

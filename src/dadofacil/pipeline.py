@@ -84,7 +84,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         _uma("ipca", amostra.gerar_alimentos),
     ),
     "economia": (
-        {"dolar": economia.COLUNAS_DOLAR, "ipca_historico": economia.COLUNAS_IPCA},
+        {
+            "dolar": economia.COLUNAS_DOLAR,
+            "ipca_historico": economia.COLUNAS_IPCA,
+            "salario_minimo": economia.COLUNAS_SALARIO,
+        },
         economia.coletar,
         amostra.gerar_economia,
     ),

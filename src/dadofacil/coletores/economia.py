@@ -34,6 +34,9 @@ VARIAVEIS_IPCA = {"63": "mes", "2265": "12m"}
 
 COLUNAS_DOLAR = ["data", "valor"]
 COLUNAS_IPCA = ["periodo", "variavel", "valor"]
+# Salário mínimo nacional (SGS 1619), um valor por mês: entra na página Custo de vida
+URL_SALARIO = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados/ultimos/{meses}?formato=json"
+COLUNAS_SALARIO = ["data", "valor"]
 
 
 def _get_json(url: str):
@@ -116,10 +119,26 @@ def _baixar_ipca() -> pd.DataFrame:
     return df
 
 
+def _baixar_salario() -> pd.DataFrame:
+    df = ler_dolar(_get_json(URL_SALARIO.format(meses=36)))  # mesmo formato do dólar: data e valor
+    log.info("Salário mínimo: %d meses, até %s", len(df), df["data"].max() if len(df) else "-")
+    return df
+
+
+def _salario() -> pd.DataFrame:
+    """O salário mínimo é um extra: se a API e o cache falharem, o dólar e o IPCA seguem normalmente."""
+    try:
+        return _com_cache("salario_minimo", _baixar_salario, "API do Banco Central (salário mínimo)")
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        log.warning("Salário mínimo indisponível: %s", e)
+        return pd.DataFrame(columns=COLUNAS_SALARIO)
+
+
 def coletar() -> dict[str, pd.DataFrame]:
     return {
         "dolar": _com_cache("dolar", _baixar_dolar, "API do Banco Central (dólar)"),
         "ipca_historico": _com_cache("ipca_historico", _baixar_ipca, "API do IBGE (IPCA histórico)"),
+        "salario_minimo": _salario(),
     }
 
 

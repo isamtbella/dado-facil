@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-from dadofacil import calor, comparar, config, desmatamento, moradia, rios
+from dadofacil import calor, comparar, config, custo_vida, desmatamento, moradia, rios
 from dadofacil.modelos import (
     atraso_voos,
     bandeira_previsao,
@@ -549,7 +549,37 @@ def _economia(con: duckdb.DuckDBPyConnection) -> dict:
         else None
     )
     ipca["grupos"] = dict(sorted(grupos.items(), key=lambda kv: (kv[0] != "BR", kv[1]["nome"])))
-    return {"economia/dolar_inflacao.json": {"data_ref": dolar["data"], "dolar": dolar, "ipca": ipca}}
+    return {
+        "economia/dolar_inflacao.json": {
+            "data_ref": dolar["data"],
+            "dolar": dolar,
+            "ipca": ipca,
+            "salario_minimo": _salario_minimo(con),
+        }
+    }
+
+
+def _salario_minimo(con: duckdb.DuckDBPyConnection) -> dict | None:
+    """Valor atual, desde quando vale e a variação contra 12 meses antes."""
+    try:
+        meses = con.execute("select data, valor from staging.stg_salario_minimo order by data").fetchall()
+    except duckdb.Error:  # tabela ainda não existe (antes da primeira coleta)
+        return None
+    if len(meses) < 13:
+        return None
+    data, valor = meses[-1]
+    i = len(meses) - 1
+    while i > 0 and meses[i - 1][1] == valor:
+        i -= 1
+    vigente = meses[i][0]  # primeiro mês com o valor atual
+    antes = meses[-13][1]
+    return {
+        "valor": _arred(valor, 2),
+        "desde": vigente.strftime("%Y-%m"),
+        "mes": data.strftime("%Y-%m"),
+        "valor_12m": _arred(antes, 2),
+        "var_12m": _arred((valor / antes - 1) * 100, 1) if antes else None,
+    }
 
 
 def tarifas(con: duckdb.DuckDBPyConnection) -> dict:
@@ -937,6 +967,7 @@ def main() -> None:
 
     # comparação entre estados: lê os arquivos já publicados de cada tema
     comparar.gravar(destino)
+    custo_vida.gravar(destino)
     estados_lab.gravar(destino)
 
     # histórico das medidas dos modelos do Laboratório (avisa no Actions se algum piorou)

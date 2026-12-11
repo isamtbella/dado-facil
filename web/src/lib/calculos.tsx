@@ -261,6 +261,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  custo_vida: {
+    fonte: "Os dados das páginas de cada tema: ANP (combustíveis), ANEEL (tarifas de energia), IBGE (IPCA) e Banco Central (imóveis financiados e salário mínimo).",
+    itens: [
+      {
+        titulo: "Sem índice próprio",
+        texto:
+          "Não juntamos os itens num número só: cada um mostra a própria variação em 12 meses. Somar itens diferentes exigiria escolher pesos, e o peso de cada conta muda de família para família. Na calculadora, os pesos são o seu consumo.",
+      },
+      {
+        titulo: "Variação de cada item",
+        texto:
+          "Combustíveis e gás: preço médio do mês contra o mesmo mês do ano anterior (ANP). Luz: tarifa média das distribuidoras do estado, com o reajuste anual que começou nos últimos 12 meses (ANEEL), sem impostos e bandeira. Mercado: IPCA de alimentação no domicílio. Imóvel: valor típico dos imóveis financiados nos últimos 12 meses contra os 12 anteriores.",
+      },
+      {
+        titulo: "Inflação da região mais próxima",
+        texto:
+          "O IPCA é medido em 16 lugares (10 regiões metropolitanas, Brasília e 5 capitais). Para os estados sem medição própria, usamos a região mais próxima: Rio Branco para Rondônia e Amazonas, Belém para Amapá e Roraima, São Luís para o Piauí, Recife para Rio Grande do Norte, Paraíba e Alagoas, Curitiba para Santa Catarina, Campo Grande para Mato Grosso e Brasília para Tocantins.",
+      },
+      {
+        titulo: "Calculadora",
+        texto:
+          "Multiplica o que você digitou pelo preço de hoje e divide pela variação de 12 meses para saber quanto o mesmo consumo custava há um ano. A conta é feita no seu aparelho; nada é enviado.",
+      },
+    ],
+  },
   moradia: {
     fonte: "Banco Central (Informações do Mercado Imobiliário, dados abertos), IBGE (SINAPI, tabela 2296) e IBGE (Censos 2010 e 2022, tabelas 1310 e 4711).",
     itens: [

@@ -533,7 +533,17 @@ def gerar_economia(seed: int = 21, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.
         if i >= 11:
             acum = math.prod(1 + x / 100 for x in indice[i - 11 : i + 1]) - 1
             linhas.append({"periodo": periodo, "variavel": "12m", "valor": round(acum * 100, 2)})
-    return {"dolar": pd.DataFrame(dias), "ipca_historico": pd.DataFrame(linhas)}
+    salario = [
+        {"data": f"{a}-{m:02d}-01", "valor": 1518.0 if a < 2026 else 1621.0}
+        for a in (2024, 2025, 2026)
+        for m in range(1, 13)
+        if (a, m) <= (hoje.year, hoje.month)
+    ]
+    return {
+        "dolar": pd.DataFrame(dias),
+        "ipca_historico": pd.DataFrame(linhas),
+        "salario_minimo": pd.DataFrame(salario),
+    }
 
 
 def gerar_rios(seed: int = 31, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
