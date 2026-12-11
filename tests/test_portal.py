@@ -2036,3 +2036,54 @@ def test_laboratorio_estados_acha_relacao_real_e_nao_inventa():
     ordem = sorted(ufs, key=lambda u: base[ufs.index(u)])
     meio = ordem[13]
     assert {v["uf"] for v in vizinhos[meio]} <= set(ordem[10:17])  # os vizinhos são os de valor próximo
+
+
+def test_moradia_le_fontes_e_ignora_mes_incompleto():
+    from dadofacil import amostra, moradia
+    from dadofacil.coletores import ibge_domicilios
+    from dadofacil.coletores import moradia as coletor
+
+    linhas = [
+        {"Info": "imoveis_tipo_casa_ro", "Data": "2026-08-31", "Valor": 7},
+        {"Info": "imoveis_tipo_casa_xx", "Data": "2026-08-31", "Valor": 1},
+        {"Info": "imoveis_tipo_casa_br", "Data": "2026-08-31", "Valor": 900},
+    ]
+    df = coletor.ler_bcb(linhas, "casas", "imoveis_tipo_casa_")
+    assert list(df["local"]) == ["RO", "BR"] and list(df["mes"]) == ["2026-08", "2026-08"]
+
+    sidra = [
+        {"D1C": "Brasil e Unidade da Federação (Código)", "D3C": "Mês (Código)", "V": "Valor"},
+        {"D1C": "1", "D3C": "202611", "V": "2010.15"},
+        {"D1C": "11", "D3C": "202611", "V": "2211.39"},
+    ]
+    s = coletor.ler_sinapi(sidra)
+    assert s.to_dict("records") == [
+        {"mes": "2026-11", "local": "BR", "custo_m2": 2010.15},
+        {"mes": "2026-11", "local": "RO", "custo_m2": 2211.39},
+    ]
+
+    d = amostra.gerar_moradia()
+    r = moradia.exportar_de(d["moradia_bcb"], d["moradia_sinapi"])["moradia/resumo.json"]
+    ro = r["ufs"]["RO"]
+    # o último mês da amostra tem só 15% dos registros: fica de fora
+    assert ro["imoveis"]["ate"] == "2026-09" and ro["imoveis"]["serie"][-1][0] == "2026-09"
+    assert ro["imoveis"]["variacao"] > 0 and ro["construcao"]["mes"] == "2026-10"
+    assert r["referencias"]["imoveis"] == "2026-09"
+
+    resposta = [
+        {
+            "resultados": [
+                {
+                    "classificacoes": [{"id": "3", "categoria": {"9697": "Particular"}}],
+                    "series": [{"localidade": {"id": "11", "nome": "Rondônia"}, "serie": {"2022": "729244"}}],
+                },
+                {
+                    "classificacoes": [{"id": "3", "categoria": {"60002": "vago"}}],
+                    "series": [{"localidade": {"id": "11", "nome": "Rondônia"}, "serie": {"2022": "121896"}}],
+                },
+            ]
+        }
+    ]
+    lido = ibge_domicilios.ler(resposta, "2022", ibge_domicilios.CONSULTAS["2022"][2])
+    assert lido["11"] == {"nome": "Rondônia", "particular": 729244, "vago": 121896}
+    assert ibge_domicilios.linha({"2022": lido["11"]})[4:] == [729244, None, 121896, None]

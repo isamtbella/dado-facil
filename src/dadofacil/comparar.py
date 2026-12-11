@@ -184,6 +184,46 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    mor = _ler(destino, "moradia/resumo.json")
+    if mor:
+        valor = {uf: (b.get("imoveis") or {}).get("valor") for uf, b in mor.get("ufs", {}).items()}
+        ate = (mor.get("referencias") or {}).get("imoveis") or ""
+        itens.append(
+            indicador(
+                "imovel",
+                "Dinheiro e trabalho",
+                "Moradia",
+                "Valor típico de compra dos imóveis financiados em 12 meses",
+                "R$",
+                "desc",
+                "mais caro",
+                "/moradia/",
+                f"12 meses até {ate[5:7]}/{ate[:4]}" if ate else "Banco Central",
+                valor,
+                casas=0,
+                nota="Só imóveis comprados com financiamento.",
+            )
+        )
+    dom = _ler(destino, "moradia/domicilios/resumo.json")
+    if dom:
+        # [particulares, ocupados, vagos, uso ocasional] de 2010 e de 2022
+        vagos = {uf: (v[6] / v[4] * 100 if v[4] and v[6] is not None else None) for uf, v in dom["ufs"].items()}
+        itens.append(
+            indicador(
+                "vagos",
+                "Dinheiro e trabalho",
+                "Casas vazias",
+                "Domicílios vagos (sem ninguém morando, fora os de uso ocasional)",
+                "%",
+                "desc",
+                "com mais casas vazias",
+                "/moradia/",
+                "Censo 2022",
+                vagos,
+                casas=1,
+            )
+        )
+
     # ---- Meio ambiente
     desm = _ler(destino, "desmatamento/resumo.json")
     if desm:

@@ -17,6 +17,7 @@ import {
   lerResumoRios,
   lerCalor,
   lerResumoDesmatamento,
+  lerResumoMoradia,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -43,7 +44,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -64,6 +65,7 @@ export default async function Sobre() {
       lerResumoRios(),
       lerCalor(),
       lerResumoDesmatamento(),
+      lerResumoMoradia(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -164,6 +166,18 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(moradia
+      ? [
+          {
+            tema: "Moradia",
+            href: "/moradia/",
+            fonte: "Banco Central (mercado imobiliário), IBGE (SINAPI e Censos 2010 e 2022)",
+            ritmo: "mensal, cerca de 2 meses de atraso; casas vazias: Censo",
+            dados: `imóveis até ${moradia.referencias.imoveis?.slice(5, 7)}/${moradia.referencias.imoveis?.slice(0, 4)}; construção até ${moradia.referencias.construcao?.slice(5, 7)}/${moradia.referencias.construcao?.slice(0, 4)}`,
+            modulo: "moradia",
+          },
+        ]
+      : []),
     ...(desmat
       ? [
           {

@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-from dadofacil import calor, comparar, config, desmatamento, rios
+from dadofacil import calor, comparar, config, desmatamento, moradia, rios
 from dadofacil.modelos import (
     atraso_voos,
     bandeira_previsao,
@@ -888,6 +888,7 @@ def main() -> None:
             "laboratorio_rios": lambda: rio_previsao.exportar(con),
             "calor": lambda: calor.exportar(con),
             "desmatamento": lambda: desmatamento.exportar(con),
+            "moradia": lambda: moradia.exportar(con),
             "laboratorio_calor": lambda: calor_tendencia.exportar(con),
         }
         for modulo, exportar_modulo in exportadores.items():

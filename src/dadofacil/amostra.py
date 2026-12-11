@@ -637,3 +637,35 @@ def gerar_desmatamento(seed: int = 51, hoje: date = HOJE_QUEIMADAS) -> dict[str,
         "desmatamento_incrementos": pd.DataFrame(inc),
         "desmatamento_avisos": pd.DataFrame(av),
     }
+
+
+def gerar_moradia(seed: int = 61, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.DataFrame]:
+    """Moradia FICTÍCIA: imóveis financiados e crédito (Banco Central) e custo do m² (SINAPI) por estado."""
+    rnd = random.Random(seed)
+    ufs = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI",
+           "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"]  # fmt: skip
+    bcb, sinapi = [], []
+    ultimo = date(hoje.year, hoje.month, 1)
+    meses = [(ultimo.year * 12 + ultimo.month - 1 - k) for k in range(12 * 12, 0, -1)]
+    for local in [*ufs, "BR"]:
+        escala = 30 if local == "BR" else rnd.uniform(0.3, 6)
+        preco = rnd.uniform(180_000, 420_000)
+        custo = rnd.uniform(1300, 1700)
+        for i, ym in enumerate(meses):
+            mes = f"{ym // 12}-{ym % 12 + 1:02d}"
+            fator = 1.06 ** (i / 12)
+            n = escala * 100 * rnd.uniform(0.8, 1.2) * (0.15 if i == len(meses) - 1 else 1)
+            ap = round(n * 0.6)
+            for serie, valor in (
+                ("valor_compra", round(preco * fator * rnd.uniform(0.95, 1.05), -3)),
+                ("apartamentos", ap),
+                ("casas", round(n) - ap),
+                ("area", round(rnd.uniform(60, 80), 2)),
+                ("credito_sfh", round(n * preco * fator * 0.4)),
+                ("credito_fgts", round(n * preco * fator * 0.3)),
+                ("juros_sfh", round(rnd.uniform(11, 13), 2)),
+                ("juros_fgts", round(rnd.uniform(7, 8.5), 2)),
+            ):
+                bcb.append({"mes": mes, "local": local, "serie": serie, "valor": valor})
+            sinapi.append({"mes": mes, "local": local, "custo_m2": round(custo * 1.05 ** (i / 12), 2)})
+    return {"moradia_bcb": pd.DataFrame(bcb), "moradia_sinapi": pd.DataFrame(sinapi)}

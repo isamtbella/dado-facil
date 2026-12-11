@@ -442,6 +442,50 @@ export type IndicadorComparacao = {
 export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
 export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
 
+// ---- Moradia (Banco Central e SINAPI; casas vazias do Censo) ----
+export type MoradiaLocal = {
+  imoveis?: {
+    ate: string;
+    valor: number | null;
+    valor_antes: number | null;
+    variacao: number | null;
+    financiados: number | null;
+    financiados_antes: number | null;
+    apartamentos_pct: number | null;
+    area: number | null;
+    serie: [string, number | null, number | null][]; // [mês, valor típico, imóveis financiados]
+  };
+  credito?: {
+    ate: string;
+    total: number | null;
+    total_antes: number | null;
+    variacao: number | null;
+    juros_sfh: number | null;
+    juros_fgts: number | null;
+  };
+  construcao?: {
+    mes: string;
+    valor: number | null;
+    valor_antes: number | null;
+    variacao: number | null;
+    serie: [string, number | null][];
+  };
+};
+export type ResumoMoradia = {
+  fonte: string;
+  data_ref: string | null;
+  referencias: { imoveis: string | null; credito: string | null; construcao: string | null };
+  brasil: MoradiaLocal;
+  ufs: Record<string, MoradiaLocal>;
+};
+// [particulares, ocupados, vagos, uso ocasional] de 2010 e de 2022
+export type LinhaDomicilios = (number | null)[];
+export type ResumoDomicilios = { fonte: string; brasil: LinhaDomicilios; ufs: Record<string, LinhaDomicilios> };
+// [código, nome, ...LinhaDomicilios]
+export type DomiciliosUf = { uf: string; municipios: [string, string, ...(number | null)[]][] };
+export const lerResumoMoradia = () => ler<ResumoMoradia>("moradia/resumo.json").catch(() => null);
+export const lerResumoDomicilios = () => ler<ResumoDomicilios>("moradia/domicilios/resumo.json").catch(() => null);
+
 // ---- Laboratório: o que anda junto e estados parecidos ----
 export type ParRelacao = { a: string; b: string; rho: number; p: number; q: number; n: number; clara: boolean };
 export type EstadoParecido = { uf: string; distancia: number; parecidos_em: string[]; diferentes_em: string[]; temas: number };

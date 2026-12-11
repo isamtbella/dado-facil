@@ -143,6 +143,20 @@ models:
               arguments:
                 values: [era5, previsao]
 
+  - name: stg_moradia_bcb
+    columns:
+      - name: mes
+        data_tests: [not_null]
+      - name: local
+        data_tests: [not_null]
+
+  - name: stg_moradia_sinapi
+    columns:
+      - name: mes
+        data_tests: [not_null]
+      - name: local
+        data_tests: [not_null]
+
   - name: stg_desmatamento_taxas
     columns:
       - name: ano

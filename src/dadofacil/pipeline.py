@@ -30,6 +30,7 @@ from dadofacil.coletores import (
     infodengue,
     inpe_desmatamento,
     inpe_queimadas,
+    moradia,
     novo_caged,
     ons_aneel,
     prf_acidentes,
@@ -114,6 +115,11 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
         },
         inpe_desmatamento.coletar,
         amostra.gerar_desmatamento,
+    ),
+    "moradia": (
+        {"moradia_bcb": moradia.COLUNAS_BCB, "moradia_sinapi": moradia.COLUNAS_SINAPI},
+        moradia.coletar,
+        amostra.gerar_moradia,
     ),
     "calor": (
         {"calor": clima_calor.COLUNAS},

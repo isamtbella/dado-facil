@@ -261,6 +261,36 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  moradia: {
+    fonte: "Banco Central (Informações do Mercado Imobiliário, dados abertos), IBGE (SINAPI, tabela 2296) e IBGE (Censos 2010 e 2022, tabelas 1310 e 4711).",
+    itens: [
+      {
+        titulo: "Valor típico do imóvel financiado",
+        texto:
+          "O Banco Central publica, por estado e mês, o valor de compra do meio da lista (a mediana) dos imóveis financiados. No cartão, usamos a mediana desses valores nos últimos 12 meses e comparamos com os 12 meses anteriores. Só entram imóveis comprados com financiamento; compras à vista ficam de fora. Os valores são em reais da época, sem descontar a inflação.",
+      },
+      {
+        titulo: "Meses ainda incompletos",
+        texto:
+          "Os registros dos meses mais recentes chegam aos poucos ao Banco Central. Um mês só entra quando o número de imóveis financiados chega a pelo menos 60% do normal dos 12 meses anteriores; antes disso, fica de fora.",
+      },
+      {
+        titulo: "Crédito e juros",
+        texto:
+          "Crédito contratado por pessoas físicas para imóveis no SFH (Sistema Financeiro da Habitação) e com recursos do FGTS, somado em 12 meses. Os juros são a média do último mês completo, em % ao ano.",
+      },
+      {
+        titulo: "Custo de construção",
+        texto:
+          "Custo médio do m² do SINAPI (IBGE e Caixa): materiais e mão de obra de uma obra padrão, sem terreno, por estado. A variação compara o último mês com o mesmo mês do ano anterior.",
+      },
+      {
+        titulo: "Casas vazias",
+        texto:
+          "Domicílios particulares vagos (sem morador no dia da visita do recenseador) divididos por todos os domicílios particulares, nos Censos 2010 e 2022. Os de uso ocasional (temporada, fim de semana) são contados à parte. Um domicílio vago pode estar à venda, para alugar, em reforma, em inventário ou fechado por outro motivo: o Censo não separa esses casos.",
+      },
+    ],
+  },
   desmatamento: {
     fonte: "INPE, plataforma TerraBrasilis: taxas do PRODES Amazônia Legal, área mapeada do PRODES nos seis biomas e avisos do DETER (Amazônia Legal e Cerrado).",
     itens: [

@@ -18,6 +18,7 @@ import {
   lerResumoRios,
   lerCalor,
   lerResumoDesmatamento,
+  lerResumoMoradia,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -38,6 +39,7 @@ import type {
   ResumoRios,
   CapitalCalor,
   ResumoDesmatamento,
+  ResumoMoradia,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -117,6 +119,20 @@ function resumoCalor(c: CapitalCalor): Resumo | null {
   };
 }
 
+function resumoMoradia(onde: string, d: ResumoMoradia, uf: string | null): Resumo | null {
+  const im = (uf ? d.ufs[uf] : d.brasil)?.imoveis;
+  if (!im?.valor) return null;
+  const mil = numero(im.valor / 1000);
+  return {
+    onde,
+    destaque: `R$ ${mil} mil, valor típico do imóvel financiado`,
+    detalhe:
+      im.variacao != null
+        ? `${im.variacao > 0 ? "+" : "−"}${numero(Math.abs(im.variacao), 1)}% contra os 12 meses anteriores`
+        : "12 meses",
+  };
+}
+
 function resumoDesmatamento(onde: string, d: ResumoDesmatamento, uf: string | null): Resumo | null {
   const u = uf ? d.ufs[uf] : null;
   const taxa = uf ? u?.taxa : d.brasil.taxa_amazonia;
@@ -169,7 +185,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -193,6 +209,7 @@ export default async function Inicio() {
       lerModeloQueimadas(),
       lerModeloCalor(),
       lerResumoDesmatamento(),
+      lerResumoMoradia(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -379,6 +396,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(moradia?.brasil.imoveis
+      ? [
+          {
+            href: "/moradia/",
+            categoria: "Dinheiro e trabalho",
+            titulo: "Moradia",
+            icone: "moradia" as const,
+            dataDados: `12 meses até ${moradia.referencias.imoveis?.slice(5, 7)}/${moradia.referencias.imoveis?.slice(0, 4)}`,
+            brasil: resumoMoradia("Brasil", moradia, null)!,
+            porUf: porUf((uf) => resumoMoradia(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, moradia, uf)),
           },
         ]
       : []),

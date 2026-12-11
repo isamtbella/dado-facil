@@ -20,6 +20,10 @@ sources:
         description: Nível do rio por dia, em cm (histórico de cotas e média diária da telemetria), ANA.
       - name: calor
         description: Temperatura diária nas capitais (Open-Meteo), histórico ERA5 e previsão, em °C.
+      - name: moradia_bcb
+        description: Imóveis financiados e crédito imobiliário por estado e mês (Banco Central, Mercado Imobiliário).
+      - name: moradia_sinapi
+        description: Custo médio do m² da construção por estado e mês, em reais (IBGE, SINAPI, tabela 2296).
       - name: desmatamento_taxas
         description: Taxa anual de desmatamento do PRODES Amazônia Legal por estado (km²), INPE.
       - name: desmatamento_incrementos
