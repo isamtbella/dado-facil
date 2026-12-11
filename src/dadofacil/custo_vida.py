@@ -71,6 +71,18 @@ def _luz(distribuidoras: list[dict], uf: str | None, hoje: date) -> dict | None:
     return {"preco": _r(media, 3), "var_12m": _r((media / media_antes - 1) * 100), "distribuidoras": len(ds)}
 
 
+MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
+def _desde_o_inicio(serie: list | None) -> tuple[float, str] | None:
+    """Sem 12 meses de preços guardados: variação desde o primeiro mês da série, e qual é esse mês."""
+    pontos = [(m, v) for m, v in (serie or []) if v]
+    if len(pontos) < 3:
+        return None
+    (m0, v0), (_, v1) = pontos[0], pontos[-1]
+    return round((v1 / v0 - 1) * 100, 1), f"desde {MESES[int(m0[5:7]) - 1]}/{m0[:4]}"
+
+
 def montar(destino: Path, hoje: date | None = None) -> dict | None:
     hoje = hoje or date.today()
     comb = _ler(destino, "combustiveis/resumo.json")
@@ -85,11 +97,20 @@ def montar(destino: Path, hoje: date | None = None) -> dict | None:
     def bloco(uf: str | None) -> dict:
         itens = []
         fonte_comb = (comb or {}).get("ufs", {}).get(uf, {}) if uf else (comb or {}).get("brasil", {})
+        series_comb = (
+            (_ler(destino, f"combustiveis/uf/{uf}.json") or {}).get("serie_uf", {})
+            if uf
+            else (comb or {}).get("serie_brasil", {})
+        )
         for chave, nome in COMBUSTIVEIS.items():
             c = fonte_comb.get(chave) or {}
-            if c.get("preco") is not None:
-                itens.append({"id": chave, "nome": nome, "unidade": UNIDADES[chave], "preco": c["preco"],
-                              "var_12m": c.get("var_12m"), "href": "/combustiveis/precos/"})  # fmt: skip
+            if c.get("preco") is None:
+                continue
+            item = {"id": chave, "nome": nome, "unidade": UNIDADES[chave], "preco": c["preco"],
+                    "var_12m": c.get("var_12m"), "href": "/combustiveis/precos/"}  # fmt: skip
+            if item["var_12m"] is None and (curta := _desde_o_inicio(series_comb.get(chave))):
+                item["var_12m"], item["periodo"] = curta
+            itens.append(item)
         luz = _luz((tar or {}).get("distribuidoras", []), uf, hoje)
         if luz:
             itens.append({"id": "luz", "nome": "Energia elétrica (tarifa)", "unidade": "kWh", "preco": luz["preco"],

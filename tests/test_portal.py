@@ -2100,7 +2100,10 @@ def test_custo_de_vida_junta_os_temas_e_usa_a_regiao_mais_proxima(tmp_path):
         (tmp_path / nome).write_text(json.dumps(dados), encoding="utf-8")
 
     grava("combustiveis/resumo.json", {"mes_ref": {"rotulo": "outubro de 2026"}, "brasil": {},
-                                       "ufs": {"RO": {"gasolina": {"preco": 7.4, "var_12m": 5.0}}}})  # fmt: skip
+                                       "ufs": {"RO": {"gasolina": {"preco": 7.4, "var_12m": 5.0},
+                                                      "glp": {"preco": 110.0, "var_12m": None}}}})  # fmt: skip
+    glp = [["2026-01", 100.0], ["2026-06", 105.0], ["2026-11", 110.0]]
+    grava("combustiveis/uf/RO.json", {"serie_uf": {"glp": glp}})
     grava("energia/tarifas.json", {"data_ref": "2026-11-01", "distribuidoras": [
         {"uf": "RO", "concessionaria": True, "inicio": "2026-03-01", "tarifa_kwh": 1.1, "reajuste_pct": 10.0},
         {"uf": "RO", "concessionaria": True, "inicio": "2024-12-01", "tarifa_kwh": 0.9, "reajuste_pct": 50.0},
@@ -2109,7 +2112,9 @@ def test_custo_de_vida_junta_os_temas_e_usa_a_regiao_mais_proxima(tmp_path):
         {"local": "1200401", "nome": "Rio Branco - AC", "geral_12m": 5.2, "domicilio_12m": 3.0}]})  # fmt: skip
     r = custo_vida.montar(tmp_path, hoje=date(2026, 12, 11))
     ro = {i["id"]: i for i in r["ufs"]["RO"]["itens"]}
-    assert ro["gasolina"]["preco"] == 7.4
+    assert ro["gasolina"]["preco"] == 7.4 and "periodo" not in ro["gasolina"]
+    # sem 12 meses guardados: variação desde o primeiro mês, dizendo qual
+    assert ro["glp"]["var_12m"] == 10.0 and ro["glp"]["periodo"] == "desde jan/2026"
     # só o reajuste dos últimos 12 meses conta: (1,1 + 0,9) / (1,0 + 0,9) - 1 = 5,3%
     assert ro["luz"]["preco"] == 1.0 and ro["luz"]["var_12m"] == 5.3
     assert ro["mercado"]["var_12m"] == 3.0

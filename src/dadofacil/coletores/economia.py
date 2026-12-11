@@ -35,7 +35,8 @@ VARIAVEIS_IPCA = {"63": "mes", "2265": "12m"}
 COLUNAS_DOLAR = ["data", "valor"]
 COLUNAS_IPCA = ["periodo", "variavel", "valor"]
 # Salário mínimo nacional (SGS 1619), um valor por mês: entra na página Custo de vida
-URL_SALARIO = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados/ultimos/{meses}?formato=json"
+# (o atalho "ultimos/N" da API só aceita até 20 valores; por isso o período vai por datas)
+URL_SALARIO = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial={inicio}&dataFinal={fim}"
 COLUNAS_SALARIO = ["data", "valor"]
 
 
@@ -120,7 +121,10 @@ def _baixar_ipca() -> pd.DataFrame:
 
 
 def _baixar_salario() -> pd.DataFrame:
-    df = ler_dolar(_get_json(URL_SALARIO.format(meses=36)))  # mesmo formato do dólar: data e valor
+    hoje = date.today()
+    inicio = date(hoje.year - 3, 1, 1)
+    url = URL_SALARIO.format(inicio=inicio.strftime("%d/%m/%Y"), fim=hoje.strftime("%d/%m/%Y"))
+    df = ler_dolar(_get_json(url))  # mesmo formato do dólar: data e valor
     log.info("Salário mínimo: %d meses, até %s", len(df), df["data"].max() if len(df) else "-")
     return df
 

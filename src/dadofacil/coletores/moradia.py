@@ -30,7 +30,6 @@ log = logging.getLogger(__name__)
 OLINDA = "https://olinda.bcb.gov.br/olinda/servico/MercadoImobiliario/versao/v1/odata/mercadoimobiliario"
 SINAPI = "https://apisidra.ibge.gov.br/values/t/2296/n1/all/n3/all/v/48/p/last%20{meses}"
 MESES_SINAPI = 12 * 11
-POR_PAGINA = 10000
 # série no site -> prefixo da série do Banco Central (o fim do nome é o estado em minúsculas, ou "br")
 SERIES = {
     "valor_compra": "imoveis_valor_compra_",
@@ -87,17 +86,17 @@ def ler_sinapi(dados: list[dict]) -> pd.DataFrame:
 
 
 def _baixar_bcb() -> pd.DataFrame:
+    """Uma consulta por série, com os 27 estados e o Brasil nomeados um a um.
+
+    (Filtrar por começo do nome, com startswith, faz a API devolver erro 500 quando a consulta é paginada.)
+    """
+    locais = [uf.lower() for uf in sorted(set(_ufs().values()))] + ["br"]
     partes = []
     for serie, prefixo in SERIES.items():
-        pular = 0
-        while True:
-            filtro = urllib.parse.quote(f"startswith(Info,'{prefixo}')")
-            url = f"{OLINDA}?$format=json&$filter={filtro}&$top={POR_PAGINA}&$skip={pular}&$select=Info,Data,Valor"
-            linhas = json.loads(abrir_insistindo(url, timeout=180)).get("value", [])
-            partes.append(ler_bcb(linhas, serie, prefixo))
-            if len(linhas) < POR_PAGINA:
-                break
-            pular += POR_PAGINA
+        filtro = urllib.parse.quote(" or ".join(f"Info eq '{prefixo}{loc}'" for loc in locais))
+        url = f"{OLINDA}?$format=json&$filter={filtro}&$select=Info,Data,Valor"
+        linhas = json.loads(abrir_insistindo(url, timeout=180)).get("value", [])
+        partes.append(ler_bcb(linhas, serie, prefixo))
     df = pd.concat(partes, ignore_index=True)
     log.info("Banco Central (imóveis): %d valores, até %s", len(df), df["mes"].max() if len(df) else "-")
     return df

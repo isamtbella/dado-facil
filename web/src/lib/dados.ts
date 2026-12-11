@@ -451,6 +451,7 @@ export type ItemCustoVida = {
   var_12m: number | null;
   href: string;
   nota?: string;
+  periodo?: string; // quando ainda não há 12 meses de preços guardados (ex.: "desde jan/2026")
 };
 export type BlocoCustoVida = {
   itens: ItemCustoVida[];

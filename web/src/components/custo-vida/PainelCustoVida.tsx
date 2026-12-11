@@ -110,6 +110,11 @@ function Variacoes({
           </div>
           <p className="text-lg font-bold tabular-nums sm:text-right">
             {i.var_12m == null ? "—" : sinal(i.var_12m)}
+            {i.periodo && (
+              <span className="block text-sm font-normal text-suave">
+                {i.periodo}
+              </span>
+            )}
           </p>
           {i.var_12m != null && (
             <Barra v={i.var_12m} escala={escala} inflacao={inflacao} />
@@ -189,6 +194,8 @@ function Calculadora({
     const antes = item.var_12m != null ? hoje / (1 + item.var_12m / 100) : hoje;
     return { ...c, hoje, antes };
   });
+  const itensCurtos = bloco.itens.filter((i) => i.periodo);
+  const curtos = itensCurtos.map((i) => i.nome.split(" (")[0]);
   const totalHoje = linhas.reduce((s, l) => s + l.hoje, 0);
   const totalAntes = linhas.reduce((s, l) => s + l.antes, 0);
   const variacao = totalAntes > 0 ? (totalHoje / totalAntes - 1) * 100 : null;
@@ -290,6 +297,8 @@ function Calculadora({
             </div>
           )}
           <p className="mt-3 text-sm text-suave">
+            {curtos.length > 0 &&
+              `${curtos.join(", ")}: variação ${itensCurtos[0].periodo}, quando o site começou a guardar esses preços. `}
             A luz usa a tarifa sem impostos e sem bandeira: a conta de verdade é
             maior. Mercado usa a variação média da comida comprada para casa,
             não a da sua lista de compras.
