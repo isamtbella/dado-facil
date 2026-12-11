@@ -27,6 +27,7 @@ from dadofacil.modelos import (
     calor_tendencia,
     cidades_parecidas,
     dengue_previsao,
+    estados_lab,
     gravidade_acidentes,
     monitor,
     queimadas_previsao,
@@ -935,6 +936,7 @@ def main() -> None:
 
     # comparação entre estados: lê os arquivos já publicados de cada tema
     comparar.gravar(destino)
+    estados_lab.gravar(destino)
 
     # histórico das medidas dos modelos do Laboratório (avisa no Actions se algum piorou)
     monitor.atualizar(destino, hoje)

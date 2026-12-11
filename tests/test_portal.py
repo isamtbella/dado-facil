@@ -2005,3 +2005,34 @@ def test_comparar_estados_usa_proporcoes_e_ordena(tmp_path):
     assert "dengue" not in por_id  # sem o arquivo do tema, o indicador não aparece
     comparar.gravar(tmp_path)
     assert (tmp_path / "comparar" / "estados.json").exists()
+
+
+def test_laboratorio_estados_acha_relacao_real_e_nao_inventa():
+    from dadofacil import comparar
+    from dadofacil.modelos import estados_lab
+
+    rng = np.random.default_rng(1)
+    ufs = list(comparar.ESTADOS)
+    base = rng.normal(size=len(ufs))
+
+    def ind(id, valores):
+        return {"id": id, "valores": dict(zip(ufs, valores, strict=True))}
+
+    indicadores = [
+        ind("a", base),
+        ind("b", base * 2 + rng.normal(0, 0.3, len(ufs))),  # anda junto com "a"
+        ind("c", rng.normal(size=len(ufs))),  # ruído
+        ind("d", rng.normal(size=len(ufs))),  # ruído
+    ]
+    dados = estados_lab.montar({"estados": comparar.ESTADOS, "indicadores": indicadores})
+    pares = {(p["a"], p["b"]): p for p in dados["pares"]}
+    assert pares[("a", "b")]["clara"] and pares[("a", "b")]["rho"] > 0.8
+    assert not pares[("c", "d")]["clara"]
+    assert all(0 <= p["q"] <= 1 and p["q"] >= p["p"] for p in dados["pares"])
+    # parecidos: precisa de pelo menos 8 temas em comum; com 4, ninguém tem vizinho
+    assert all(v == [] for v in dados["parecidos"].values())
+    muitos = [ind(f"x{i}", base + rng.normal(0, 0.1, len(ufs))) for i in range(9)]
+    vizinhos = estados_lab.montar({"estados": comparar.ESTADOS, "indicadores": muitos})["parecidos"]
+    ordem = sorted(ufs, key=lambda u: base[ufs.index(u)])
+    meio = ordem[13]
+    assert {v["uf"] for v in vizinhos[meio]} <= set(ordem[10:17])  # os vizinhos são os de valor próximo

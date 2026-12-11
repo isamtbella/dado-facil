@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bug, Car, Flame, MapPinned, Plane, Thermometer, Waves, Zap } from "lucide-react";
+import { Bug, Car, Flame, GitCompareArrows, MapPinned, Plane, Shapes, Thermometer, Waves, Zap } from "lucide-react";
 
 // Experimentos do Laboratório. Para incluir um novo, basta acrescentar aqui (a página do laboratório e o
 // destaque da página inicial leem desta lista). O selo "Novo" aparece sozinho nos DIAS_NOVO dias
@@ -17,6 +17,24 @@ export type Experimento = {
 export const DIAS_NOVO = 30;
 
 export const EXPERIMENTOS: Experimento[] = [
+  {
+    href: "/laboratorio/o-que-anda-junto/",
+    curto: "o que anda junto",
+    icone: GitCompareArrows,
+    titulo: "O que anda junto?",
+    pergunta: "Estados com mais desmatamento têm mais queimadas? O que os dados dos 27 estados mostram, e o que é só acaso.",
+    tecnica: "Correlação e teste de permutação",
+    desde: "2026-12-11",
+  },
+  {
+    href: "/laboratorio/estados-parecidos/",
+    curto: "estados parecidos",
+    icone: Shapes,
+    titulo: "Estados parecidos com o seu",
+    pergunta: "Juntando todos os temas, quais estados têm o perfil mais parecido com o seu.",
+    tecnica: "Distância entre perfis",
+    desde: "2026-12-11",
+  },
   {
     href: "/laboratorio/temperatura/",
     curto: "temperatura nas capitais",

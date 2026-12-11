@@ -442,6 +442,18 @@ export type IndicadorComparacao = {
 export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
 export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
 
+// ---- Laboratório: o que anda junto e estados parecidos ----
+export type ParRelacao = { a: string; b: string; rho: number; p: number; q: number; n: number; clara: boolean };
+export type EstadoParecido = { uf: string; distancia: number; parecidos_em: string[]; diferentes_em: string[]; temas: number };
+export type ModeloEstados = {
+  modelo: string;
+  criterio: { q: number; min_estados: number; permutacoes: number };
+  pares: ParRelacao[];
+  pares_claros: number;
+  parecidos: Record<string, EstadoParecido[]>;
+};
+export const lerModeloEstados = () => ler<ModeloEstados>("laboratorio/estados.json").catch(() => null);
+
 // ---- Desmatamento (INPE: PRODES e DETER) ----
 export type AvisosDesmatamento = {
   ano: number; // ano de monitoramento (agosto a julho), pelo ano em que termina

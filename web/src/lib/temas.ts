@@ -41,6 +41,8 @@ export function nomePagina(caminho: string): string {
   const extras = [
     { href: "/laboratorio/rios/", rotulo: "Laboratório: nível dos rios" },
     { href: "/laboratorio/temperatura/", rotulo: "Laboratório: temperatura nas capitais" },
+    { href: "/laboratorio/o-que-anda-junto/", rotulo: "Laboratório: o que anda junto" },
+    { href: "/laboratorio/estados-parecidos/", rotulo: "Laboratório: estados parecidos" },
     { href: "/laboratorio/dengue/", rotulo: "Laboratório: dengue" },
     { href: "/laboratorio/cidades/", rotulo: "Laboratório: cidades parecidas" },
     { href: "/laboratorio/acidentes/", rotulo: "Laboratório: acidentes nas rodovias" },

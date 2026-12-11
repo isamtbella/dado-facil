@@ -10,6 +10,8 @@ const OUTRAS = [
   "/laboratorio/",
   "/laboratorio/rios/",
   "/laboratorio/temperatura/",
+  "/laboratorio/o-que-anda-junto/",
+  "/laboratorio/estados-parecidos/",
   "/laboratorio/dengue/",
   "/laboratorio/bandeira/",
   "/laboratorio/queimadas/",
