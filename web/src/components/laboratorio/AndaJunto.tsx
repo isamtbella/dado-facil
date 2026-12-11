@@ -19,9 +19,36 @@ import type {
 } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 
-const COR = "#0f766e";
-const COR_DESTAQUE = "#c2410c";
+function Sentido({ rho }: { rho: number }) {
+  const [Icone, texto] =
+    Math.abs(rho) < 0.2
+      ? [Minus, "sem relação"]
+      : rho > 0
+        ? [TrendingUp, "positiva"]
+        : [TrendingDown, "negativa"];
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-borda bg-slate-50 px-2 py-0.5 align-middle text-sm font-semibold text-texto">
+      <Icone size={16} aria-hidden="true" />
+      {texto}
+    </span>
+  );
+}
+
+const COR = "#94a3b8";
+const COR_DESTAQUE = "#0f766e";
+
+const PontoDestaque = (props: { cx?: number; cy?: number }) => (
+  <circle
+    cx={props.cx}
+    cy={props.cy}
+    r={7}
+    fill={COR_DESTAQUE}
+    stroke="#fff"
+    strokeWidth={2}
+  />
+);
 
 function forca(rho: number): string {
   const a = Math.abs(rho);
@@ -85,7 +112,9 @@ export function AndaJunto({
   const escolher = (p: ParRelacao) => {
     setA(p.a);
     setB(p.b);
-    document.getElementById("par")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById("par")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const seletor = (rotulo: string, v: string, mudar: (s: string) => void) => (
     <label className="flex w-full flex-col text-sm font-medium text-suave sm:w-auto">
@@ -124,12 +153,17 @@ export function AndaJunto({
             <h2 id="par" className="mt-6 text-2xl font-semibold">
               {ia.tema} × {ib.tema}: {forca(par.rho)}
             </h2>
+            <p className="mt-2">
+              <Sentido rho={par.rho} />
+            </p>
             <p className="mt-2 text-lg">{explicar(par, ia, ib)}</p>
             <p className="mt-2 text-base text-suave">
-              Correlação de Spearman: {numero(par.rho, 2)} ({par.n} estados). Se
-              não houvesse relação nenhuma, uma tão forte quanto essa apareceria
-              por acaso em {valorP(par.p)} das vezes; depois de corrigir pelo
-              número de pares testados,{" "}
+              Correlação de Spearman: {numero(par.rho, 2)} (positiva quando os
+              dois sobem juntos, negativa quando um sobe e o outro desce; não
+              quer dizer bom ou ruim) ({par.n} estados). Se não houvesse relação
+              nenhuma, uma tão forte quanto essa apareceria por acaso em{" "}
+              {valorP(par.p)} das vezes; depois de corrigir pelo número de pares
+              testados,{" "}
               {par.clara
                 ? "a relação continua clara."
                 : "não dá para descartar o acaso."}
@@ -210,6 +244,7 @@ export function AndaJunto({
                   <Scatter
                     data={pontos.filter((p) => p.uf === uf)}
                     fill={COR_DESTAQUE}
+                    shape={PontoDestaque}
                     isAnimationActive={false}
                   >
                     <LabelList
@@ -259,7 +294,8 @@ export function AndaJunto({
                       {forca(p.rho)}
                     </span>
                   </span>
-                  <span className="shrink-0 tabular-nums font-semibold">
+                  <span className="flex shrink-0 items-center gap-3 tabular-nums font-semibold">
+                    <Sentido rho={p.rho} />
                     {numero(p.rho, 2)}
                   </span>
                 </button>
