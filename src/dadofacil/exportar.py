@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-from dadofacil import calor, config, desmatamento, rios
+from dadofacil import calor, comparar, config, desmatamento, rios
 from dadofacil.modelos import (
     atraso_voos,
     bandeira_previsao,
@@ -932,6 +932,9 @@ def main() -> None:
                 modulos[modulo] = {"data": principal["data_ref"]}
             modulos[modulo]["amostra"] = fonte == "amostra"
             modulos[modulo]["coletado_em"] = hoje  # última coleta que deu certo
+
+    # comparação entre estados: lê os arquivos já publicados de cada tema
+    comparar.gravar(destino)
 
     # histórico das medidas dos modelos do Laboratório (avisa no Actions se algum piorou)
     monitor.atualizar(destino, hoje)

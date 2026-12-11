@@ -8,6 +8,7 @@ import { GRUPOS, TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
 const AVULSOS = [
+  { href: "/comparar/", rotulo: "Comparar" },
   { href: "/pergunte/", rotulo: "Pergunte" },
   { href: "/laboratorio/", rotulo: "Laboratório" },
   { href: "/sobre/", rotulo: "Sobre" },

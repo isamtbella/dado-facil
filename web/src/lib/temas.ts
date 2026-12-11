@@ -48,6 +48,7 @@ export function nomePagina(caminho: string): string {
     { href: "/laboratorio/queimadas/", rotulo: "Laboratório: queimadas" },
     { href: "/laboratorio/atraso-de-voos/", rotulo: "Laboratório: atraso de voos" },
     { href: "/laboratorio/", rotulo: "Laboratório" },
+    { href: "/comparar/", rotulo: "Compare estados" },
     { href: "/pergunte/", rotulo: "Pergunte ao Dado Fácil" },
     { href: "/sobre/", rotulo: "Sobre" },
   ];

@@ -1,0 +1,357 @@
+"""Comparar estados: um indicador por tema, com o valor de cada estado e a posição entre os 27.
+
+Roda no fim da exportação e lê os arquivos já publicados de cada tema (se um tema falhou nesta semana, vale a
+versão anterior dele). Para a comparação ser justa, os números são proporções: por 100 mil moradores, por
+1.000 km² de território, preço médio, porcentagem. Moradores: Censo 2022 (o mesmo arquivo de saneamento).
+Temas que só têm a capital (dengue, ar, temperatura, voos) comparam as capitais e dizem isso.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ESTADOS = {
+    "AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará",
+    "DF": "Distrito Federal", "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão", "MT": "Mato Grosso",
+    "MS": "Mato Grosso do Sul", "MG": "Minas Gerais", "PA": "Pará", "PB": "Paraíba", "PR": "Paraná",
+    "PE": "Pernambuco", "PI": "Piauí", "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte",
+    "RS": "Rio Grande do Sul", "RO": "Rondônia", "RR": "Roraima", "SC": "Santa Catarina", "SP": "São Paulo",
+    "SE": "Sergipe", "TO": "Tocantins",
+}  # fmt: skip
+# área territorial (km², IBGE 2022, arredondada)
+AREA_KM2 = {
+    "AC": 164173, "AL": 27830, "AP": 142470, "AM": 1559256, "BA": 564760, "CE": 148894, "DF": 5760,
+    "ES": 46074, "GO": 340242, "MA": 329651, "MT": 903208, "MS": 357142, "MG": 586514, "PA": 1245870,
+    "PB": 56467, "PR": 199298, "PE": 98068, "PI": 251756, "RJ": 43750, "RN": 52810, "RS": 281707,
+    "RO": 237754, "RR": 223644, "SC": 95731, "SP": 248219, "SE": 21938, "TO": 277467,
+}  # fmt: skip
+
+
+def _ler(destino: Path, nome: str) -> dict | None:
+    arquivo = destino / nome
+    try:
+        return json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
+def _r(v, casas: int = 1):
+    return None if v is None else round(float(v), casas)
+
+
+def indicador(
+    id: str, grupo: str, tema: str, rotulo: str, unidade: str, ordem: str, posicao: str, href: str,
+    referencia: str, valores: dict[str, float | None], casas: int = 1, nota: str | None = None,
+) -> dict | None:  # fmt: skip
+    """`posicao` completa "Xº ... de 27" para o 1º lugar do ranking (ex.: "mais cara", "maior")."""
+    valores = {uf: _r(v, casas) for uf, v in valores.items() if uf in ESTADOS and v is not None}
+    if len(valores) < 10:
+        return None
+    ranking = sorted(valores, key=lambda uf: valores[uf], reverse=ordem == "desc")
+    return {
+        "id": id, "grupo": grupo, "tema": tema, "rotulo": rotulo, "unidade": unidade, "casas": casas,
+        "posicao": posicao, "href": href, "referencia": referencia, "nota": nota,
+        "valores": valores, "ranking": ranking,
+    }  # fmt: skip
+
+
+def montar(destino: Path) -> dict | None:
+    san = _ler(destino, "saneamento/resumo.json")
+    pop = {uf: (b.get("pop") or None) for uf, b in (san or {}).get("ufs", {}).items()}
+
+    def por_morador(valores: dict[str, float], escala: float) -> dict[str, float | None]:
+        return {uf: (v / pop[uf] * escala if pop.get(uf) else None) for uf, v in valores.items()}
+
+    def por_area(valores: dict[str, float]) -> dict[str, float]:
+        return {uf: v / AREA_KM2[uf] * 1000 for uf, v in valores.items() if uf in AREA_KM2}
+
+    itens = []
+
+    # ---- Saúde
+    arb = _ler(destino, "arboviroses/situacao.json")
+    if arb:
+        dengue = {
+            c["uf"]: c["casos_4sem"] / c["populacao"] * 1e5
+            for c in arb["doencas"].get("dengue", []) if c.get("populacao") and c.get("casos_4sem") is not None
+        }  # fmt: skip
+        itens.append(
+            indicador(
+                "dengue",
+                "Saúde",
+                "Dengue",
+                "Casos de dengue por 100 mil moradores nas últimas 4 semanas (capital)",
+                "por 100 mil",
+                "desc",
+                "com mais casos",
+                "/saude/arboviroses/",
+                f"4 semanas até a semana {arb['semana_referencia']['semana']}/{arb['semana_referencia']['ano']}",
+                dengue,
+                nota="Só a capital de cada estado.",
+            )
+        )
+    ubs = _ler(destino, "ubs/resumo.json")
+    if ubs and pop:
+        postos = {uf: (u.get("por_categoria") or {}).get("posto", u.get("unidades", 0)) for uf, u in ubs["ufs"].items()}
+        itens.append(
+            indicador(
+                "postos",
+                "Saúde",
+                "Unidades de saúde",
+                "Postos de saúde e UBS por 100 mil moradores",
+                "por 100 mil",
+                "desc",
+                "com mais postos",
+                "/saude/postos-de-saude/",
+                f"cadastro do CNES de {ubs.get('baixado_em', '')[:7]}",
+                por_morador(postos, 1e5),
+            )
+        )
+    farm = _ler(destino, "farmacia/resumo.json")
+    if farm and pop:
+        itens.append(
+            indicador(
+                "farmacia",
+                "Saúde",
+                "Farmácia Popular",
+                "Farmácias do Farmácia Popular por 100 mil moradores",
+                "por 100 mil",
+                "desc",
+                "com mais farmácias",
+                "/saude/farmacia-popular/",
+                "lista do Ministério da Saúde",
+                por_morador({uf: u["farmacias"] for uf, u in farm["ufs"].items()}, 1e5),
+            )
+        )
+
+    # ---- Dinheiro e trabalho
+    comb = _ler(destino, "combustiveis/resumo.json")
+    if comb:
+        gas = {uf: (c.get("gasolina") or {}).get("preco") for uf, c in comb.get("ufs", {}).items()}
+        itens.append(
+            indicador(
+                "gasolina",
+                "Dinheiro e trabalho",
+                "Combustíveis",
+                "Preço médio da gasolina comum",
+                "R$ por litro",
+                "desc",
+                "mais cara",
+                "/combustiveis/precos/",
+                comb["mes_ref"]["rotulo"],
+                gas,
+                casas=2,
+            )
+        )
+    tar = _ler(destino, "energia/tarifas.json")
+    if tar:
+        por_uf: dict[str, list[float]] = {}
+        for d in tar.get("distribuidoras", []):
+            if d.get("uf") and d.get("concessionaria") and d.get("tarifa_kwh"):
+                por_uf.setdefault(d["uf"], []).append(d["tarifa_kwh"])
+        itens.append(
+            indicador(
+                "luz",
+                "Dinheiro e trabalho",
+                "Conta de luz",
+                "Tarifa residencial de energia (média das distribuidoras do estado)",
+                "R$ por kWh",
+                "desc",
+                "mais cara",
+                "/energia/reservatorios/",
+                f"tarifas em vigor em {tar['data_ref'][:7]}",
+                {uf: sum(v) / len(v) for uf, v in por_uf.items()},
+                casas=3,
+                nota="Sem impostos estaduais e bandeira.",
+            )
+        )
+    emp = _ler(destino, "emprego/resumo.json")
+    if emp and pop:
+        saldo = {loc["local"]: loc["saldo_12m"] for loc in emp.get("locais", []) if loc.get("saldo_12m") is not None}
+        itens.append(
+            indicador(
+                "emprego",
+                "Dinheiro e trabalho",
+                "Emprego",
+                "Empregos com carteira criados em 12 meses, por mil moradores",
+                "por mil",
+                "desc",
+                "que mais criou empregos",
+                "/trabalho/emprego/",
+                f"12 meses até {emp['mes_ref']['rotulo']}",
+                por_morador(saldo, 1000),
+                casas=1,
+            )
+        )
+
+    # ---- Meio ambiente
+    desm = _ler(destino, "desmatamento/resumo.json")
+    if desm:
+        area, anos = {}, set()
+        for uf, u in desm.get("ufs", {}).items():
+            series = [s for s in (u.get("biomas") or {}).values() if s]
+            if not series:
+                continue
+            ano = min(s[-1][0] for s in series)  # último ano em que todos os biomas do estado saíram
+            area[uf] = sum(v for s in series for a, v in s if a == ano)
+            anos.add(ano)
+        itens.append(
+            indicador(
+                "desmatamento",
+                "Meio ambiente",
+                "Desmatamento",
+                "Área desmatada mapeada (PRODES) por 1.000 km² do estado",
+                "km² por 1.000 km²",
+                "desc",
+                "que mais desmatou",
+                "/meio-ambiente/desmatamento/",
+                f"PRODES {max(anos) if anos else ''}",
+                por_area(area),
+                casas=2,
+                nota="Soma dos biomas do estado; ano de agosto a julho.",
+            )
+        )
+    qm = _ler(destino, "queimadas/resumo.json")
+    if qm:
+        focos = {loc["uf"]: loc["focos_periodo"] for loc in qm.get("locais", []) if loc.get("uf") != "BR"}
+        itens.append(
+            indicador(
+                "queimadas",
+                "Meio ambiente",
+                "Queimadas",
+                "Focos de queimada por 1.000 km² no ano",
+                "por 1.000 km²",
+                "desc",
+                "com mais focos",
+                "/meio-ambiente/queimadas/",
+                qm["periodo"]["rotulo"],
+                por_area(focos),
+            )
+        )
+    ar = _ler(destino, "queimadas/ar.json")
+    if ar:
+        itens.append(
+            indicador(
+                "ar",
+                "Meio ambiente",
+                "Qualidade do ar",
+                "Dias com poluição acima do limite da OMS em 12 meses (capital)",
+                "dias",
+                "desc",
+                "com mais dias de ar ruim",
+                "/meio-ambiente/queimadas/",
+                f"12 meses até {ar['data_ref']}",
+                {c["uf"]: c.get("dias_acima_12m") for c in ar.get("capitais", [])},
+                casas=0,
+                nota="Só a capital de cada estado.",
+            )
+        )
+    calor = _ler(destino, "calor/capitais.json")
+    if calor:
+        ultimos = {c["uf"]: c["anos"][-1] for c in calor.get("capitais", []) if c.get("anos")}
+        ano = max((a[0] for a in ultimos.values()), default=None)
+        itens.append(
+            indicador(
+                "temperatura",
+                "Meio ambiente",
+                "Temperatura",
+                "Média da temperatura máxima no último ano (capital)",
+                "°C",
+                "desc",
+                "mais quente",
+                "/meio-ambiente/temperatura/",
+                str(ano or ""),
+                {uf: a[1] for uf, a in ultimos.items() if a[0] == ano},
+                nota="Só a capital de cada estado.",
+            )
+        )
+    san_esgoto = {uf: (b.get("total") or [None] * 4)[2] for uf, b in (san or {}).get("ufs", {}).items()}
+    if san:
+        itens.append(
+            indicador(
+                "esgoto",
+                "Meio ambiente",
+                "Saneamento",
+                "Moradores com esgoto em rede ou fossa séptica",
+                "%",
+                "desc",
+                "com mais esgoto adequado",
+                "/saneamento/",
+                f"Censo {san.get('ano', '')}",
+                san_esgoto,
+            )
+        )
+    des = _ler(destino, "desastres/resumo.json")
+    if des:
+        itens.append(
+            indicador(
+                "desastres",
+                "Meio ambiente",
+                "Enchentes e secas",
+                "Desastres com emergência reconhecida pelo governo federal",
+                "registros",
+                "desc",
+                "com mais registros",
+                "/meio-ambiente/desastres/",
+                f"{des['ano_inicio']} a {des['ano_fim']}",
+                {uf: u.get("reconhecidos") for uf, u in des.get("ufs", {}).items()},
+                casas=0,
+                nota="Conta registros: estados com muitos municípios tendem a ter mais.",
+            )
+        )
+
+    # ---- Transporte
+    rod = _ler(destino, "rodovias/resumo.json")
+    if rod and pop:
+        mortos = {uf: u["doze_meses"]["mortos"] for uf, u in rod.get("ufs", {}).items()}
+        itens.append(
+            indicador(
+                "rodovias",
+                "Transporte",
+                "Rodovias",
+                "Mortes em acidentes nas rodovias federais em 12 meses, por 100 mil moradores",
+                "por 100 mil",
+                "desc",
+                "com mais mortes",
+                "/transporte/rodovias/",
+                f"12 meses até {rod['data_ref'][:7]}",
+                por_morador(mortos, 1e5),
+            )
+        )
+    voos = _ler(destino, "voos/resumo.json")
+    if voos:
+        principal: dict[str, dict] = {}
+        for loc in voos.get("locais", []):
+            uf = loc.get("uf")
+            if uf and loc.get("voos") and (uf not in principal or loc["voos"] > principal[uf]["voos"]):
+                principal[uf] = loc
+        itens.append(
+            indicador(
+                "voos",
+                "Transporte",
+                "Voos",
+                "Voos no horário no principal aeroporto do estado",
+                "%",
+                "desc",
+                "mais pontual",
+                "/transporte/voos/",
+                voos["mes_ref"]["rotulo"],
+                {uf: loc["pct_no_horario"] for uf, loc in principal.items()},
+                nota="Tolerância de 15 minutos.",
+            )
+        )
+
+    itens = [i for i in itens if i]
+    if not itens:
+        return None
+    return {"estados": ESTADOS, "indicadores": itens}
+
+
+def gravar(destino: Path) -> None:
+    dados = montar(destino)
+    if dados:
+        (destino / "comparar").mkdir(parents=True, exist_ok=True)
+        (destino / "comparar" / "estados.json").write_text(
+            json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+        )
+        print(f"comparar/estados.json: {len(dados['indicadores'])} indicadores")

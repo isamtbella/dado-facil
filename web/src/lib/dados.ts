@@ -424,6 +424,24 @@ export type ModeloCalor = {
 /** Volta null enquanto o histórico ainda não tem anos suficientes. */
 export const lerModeloCalor = () => ler<ModeloCalor>("laboratorio/calor.json").catch(() => null);
 
+// ---- Comparar estados ----
+export type IndicadorComparacao = {
+  id: string;
+  grupo: string;
+  tema: string;
+  rotulo: string;
+  unidade: string;
+  casas: number;
+  posicao: string; // completa "Xº ... de N" para o 1º do ranking, ex.: "mais cara"
+  href: string;
+  referencia: string;
+  nota: string | null;
+  valores: Record<string, number>;
+  ranking: string[]; // siglas, do 1º ao último
+};
+export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
+export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
+
 // ---- Desmatamento (INPE: PRODES e DETER) ----
 export type AvisosDesmatamento = {
   ano: number; // ano de monitoramento (agosto a julho), pelo ano em que termina

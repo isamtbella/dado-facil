@@ -1975,3 +1975,33 @@ def test_desmatamento_compara_ano_de_monitoramento_e_municipios():
     cuiaba = next(m for m in mt["municipios"] if m["codigo"] == "5103403")
     assert set(cuiaba["biomas"]) == {"amazonia", "cerrado"}  # soma os dois biomas
     assert abs(cuiaba["ultimo"] - sum(cuiaba["biomas"].values())) < 0.2
+
+
+def test_comparar_estados_usa_proporcoes_e_ordena(tmp_path):
+    import json as _json
+
+    from dadofacil import comparar
+
+    ufs = list(comparar.ESTADOS)
+    pop = {uf: 1_000_000 * (i + 1) for i, uf in enumerate(ufs)}
+
+    def escrever(nome, dados):
+        (tmp_path / nome).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / nome).write_text(_json.dumps(dados), encoding="utf-8")
+
+    saneamento = {uf: {"pop": p, "total": [90, 60, 80, 95]} for uf, p in pop.items()}
+    escrever("saneamento/resumo.json", {"ano": 2022, "ufs": saneamento})
+    # rodovias: o mesmo número de mortes em todo estado; por morador, o menor estado fica em 1º
+    mortes = {uf: {"doze_meses": {"mortos": 100}} for uf in ufs}
+    escrever("rodovias/resumo.json", {"data_ref": "2026-10-31", "ufs": mortes})
+    escrever("combustiveis/resumo.json", {"mes_ref": {"rotulo": "outubro de 2026"},
+              "ufs": {uf: {"gasolina": {"preco": 6 + i / 100}} for i, uf in enumerate(ufs)}})  # fmt: skip
+    dados = comparar.montar(tmp_path)
+    por_id = {i["id"]: i for i in dados["indicadores"]}
+    rod = por_id["rodovias"]
+    assert rod["ranking"][0] == ufs[0] and rod["valores"][ufs[0]] == 10.0  # 100 mortes / 1 milhão = 10 por 100 mil
+    assert por_id["gasolina"]["ranking"][0] == ufs[-1] and por_id["gasolina"]["posicao"] == "mais cara"
+    assert por_id["esgoto"]["valores"]["RO"] == 80
+    assert "dengue" not in por_id  # sem o arquivo do tema, o indicador não aparece
+    comparar.gravar(tmp_path)
+    assert (tmp_path / "comparar" / "estados.json").exists()
