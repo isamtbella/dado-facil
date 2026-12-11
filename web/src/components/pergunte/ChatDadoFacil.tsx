@@ -15,7 +15,16 @@ const EXEMPLOS = [
   "Vem bandeira vermelha na conta de luz?",
   "Teve enchente em Ariquemes nos últimos anos?",
   "Quanto está o dólar?",
+  "Qual estado é mais parecido com Rondônia?",
+  "Desmatamento tem relação com queimadas?",
+  "O rio Madeira vai subir?",
+  "A temperatura de Porto Velho está mudando?",
+  "Qual estado tem a gasolina mais cara?",
+  "Quanto foi desmatado em Rondônia este ano?",
+  "Onde tem posto de saúde em Ji-Paraná?",
+  "Onde tem Farmácia Popular em Rio Branco?",
 ];
+const MOSTRAR = 6;
 
 type Mensagem = { de: "pessoa" | "site"; texto: string; erro?: boolean };
 type Estado = "acordando" | "pronto" | "fora";
@@ -67,6 +76,15 @@ export function ChatDadoFacil() {
   const [enviando, setEnviando] = useState(false);
   const [estado, setEstado] = useState<Estado>("acordando");
   const [uf, setUf] = useState("");
+  // os exemplos mudam a cada visita (sorteados depois de carregar, para não diferir do HTML do servidor)
+  const [exemplos, setExemplos] = useState(EXEMPLOS.slice(0, MOSTRAR));
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const embaralhados = [...EXEMPLOS].sort(() => Math.random() - 0.5);
+      setExemplos(embaralhados.slice(0, MOSTRAR));
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
   const fim = useRef<HTMLDivElement>(null);
   useUfPreferida(setUf);
 
@@ -178,7 +196,7 @@ export function ChatDadoFacil() {
               Alguns exemplos para começar:
             </p>
             <ul className="mt-2 flex flex-wrap gap-2">
-              {EXEMPLOS.map((e) => (
+              {exemplos.map((e) => (
                 <li key={e}>
                   <button
                     type="button"
