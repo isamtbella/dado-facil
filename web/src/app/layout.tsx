@@ -29,7 +29,15 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const meta = await lerMetadados();
   return (
-    <html lang="pt-BR" className="h-full">
+    <html lang="pt-BR" className="h-full" suppressHydrationWarning>
+      <head>
+        {/* tela clara ou escura antes de desenhar a página (sem piscar): escolha salva ou a do aparelho */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("dadofacil:tema");document.documentElement.dataset.tema=t==="escuro"||t==="claro"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4">
           Pular para o conteúdo

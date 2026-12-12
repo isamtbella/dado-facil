@@ -99,3 +99,139 @@ body {
     display: none;
   }
 }
+
+/*
+ * Tela escura (html[data-tema="escuro"], escolhida pelo botão ☀️/🌙 ou pelo aparelho).
+ * Em vez de repetir "dark:" em cada componente, troca as cores na raiz:
+ * - as cores do site (fundo, texto, borda) e as escalas do Tailwind usadas como fundo claro ou texto escuro
+ *   são invertidas (a 50 vira um tom escuro; a 900 vira um tom claro);
+ * - "bg-white" (os cards) vira a superfície escura; os botões com fundo da marca continuam escuros;
+ * - nos gráficos (SVG), as cores neutras escritas nos atributos são trocadas pelas da tela escura.
+ * Só na tela: o PDF (impressão) sai sempre claro.
+ */
+@media screen {
+  html[data-tema="escuro"] {
+    color-scheme: dark;
+    --superficie: #131d2c;
+    --color-fundo: #0b1220;
+    --color-texto: #e5e9f0;
+    --color-suave: #a9b6c6;
+    --color-borda: #2c3a4d;
+
+    --color-marca-50: #0d2b2a;
+    --color-marca-100: #134e4a;
+    --color-marca-600: #2dd4bf;
+    --color-marca-700: #5eead4;
+    --color-marca-800: #99f6e4;
+    --color-marca-900: #ccfbf1;
+
+    --color-slate-50: #172234;
+    --color-slate-100: #1c293d;
+    --color-slate-200: #2c3a4d;
+    --color-slate-400: #64748b;
+    --color-slate-500: #94a3b8;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+
+    --color-green-50: #0f2a1b;
+    --color-green-100: #14532d;
+    --color-green-700: #86efac;
+    --color-green-800: #bbf7d0;
+    --color-green-900: #dcfce7;
+    --color-emerald-100: #064e3b;
+    --color-emerald-900: #d1fae5;
+
+    --color-red-50: #2d1416;
+    --color-red-100: #7f1d1d;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-red-900: #fee2e2;
+
+    --color-amber-50: #2a210d;
+    --color-amber-100: #78350f;
+    --color-amber-300: #b45309;
+    --color-amber-500: #f59e0b;
+    --color-amber-800: #fde68a;
+    --color-amber-900: #fef3c7;
+    --color-amber-950: #fffbeb;
+
+    --color-orange-50: #2c1a0e;
+    --color-orange-100: #7c2d12;
+    --color-orange-800: #fed7aa;
+    --color-orange-900: #ffedd5;
+
+    --color-sky-50: #0c2233;
+    --color-sky-100: #0c4a6e;
+    --color-sky-900: #e0f2fe;
+    --color-blue-100: #1e3a8a;
+    --color-blue-900: #dbeafe;
+  }
+
+  html[data-tema="escuro"] .bg-white {
+    background-color: var(--superficie);
+  }
+  html[data-tema="escuro"] .bg-white\/80,
+  html[data-tema="escuro"] .bg-white\/90,
+  html[data-tema="escuro"] .bg-white\/95 {
+    background-color: color-mix(in srgb, var(--superficie) 90%, transparent);
+  }
+  /* botões e selos com fundo da marca: continuam em verde-petróleo escuro, com texto branco */
+  html[data-tema="escuro"] .bg-marca-600,
+  html[data-tema="escuro"] .bg-marca-700,
+  html[data-tema="escuro"] .bg-marca-800 {
+    background-color: #0f766e;
+  }
+  html[data-tema="escuro"] .hover\:bg-marca-800:hover,
+  html[data-tema="escuro"] .hover\:bg-marca-700:hover {
+    background-color: #115e59;
+  }
+  html[data-tema="escuro"] .bg-marca-700 .text-white,
+  html[data-tema="escuro"] .bg-marca-700.text-white {
+    color: #fff;
+  }
+
+  /* gráficos e mapas em SVG: textos, grades e fundos neutros */
+  html[data-tema="escuro"] svg [fill="#334155"],
+  html[data-tema="escuro"] svg [fill="#475569"],
+  html[data-tema="escuro"] svg [fill="#64748b"],
+  html[data-tema="escuro"] svg [fill="#1e293b"],
+  html[data-tema="escuro"] svg [fill="#0f172a"],
+  html[data-tema="escuro"] .recharts-cartesian-axis-tick-value,
+  html[data-tema="escuro"] .recharts-label,
+  html[data-tema="escuro"] .recharts-text {
+    fill: var(--color-suave);
+  }
+  html[data-tema="escuro"] svg [stroke="#e2e8f0"],
+  html[data-tema="escuro"] svg [stroke="#cbd5e1"],
+  html[data-tema="escuro"] svg [stroke="#f1f5f9"],
+  html[data-tema="escuro"] .recharts-cartesian-grid line,
+  html[data-tema="escuro"] .recharts-cartesian-axis-line,
+  html[data-tema="escuro"] .recharts-cartesian-axis-tick-line {
+    stroke: var(--color-borda);
+  }
+  html[data-tema="escuro"] svg [fill="#e2e8f0"],
+  html[data-tema="escuro"] svg [fill="#f1f5f9"],
+  html[data-tema="escuro"] svg [fill="#cbd5e1"] {
+    fill: var(--color-borda);
+  }
+  html[data-tema="escuro"] svg:not([data-logo]) [fill="#ffffff"],
+  html[data-tema="escuro"] svg:not([data-logo]) [fill="#fff"],
+  html[data-tema="escuro"] svg:not([data-logo]) [fill="white"] {
+    fill: var(--superficie);
+  }
+  html[data-tema="escuro"] svg:not([data-logo]) [stroke="#ffffff"],
+  html[data-tema="escuro"] svg:not([data-logo]) [stroke="#fff"],
+  html[data-tema="escuro"] svg:not([data-logo]) [stroke="white"] {
+    stroke: var(--superficie);
+  }
+  html[data-tema="escuro"] .recharts-default-tooltip {
+    background-color: var(--superficie) !important;
+    border-color: var(--color-borda) !important;
+    color: var(--color-texto);
+  }
+  html[data-tema="escuro"] .recharts-tooltip-cursor {
+    fill: rgb(148 163 184 / 0.12);
+  }
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
+import { BotaoTema } from "@/components/BotaoTema";
 import { GRUPOS, TEMAS } from "@/lib/temas";
 import { Logo } from "./Logo";
 
@@ -65,7 +66,7 @@ export function Cabecalho() {
 
         {/* Computador: grupos com menu suspenso */}
         <nav ref={nav} aria-label="Principal" className="hidden xl:block">
-          <ul className="flex items-center gap-1 text-[0.95rem]">
+          <ul className="flex items-center gap-0.5 text-[0.95rem]">
             {GRUPOS.map((g) => {
               const temas = temasDo(g);
               const algumAtivo = temas.some((t) => ativo(t.href));
@@ -78,7 +79,7 @@ export function Cabecalho() {
                     aria-expanded={estaAberto}
                     aria-controls={id}
                     onClick={() => setGrupoAberto(estaAberto ? null : g)}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(algumAtivo)}`}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(algumAtivo)}`}
                   >
                     {g}
                     <ChevronDown
@@ -115,7 +116,7 @@ export function Cabecalho() {
                   href={l.href}
                   onClick={fechar}
                   aria-current={ativo(l.href) ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-lg px-3 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(ativo(l.href))}`}
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-2 font-medium hover:bg-marca-50 hover:text-marca-800 ${classeAtivo(ativo(l.href))}`}
                 >
                   {l.rotulo}
                 </Link>
@@ -124,21 +125,24 @@ export function Cabecalho() {
           </ul>
         </nav>
 
-        {/* Celular: botão de menu */}
-        <button
-          type="button"
-          onClick={() => setAberto((a) => !a)}
-          aria-expanded={aberto}
-          aria-controls="menu-celular"
-          className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto xl:hidden"
-        >
-          {aberto ? (
-            <X size={20} aria-hidden="true" />
-          ) : (
-            <Menu size={20} aria-hidden="true" />
-          )}
-          Menu
-        </button>
+        <div className="flex items-center gap-2">
+          <BotaoTema />
+          {/* Celular: botão de menu */}
+          <button
+            type="button"
+            onClick={() => setAberto((a) => !a)}
+            aria-expanded={aberto}
+            aria-controls="menu-celular"
+            className="inline-flex items-center gap-2 rounded-lg border border-borda px-3 py-2 font-semibold text-texto xl:hidden"
+          >
+            {aberto ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <Menu size={20} aria-hidden="true" />
+            )}
+            Menu
+          </button>
+        </div>
       </div>
 
       {aberto && (
