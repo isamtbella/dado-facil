@@ -122,6 +122,9 @@ def _treinar(X: pd.DataFrame, y: pd.Series):
     erros = y[ok].to_numpy(float) - modelo.predict(X[ok].to_numpy(float))
     modelo.faixa_ = tuple(float(np.percentile(erros, p)) for p in PERCENTIS)
     modelo.colunas_ = list(X.columns)
+    # a previsão não sai da maior subida/descida vista no treino: dados estranhos (saltos de régua,
+    # telemetria com erro) faziam a reta extrapolar dezenas de metros
+    modelo.limites_ = (float(y[ok].min()), float(y[ok].max()))
     return modelo
 
 
@@ -149,7 +152,7 @@ class Previsor:
         for modelo, linhas_m in ((self.com, usar_com), (self.sem, ~usar_com & X[self.base].notna().all(axis=1))):
             if modelo is None or not linhas_m.any():
                 continue
-            p = modelo.predict(X.loc[linhas_m, modelo.colunas_].to_numpy(float))
+            p = np.clip(modelo.predict(X.loc[linhas_m, modelo.colunas_].to_numpy(float)), *modelo.limites_)
             saida.loc[linhas_m[linhas_m].index, "previsto"] = p * self.escala
             saida.loc[linhas_m[linhas_m].index, "baixo"] = (p + modelo.faixa_[0]) * self.escala
             saida.loc[linhas_m[linhas_m].index, "alto"] = (p + modelo.faixa_[1]) * self.escala
@@ -276,18 +279,19 @@ def exportar_de(meta: pd.DataFrame, series: dict[int, pd.DataFrame]) -> dict[str
         if not vs:
             continue
         chaves = ("modelo", "fica_igual", "tendencia", "epoca")
-        soma = {k: float(np.mean([v["erro_cm"][k] for v in vs])) for k in chaves}
+        # mediana entre as estações: umas poucas estações com dados estranhos não dominam o número
+        tipico = {k: float(np.median([v["erro_cm"][k] for v in vs])) for k in chaves}
         geral[str(h)] = {
             "estacoes": len(vs),
             "publicadas": sum(v["publica"] for v in vs),
-            "erro_medio_cm": {k: round(x, 1) for k, x in soma.items()},
+            "erro_tipico_cm": {k: round(x, 1) for k, x in tipico.items()},
             "cobertura": round(float(np.mean([v["cobertura"] for v in vs])), 1),
         }
     g7 = geral.get("7", {})
     if g7:
         log.info(
             "Laboratório (rios): %d de %d estações com previsão de 7 dias; erro %.0f cm (fica igual %.0f cm)",
-            g7["publicadas"], g7["estacoes"], g7["erro_medio_cm"]["modelo"], g7["erro_medio_cm"]["fica_igual"],
+            g7["publicadas"], g7["estacoes"], g7["erro_tipico_cm"]["modelo"], g7["erro_tipico_cm"]["fica_igual"],
         )  # fmt: skip
     return {
         "laboratorio/rios.json": {

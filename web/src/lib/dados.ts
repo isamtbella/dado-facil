@@ -847,7 +847,11 @@ export type ModeloRios = {
   modelo: string;
   horizontes: number[];
   criterio: { ganho_minimo: number; min_anos_teste: number; percentis_faixa: [number, number] };
-  validacao: Record<string, { estacoes: number; publicadas: number; erro_medio_cm: ErrosRio; cobertura: number }>;
+  validacao: Record<
+    string,
+    // erro_tipico_cm: mediana entre as estações; erro_medio_cm: média (arquivos até 11/12/2026)
+    { estacoes: number; publicadas: number; erro_tipico_cm?: ErrosRio; erro_medio_cm?: ErrosRio; cobertura: number }
+  >;
   estacoes: Record<string, EstacaoModeloRio>;
 };
 /** Volta null enquanto o modelo ainda não foi treinado. */

@@ -187,6 +187,7 @@ export function PrevisaoRios({ modelo }: { modelo: ModeloRios }) {
   ];
   const g7 = modelo.validacao["7"];
   const g14 = modelo.validacao["14"];
+  const erros = g7?.erro_tipico_cm ?? g7?.erro_medio_cm;
   const nome = `${e.rio} em ${e.municipio}`;
 
   return (
@@ -402,7 +403,7 @@ export function PrevisaoRios({ modelo }: { modelo: ModeloRios }) {
         </p>
       </section>
 
-      {g7 && (
+      {g7 && erros && (
         <section
           aria-labelledby="geral"
           className="rounded-2xl border border-borda bg-white p-6 sm:p-8"
@@ -432,13 +433,12 @@ export function PrevisaoRios({ modelo }: { modelo: ModeloRios }) {
             bem.
           </p>
           <p className="mt-3 text-base text-suave">
-            Na média de todas as estações, em 7 dias: o modelo erra{" "}
-            {numero(g7.erro_medio_cm.modelo)} cm; &ldquo;fica igual&rdquo;,{" "}
-            {numero(g7.erro_medio_cm.fica_igual)} cm; &ldquo;segue a
-            tendência&rdquo;, {numero(g7.erro_medio_cm.tendencia)} cm; e
-            &ldquo;faz o que costuma&rdquo;, {numero(g7.erro_medio_cm.epoca)}{" "}
-            cm. Ou seja: a maior parte do acerto vem de saber o que o rio
-            costuma fazer em cada época.
+            Na estação típica (a do meio da lista, entre todas), em 7 dias: o
+            modelo erra {numero(erros.modelo)} cm; &ldquo;fica igual&rdquo;,{" "}
+            {numero(erros.fica_igual)} cm; &ldquo;segue a tendência&rdquo;,{" "}
+            {numero(erros.tendencia)} cm; e &ldquo;faz o que costuma&rdquo;,{" "}
+            {numero(erros.epoca)} cm. Ou seja: a maior parte do acerto vem de
+            saber o que o rio costuma fazer em cada época.
           </p>
         </section>
       )}

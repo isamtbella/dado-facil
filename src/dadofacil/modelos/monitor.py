@@ -95,8 +95,9 @@ def _medidas(destino: Path) -> dict[str, dict]:
         v7, v14 = d["validacao"]["7"], d["validacao"].get("14", {})
         saida["rios"] = {
             "referencia": d["data_ref"],
-            "erro_7_dias_cm": v7["erro_medio_cm"]["modelo"],
-            "erro_fica_igual_7_dias_cm": v7["erro_medio_cm"]["fica_igual"],
+            # erro típico (mediana entre as estações); até 11/12/2026 era a média, puxada por poucas estações
+            "erro_7_dias_cm": (v7.get("erro_tipico_cm") or v7["erro_medio_cm"])["modelo"],
+            "erro_fica_igual_7_dias_cm": (v7.get("erro_tipico_cm") or v7["erro_medio_cm"])["fica_igual"],
             "estacoes_com_previsao_7": v7["publicadas"],
             "estacoes_com_previsao_14": v14.get("publicadas"),
         }
