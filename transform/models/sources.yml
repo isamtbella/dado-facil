@@ -20,6 +20,8 @@ sources:
         description: Nível do rio por dia, em cm (histórico de cotas e média diária da telemetria), ANA.
       - name: calor
         description: Temperatura diária nas capitais (Open-Meteo), histórico ERA5 e previsão, em °C.
+      - name: igpm
+        description: IGP-M (FGV) por mês, variação em % (Banco Central, SGS 189).
       - name: salario_minimo
         description: Salário mínimo nacional por mês (Banco Central, SGS 1619).
       - name: moradia_bcb

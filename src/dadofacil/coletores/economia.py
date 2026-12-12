@@ -36,8 +36,13 @@ COLUNAS_DOLAR = ["data", "valor"]
 COLUNAS_IPCA = ["periodo", "variavel", "valor"]
 # Salário mínimo nacional (SGS 1619), um valor por mês: entra na página Custo de vida
 # (o atalho "ultimos/N" da API só aceita até 20 valores; por isso o período vai por datas)
-URL_SALARIO = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial={inicio}&dataFinal={fim}"
+URL_SALARIO = (
+    "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial={inicio}&dataFinal={fim}"
+)
 COLUNAS_SALARIO = ["data", "valor"]
+# IGP-M (FGV, SGS 189): variação no mês, em %; é o índice de reajuste de muitos contratos de aluguel
+URL_IGPM = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.189/dados?formato=json&dataInicial={inicio}&dataFinal={fim}"
+COLUNAS_IGPM = ["data", "valor"]
 
 
 def _get_json(url: str):
@@ -129,6 +134,24 @@ def _baixar_salario() -> pd.DataFrame:
     return df
 
 
+def _baixar_igpm() -> pd.DataFrame:
+    hoje = date.today()
+    inicio = date(hoje.year - 4, 1, 1)
+    url = URL_IGPM.format(inicio=inicio.strftime("%d/%m/%Y"), fim=hoje.strftime("%d/%m/%Y"))
+    df = ler_dolar(_get_json(url))
+    log.info("IGP-M: %d meses, até %s", len(df), df["data"].max() if len(df) else "-")
+    return df
+
+
+def _igpm() -> pd.DataFrame:
+    """Extra, como o salário mínimo: se falhar sem cache, o resto da economia segue."""
+    try:
+        return _com_cache("igpm", _baixar_igpm, "API do Banco Central (IGP-M)")
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        log.warning("IGP-M indisponível: %s", e)
+        return pd.DataFrame(columns=COLUNAS_IGPM)
+
+
 def _salario() -> pd.DataFrame:
     """O salário mínimo é um extra: se a API e o cache falharem, o dólar e o IPCA seguem normalmente."""
     try:
@@ -143,6 +166,7 @@ def coletar() -> dict[str, pd.DataFrame]:
         "dolar": _com_cache("dolar", _baixar_dolar, "API do Banco Central (dólar)"),
         "ipca_historico": _com_cache("ipca_historico", _baixar_ipca, "API do IBGE (IPCA histórico)"),
         "salario_minimo": _salario(),
+        "igpm": _igpm(),
     }
 
 

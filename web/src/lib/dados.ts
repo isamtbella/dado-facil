@@ -787,6 +787,13 @@ export type DolarInflacao = {
     grupos_mes: { ano: number; mes: number; rotulo: string } | null;
     grupos: Record<string, { nome: string; geral_12m: number | null; grupos: [string, string, number, number | null][] }>;
   };
+  aluguel?: DadosAluguel | null;
+};
+// índices de reajuste mês a mês ([mês "2026-10", variação %]) e aluguel residencial no IPCA de cada região
+export type DadosAluguel = {
+  igpm: [string, number][];
+  ipca: [string, number][];
+  regioes: { local: string; nome: string; mes: string; var_12m: number }[];
 };
 export const lerDolarInflacao = () => ler<DolarInflacao>("economia/dolar_inflacao.json");
 

@@ -88,6 +88,7 @@ MODULOS: dict[str, tuple[dict[str, list[str]], Coletor, Coletor]] = {
             "dolar": economia.COLUNAS_DOLAR,
             "ipca_historico": economia.COLUNAS_IPCA,
             "salario_minimo": economia.COLUNAS_SALARIO,
+            "igpm": economia.COLUNAS_IGPM,
         },
         economia.coletar,
         amostra.gerar_economia,

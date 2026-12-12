@@ -23,6 +23,8 @@ const EXEMPLOS = [
   "Quanto foi desmatado em Rondônia este ano?",
   "Onde tem posto de saúde em Ji-Paraná?",
   "Onde tem Farmácia Popular em Rio Branco?",
+  "Quanto vai subir meu aluguel pelo IGP-M?",
+  "Tem muita casa vazia em Porto Velho?",
 ];
 const MOSTRAR = 6;
 

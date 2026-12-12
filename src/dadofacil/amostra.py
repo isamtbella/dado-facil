@@ -282,6 +282,7 @@ def gerar_emprego(seed: int = 3, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.Da
 
 LOCAIS_IPCA_EXEMPLO = {"BR": "Brasil", "1501": "Belém - PA", "1200401": "Rio Branco - AC", "3501": "São Paulo - SP"}
 CATEGORIAS_IPCA_EXEMPLO = [
+    "2101001.Aluguel residencial",
     "Índice geral", "1.Alimentação e bebidas", "11.Alimentação no domicílio", "12.Alimentação fora do domicílio",
     "1101.Cereais, leguminosas e oleaginosas", "1101002.Arroz", "1101051.Feijão - carioca (rajado)",
     "1103003.Batata-inglesa", "1103028.Tomate", "1105.Frutas", "1105010.Banana - prata", "1107.Carnes",
@@ -543,6 +544,14 @@ def gerar_economia(seed: int = 21, hoje: date = HOJE_QUEIMADAS) -> dict[str, pd.
         "dolar": pd.DataFrame(dias),
         "ipca_historico": pd.DataFrame(linhas),
         "salario_minimo": pd.DataFrame(salario),
+        "igpm": pd.DataFrame(
+            [
+                {"data": f"{a}-{m:02d}-01", "valor": round(((a * 12 + m) % 7 - 2.5) / 5, 2)}
+                for a in (2023, 2024, 2025, 2026)
+                for m in range(1, 13)
+                if (a, m) <= (hoje.year, hoje.month)
+            ]
+        ),
     }
 
 

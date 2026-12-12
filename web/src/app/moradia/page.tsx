@@ -3,8 +3,13 @@ import { ExternalLink } from "lucide-react";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { PainelMoradia } from "@/components/moradia/PainelMoradia";
+import { SecaoAluguel } from "@/components/moradia/SecaoAluguel";
 import { CALCULOS } from "@/lib/calculos";
-import { lerResumoDomicilios, lerResumoMoradia } from "@/lib/dados";
+import {
+  lerDolarInflacao,
+  lerResumoDomicilios,
+  lerResumoMoradia,
+} from "@/lib/dados";
 
 export const metadata: Metadata = {
   title:
@@ -14,10 +19,12 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaMoradia() {
-  const [resumo, domicilios] = await Promise.all([
+  const [resumo, domicilios, economia] = await Promise.all([
     lerResumoMoradia(),
     lerResumoDomicilios(),
+    lerDolarInflacao().catch(() => null),
   ]);
+  const aluguel = economia?.aluguel;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
@@ -41,6 +48,15 @@ export default async function PaginaMoradia() {
           Os dados desta página estão sendo preparados.
         </p>
       )}
+
+      {aluguel &&
+        (aluguel.igpm.length >= 12 ||
+          aluguel.ipca.length >= 12 ||
+          aluguel.regioes.length > 0) && (
+          <div className="mt-6">
+            <SecaoAluguel dados={aluguel} />
+          </div>
+        )}
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
@@ -82,8 +98,9 @@ export default async function PaginaMoradia() {
               vazias: <strong>Censos 2010 e 2022</strong>, do IBGE.
             </p>
             <p>
-              Não há dado aberto de preço de anúncios ou de aluguel por bairro
-              para todas as cidades; por isso esses números não aparecem aqui.
+              Aluguel: IGP-M (FGV) e IPCA (IBGE), pelo Banco Central e pelo
+              IBGE. Não há dado aberto do valor dos aluguéis ou dos anúncios por
+              cidade ou bairro; por isso esses valores não aparecem aqui.
             </p>
           </div>
           <a

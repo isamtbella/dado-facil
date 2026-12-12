@@ -359,6 +359,11 @@ export const CALCULOS: Record<string, Tema> = {
           "Custo médio do m² do SINAPI (IBGE e Caixa): materiais e mão de obra de uma obra padrão, sem terreno, por estado. A variação compara o último mês com o mesmo mês do ano anterior.",
       },
       {
+        titulo: "Reajuste do aluguel",
+        texto:
+          "Multiplica as variações mensais do índice escolhido (IGP-M da FGV ou IPCA do IBGE, pelo Banco Central e pelo IBGE) nos 12 meses publicados antes do mês do reajuste. Quanto os aluguéis subiram usa o item \"aluguel residencial\" do IPCA, acumulado em 12 meses, nos lugares onde o IBGE mede a inflação.",
+      },
+      {
         titulo: "Casas vazias",
         texto:
           "Domicílios particulares vagos (sem morador no dia da visita do recenseador) divididos por todos os domicílios particulares, nos Censos 2010 e 2022. Os de uso ocasional (temporada, fim de semana) são contados à parte. Um domicílio vago pode estar à venda, para alugar, em reforma, em inventário ou fechado por outro motivo: o Censo não separa esses casos.",

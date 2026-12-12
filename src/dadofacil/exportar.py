@@ -555,7 +555,43 @@ def _economia(con: duckdb.DuckDBPyConnection) -> dict:
             "dolar": dolar,
             "ipca": ipca,
             "salario_minimo": _salario_minimo(con),
+            "aluguel": _aluguel(con),
         }
+    }
+
+
+def _aluguel(con: duckdb.DuckDBPyConnection) -> dict | None:
+    """Índices de reajuste (IGP-M e IPCA, mês a mês) e quanto os aluguéis subiram no IPCA de cada região."""
+
+    def serie(sql: str) -> list:
+        try:
+            return [[d.strftime("%Y-%m"), _arred(v, 2)] for d, v in con.execute(sql).fetchall() if v is not None]
+        except duckdb.Error:  # tabela ainda não existe (antes da primeira coleta)
+            return []
+
+    igpm = serie("select data, var_mes from staging.stg_igpm order by data")[-48:]
+    ipca = serie("select mes, var_mes from staging.stg_ipca_historico order by mes")[-48:]
+    try:
+        regioes = con.execute(
+            """
+            select local, local_nome, mes, valor from staging.stg_ipca
+            where variavel = '12m' and lower(categoria) = 'aluguel residencial'
+            qualify mes = max(mes) over (partition by local)
+            order by local_nome
+            """
+        ).fetchall()
+    except duckdb.Error:
+        regioes = []
+    if not (igpm or ipca or regioes):
+        return None
+    return {
+        "igpm": igpm,
+        "ipca": ipca,
+        "regioes": [
+            {"local": loc, "nome": nome, "mes": m.strftime("%Y-%m"), "var_12m": _arred(v, 2)}
+            for loc, nome, m, v in regioes
+            if v is not None
+        ],
     }
 
 
