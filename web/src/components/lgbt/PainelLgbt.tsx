@@ -213,6 +213,13 @@ export function PainelLgbt({ resumo }: { resumo: ResumoLgbt }) {
         Uma denúncia não é um caso confirmado, e muita violência não chega a ser
         denunciada: os números sobem quando mais gente conhece o canal.
       </p>
+      {resumo.meses != null && resumo.meses < 12 && (
+        <p className="mt-2 max-w-3xl text-sm text-suave">
+          O período tem {resumo.meses} {resumo.meses === 1 ? "mês" : "meses"}, e
+          não 12, porque parte dos arquivos do Disque 100 não pôde ser baixada
+          nesta atualização.
+        </p>
+      )}
       {b && (
         <Detalhe
           key={uf}

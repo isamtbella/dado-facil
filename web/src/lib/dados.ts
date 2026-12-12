@@ -1116,5 +1116,5 @@ export type BlocoLgbt = {
   cenario: [string, number][];
   relacao: [string, number][];
 };
-export type ResumoLgbt = { fonte: string; de: string; ate: string; brasil: BlocoLgbt; ufs: Record<string, BlocoLgbt> };
+export type ResumoLgbt = { fonte: string; de: string; ate: string; meses?: number; brasil: BlocoLgbt; ufs: Record<string, BlocoLgbt> };
 export const lerLgbt = () => ler<ResumoLgbt>("lgbt/resumo.json").catch(() => null);

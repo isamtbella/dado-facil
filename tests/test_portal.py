@@ -2341,6 +2341,10 @@ def test_lgbt_conta_denuncias_sem_repetir_linhas():
         ["Gay", 1],
     ]
     assert dict(ro["relacao"]) == {"Pai": 1, "Mãe": 1}
+    # um arquivo de fora deixa um buraco: o período para nele
+    buraco = [cab, linhas[1].replace("2025-03", "2024-11"), linhas[3]]
+    p = d.montar([d.resumir_linhas(buraco)], {})
+    assert p["de"] == "2025-04" and p["meses"] == 1
     assert d.links('<a href="/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024">x</a>') == [
         "https://www.gov.br/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024"
     ]

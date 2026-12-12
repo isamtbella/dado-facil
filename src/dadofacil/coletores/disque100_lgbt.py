@@ -139,6 +139,11 @@ def _ler_url(url: str):
     return resposta, leitor
 
 
+def _mes_antes(mes: str) -> str:
+    a, m = map(int, mes.split("-"))
+    return f"{a - 1}-12" if m == 1 else f"{a}-{m - 1:02d}"
+
+
 def montar(resumos: list[dict], populacao: dict[str, int]) -> dict:
     """Junta os arquivos: denúncias por mês e estado, e os últimos 12 meses completos."""
     meses: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
@@ -156,8 +161,14 @@ def montar(resumos: list[dict], populacao: dict[str, int]) -> dict:
         raise RuntimeError("Nenhuma denúncia do grupo LGBTQIA+ foi lida")
     hoje = dt.date.today().strftime("%Y-%m")
     ate = max(m for m in todos if m < hoje)  # o mês corrente ainda está aberto
-    a, mm = map(int, ate.split("-"))
-    de = f"{a - 1}-{mm + 1:02d}" if mm < 12 else f"{a}-01"
+    # período: até 12 meses seguidos com dados; se um arquivo ficou de fora, para no buraco
+    presentes = set(todos)
+    de = ate
+    for _ in range(11):
+        anterior = _mes_antes(de)
+        if anterior not in presentes:
+            break
+        de = anterior
     serie_meses = [m for m in todos if m <= ate]
 
     def bloco(ufs: list[str], pop: int | None) -> dict:
@@ -172,7 +183,7 @@ def montar(resumos: list[dict], populacao: dict[str, int]) -> dict:
             return sorted(([v, n] for v, n in soma.items() if n), key=lambda x: -x[1])
 
         return {
-            "denuncias_12m": len(doze),
+            "denuncias_12m": len(doze),  # no período de/ate (até 12 meses)
             "por_100mil": round(100_000 * len(doze) / pop, 2) if pop else None,
             "serie": [[m, len(hs)] for m, hs in por_mes.items()],
             "orientacao": dist("orientacao"),
@@ -181,8 +192,10 @@ def montar(resumos: list[dict], populacao: dict[str, int]) -> dict:
         }
 
     ufs = sorted(meses)
+    n_meses = len([m for m in serie_meses if de <= m <= ate])
     return {
         "fonte": "Ministério dos Direitos Humanos e da Cidadania, Disque 100 (Ouvidoria Nacional de Direitos Humanos)",
+        "meses": n_meses,
         "de": de,
         "ate": ate,
         "brasil": bloco(ufs, sum(populacao.values()) or None),
