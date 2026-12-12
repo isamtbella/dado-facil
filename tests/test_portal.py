@@ -2136,8 +2136,9 @@ def test_prisoes_le_sisdepen_separa_domiciliar_e_federal():
     assert r["RO"] == {"presos": 150, "domiciliar": 30, "vagas": 130, "provisorios": 25}
     assert r["BR"]["presos"] == 157  # a federal entra só no Brasil
 
-    html = '<a href="https://x/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file">'
-    assert sisdepen.links(html) == {19: ("2025/2", "https://x/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file")}
+    html = '<a href="/senappen/b/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file">'
+    url = "https://www.gov.br/senappen/b/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file"
+    assert sisdepen.links(html) == {19: ("2025/2", url)}
 
     ciclos = {"2024/2": r, "2025/1": r, "2025/2": r}
     m = sisdepen.montar(ciclos, {"RO": 1_500_000})

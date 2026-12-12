@@ -21,6 +21,7 @@ import io
 import json
 import logging
 import re
+import urllib.parse
 
 import pandas as pd
 
@@ -45,6 +46,7 @@ def links(html: str) -> dict[int, tuple[str, str]]:
     """{ciclo: (referência "2025/2", url do .csv)} a partir da página de bases de dados."""
     saida = {}
     for url in re.findall(r'href="([^"]+?\.csv/@@download/file)"', html):
+        url = urllib.parse.urljoin(PAGINA, url)  # a página às vezes traz o endereço sem o domínio
         m = re.search(r"/(\d+)o-ciclo-base-de-dados-(\d{4})-(\d)-semestre", url)
         if m:
             saida.setdefault(int(m.group(1)), (f"{m.group(2)}/{m.group(3)}", url))
@@ -95,6 +97,8 @@ def resumir(df: pd.DataFrame) -> dict[str, dict]:
 def montar(ciclos: dict[str, dict[str, dict]], populacao: dict[str, int]) -> dict:
     """ciclos: {"2025/2": resumir(...)}; populacao: {UF: moradores no Censo 2022}."""
     refs = sorted(ciclos)
+    if not refs:
+        raise RuntimeError("Nenhum ciclo do SISDEPEN foi lido (veja os avisos acima)")
     ultima = refs[-1]
     pop_br = sum(populacao.values()) or None
 
