@@ -442,6 +442,28 @@ export type IndicadorComparacao = {
 export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
 export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
 
+// ---- Prisões (SISDEPEN) ----
+export type BlocoPrisoes = {
+  presos: number;
+  domiciliar: number;
+  vagas: number;
+  provisorios: number;
+  por_vaga: number | null;
+  deficit: number;
+  pct_provisorios: number | null;
+  por_100mil: number | null;
+  presos_ano_antes: number | null;
+  serie: [string, number, number, number][]; // [semestre "2025/2", presos, vagas, provisórios]
+};
+export type ResumoPrisoes = {
+  fonte: string;
+  referencia: string;
+  ciclos: string[];
+  brasil: BlocoPrisoes;
+  ufs: Record<string, BlocoPrisoes>;
+};
+export const lerPrisoes = () => ler<ResumoPrisoes>("prisoes/resumo.json").catch(() => null);
+
 // ---- Custo de vida (junta os outros temas) ----
 export type ItemCustoVida = {
   id: "gasolina" | "etanol" | "glp" | "luz" | "mercado" | "imovel";

@@ -20,6 +20,7 @@ import {
   lerResumoDesmatamento,
   lerResumoMoradia,
   lerCustoVida,
+  lerPrisoes,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -42,6 +43,7 @@ import type {
   ResumoDesmatamento,
   ResumoMoradia,
   ResumoCustoVida,
+  ResumoPrisoes,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -118,6 +120,16 @@ function resumoCalor(c: CapitalCalor): Resumo | null {
     onde: c.capital,
     destaque: `${numero(hoje.tmax)} °C de máxima${hoje.tmin != null ? `, ${numero(hoje.tmin)} °C de mínima` : ""}`,
     detalhe: [hoje.sensacao != null ? `sensação de ${numero(hoje.sensacao)} °C` : "", aviso].filter(Boolean).join(" · "),
+  };
+}
+
+function resumoPrisoes(onde: string, d: ResumoPrisoes, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.presos) return null;
+  return {
+    onde,
+    destaque: `${numero(b.presos)} pessoas presas`,
+    detalhe: b.por_vaga != null ? `${numero(b.por_vaga, 2)} por vaga` : "",
   };
 }
 
@@ -205,7 +217,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -231,6 +243,7 @@ export default async function Inicio() {
       lerResumoDesmatamento(),
       lerResumoMoradia(),
       lerCustoVida(),
+      lerPrisoes(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -417,6 +430,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(prisoes
+      ? [
+          {
+            href: "/sociedade/prisoes/",
+            categoria: "Sociedade",
+            titulo: "Pessoas privadas de liberdade",
+            icone: "prisoes" as const,
+            dataDados: `${prisoes.referencia.slice(-1)}º semestre de ${prisoes.referencia.slice(0, 4)}`,
+            brasil: resumoPrisoes("Brasil", prisoes, null)!,
+            porUf: porUf((uf) => resumoPrisoes(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, prisoes, uf)),
           },
         ]
       : []),

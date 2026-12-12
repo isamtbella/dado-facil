@@ -20,6 +20,7 @@ import type {
 } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { dataBR, numero } from "@/lib/formato";
+import { corTexto } from "@/lib/cores";
 
 const COR_MAX = "#c2410c";
 const COR_MIN = "#0369a1";
@@ -403,13 +404,13 @@ export function PainelTemperatura({ dados }: { dados: CalorCapitais }) {
               </p>
               <p
                 className="mt-1 text-2xl font-bold tabular-nums"
-                style={{ color: COR_MAX }}
+                style={{ color: corTexto(COR_MAX) }}
               >
                 {graus(d.tmax)}
               </p>
               <p
                 className="text-base font-semibold tabular-nums"
-                style={{ color: COR_MIN }}
+                style={{ color: corTexto(COR_MIN) }}
               >
                 {graus(d.tmin)}
               </p>

@@ -3,6 +3,7 @@ import type { GrupoEmprego } from "@/lib/dados";
 import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO } from "./GraficoSaldo";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
+import { corTexto } from "@/lib/cores";
 
 const NOMES: Record<string, string> = {
   homem: "Homens",
@@ -47,7 +48,7 @@ function Grupos({ grupos, titulo, extra }: { grupos: GrupoEmprego[]; titulo: str
               {numero((100 * g.admissoes) / total, 1)}% das contratações · saldo{" "}
               <span
                 className="tabular-nums"
-                style={{ color: g.saldo > 0 ? COR_POSITIVO : g.saldo < 0 ? COR_NEGATIVO : undefined }}
+                style={{ color: corTexto(g.saldo > 0 ? COR_POSITIVO : g.saldo < 0 ? COR_NEGATIVO : undefined) }}
               >
                 {sinal(g.saldo)}
               </span>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Briefcase, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, House, Pill, Plane, Receipt, ShoppingBasket, Stethoscope, Thermometer, Trees, Wallet, Waves, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, House, Pill, Plane, Receipt, ShoppingBasket, Stethoscope, Thermometer, Landmark, Trees, Wallet, Waves, Zap } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
 import { GRUPOS, grupoTema } from "@/lib/temas";
 
@@ -31,7 +31,8 @@ export type CardTema = {
     | "calor"
     | "desmatamento"
     | "moradia"
-    | "custo";
+    | "custo"
+    | "prisoes";
   dataDados: string;
   brasil: Resumo;
   porUf: Record<string, Resumo>;
@@ -56,6 +57,7 @@ const ICONES = {
   desmatamento: Trees,
   moradia: House,
   custo: Wallet,
+  prisoes: Landmark,
   economia: CircleDollarSign,
 };
 

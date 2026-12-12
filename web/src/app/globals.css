@@ -49,6 +49,11 @@ body {
   }
 }
 
+/* Listas de escolha com nomes longos não passam da largura da tela (celular e zoom de 400%) */
+select {
+  max-width: 100%;
+}
+
 /* Foco visível para quem navega pelo teclado */
 :focus-visible {
   outline: 3px solid var(--color-marca-600);
@@ -167,6 +172,14 @@ body {
     --color-sky-900: #e0f2fe;
     --color-blue-100: #1e3a8a;
     --color-blue-900: #dbeafe;
+
+    /* versões claras das cores de texto escritas nos componentes (lib/cores.ts) */
+    --t-0f766e: #2dd4bf;
+    --t-c2410c: #fb923c;
+    --t-0369a1: #38bdf8;
+    --t-14532d: #86efac;
+    --t-713f12: #fde047;
+    --t-7f1d1d: #fca5a5;
   }
 
   html[data-tema="escuro"] .bg-white {

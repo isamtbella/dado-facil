@@ -14,6 +14,7 @@ import { numero } from "@/lib/formato";
 import { COR_NEGATIVO, COR_POSITIVO, GraficoSaldo } from "./GraficoSaldo";
 import { PerfilContratados } from "./PerfilContratados";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
+import { corTexto } from "@/lib/cores";
 
 const sinal = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${numero(v)}`);
 const moeda = (v: number | null) => (v == null ? "—" : `R$ ${numero(v)}`);
@@ -21,7 +22,7 @@ const moeda = (v: number | null) => (v == null ? "—" : `R$ ${numero(v)}`);
 function Saldo({ v }: { v: number | null }) {
   const cor = v == null || v === 0 ? undefined : v > 0 ? COR_POSITIVO : COR_NEGATIVO;
   return (
-    <span className="tabular-nums" style={{ color: cor }}>
+    <span className="tabular-nums" style={{ color: corTexto(cor) }}>
       {sinal(v)}
     </span>
   );

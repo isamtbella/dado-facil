@@ -213,8 +213,8 @@ function Calculadora({
         variação de cada item em 12 meses. Nada do que você digita sai do seu
         aparelho.
       </p>
-      <div className="mt-5 grid gap-8 lg:grid-cols-2">
-        <div className="space-y-4">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           {linhas.map((l) => (
             <label
               key={l.id}
@@ -239,47 +239,49 @@ function Calculadora({
           ))}
         </div>
         <div>
-          <table className="w-full text-left text-base">
-            <thead>
-              <tr className="border-b border-borda text-sm text-suave">
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Item
-                </th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">
-                  Há 12 meses
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">
-                  Hoje
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => (
-                <tr key={l.id} className="border-b border-borda">
-                  <th scope="row" className="py-2 pr-4 font-medium">
-                    {l.rotulo}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm sm:text-base">
+              <thead>
+                <tr className="border-b border-borda text-sm text-suave">
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Item
                   </th>
-                  <td className="py-2 pr-4 text-right tabular-nums">
-                    {reais(l.antes)}
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    Há 12 meses
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Hoje
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((l) => (
+                  <tr key={l.id} className="border-b border-borda">
+                    <th scope="row" className="py-2 pr-4 font-medium">
+                      {l.rotulo}
+                    </th>
+                    <td className="py-2 pr-4 text-right tabular-nums">
+                      {reais(l.antes)}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">
+                      {reais(l.hoje)}
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row" className="py-3 pr-4 text-lg font-semibold">
+                    Total por mês
+                  </th>
+                  <td className="py-3 pr-4 text-right text-lg font-semibold tabular-nums">
+                    {reais(totalAntes)}
                   </td>
-                  <td className="py-2 text-right tabular-nums">
-                    {reais(l.hoje)}
+                  <td className="py-3 text-right text-lg font-bold tabular-nums">
+                    {reais(totalHoje)}
                   </td>
                 </tr>
-              ))}
-              <tr>
-                <th scope="row" className="py-3 pr-4 text-lg font-semibold">
-                  Total por mês
-                </th>
-                <td className="py-3 pr-4 text-right text-lg font-semibold tabular-nums">
-                  {reais(totalAntes)}
-                </td>
-                <td className="py-3 text-right text-lg font-bold tabular-nums">
-                  {reais(totalHoje)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
           {variacao != null && (
             <div className="mt-4 rounded-xl bg-marca-50 p-4 text-base">
               <p>

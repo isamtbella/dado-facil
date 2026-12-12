@@ -340,6 +340,42 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    # ---- Sociedade
+    pri = _ler(destino, "prisoes/resumo.json")
+    if pri:
+        ref = pri.get("referencia", "")
+        quando = f"{ref[-1]}º semestre de {ref[:4]}" if ref else "SISDEPEN"
+        itens.append(
+            indicador(
+                "presos",
+                "Sociedade",
+                "Pessoas privadas de liberdade",
+                "Pessoas presas por 100 mil moradores (em cela)",
+                "por 100 mil",
+                "desc",
+                "com mais presos por morador",
+                "/sociedade/prisoes/",
+                quando,
+                {uf: b.get("por_100mil") for uf, b in pri.get("ufs", {}).items()},
+                casas=0,
+            )
+        )
+        itens.append(
+            indicador(
+                "lotacao",
+                "Sociedade",
+                "Lotação das unidades prisionais",
+                "Pessoas presas por vaga",
+                "por vaga",
+                "desc",
+                "com mais presos por vaga",
+                "/sociedade/prisoes/",
+                quando,
+                {uf: b.get("por_vaga") for uf, b in pri.get("ufs", {}).items()},
+                casas=2,
+            )
+        )
+
     # ---- Transporte
     rod = _ler(destino, "rodovias/resumo.json")
     if rod and pop:

@@ -2119,3 +2119,28 @@ def test_custo_de_vida_junta_os_temas_e_usa_a_regiao_mais_proxima(tmp_path):
     assert ro["luz"]["preco"] == 1.0 and ro["luz"]["var_12m"] == 5.3
     assert ro["mercado"]["var_12m"] == 3.0
     assert r["ufs"]["RO"]["ipca"] == {"regiao": "Rio Branco - AC", "proprio": False, "geral_12m": 5.2}
+
+
+def test_prisoes_le_sisdepen_separa_domiciliar_e_federal():
+    from dadofacil.coletores import sisdepen
+
+    cab = ";".join(["ciclo", *sisdepen.COLUNAS.values(), "Outra"])
+    linhas = [
+        cab,
+        '19;Cela física;Estadual;RO;100;20;80.0;10.0;"a;b"',
+        "19;Cela física;Estadual;RO;50;5;40.0;0.0;x",
+        "19;Domiciliar com monitoramento eletrônico;Estadual;RO;30;0;0.0;0.0;x",
+        "19;Cela física;Federal;RO;7;0;10.0;0.0;x",
+    ]
+    r = sisdepen.resumir(sisdepen.ler_csv("\n".join(linhas).encode("utf-8")))
+    assert r["RO"] == {"presos": 150, "domiciliar": 30, "vagas": 130, "provisorios": 25}
+    assert r["BR"]["presos"] == 157  # a federal entra só no Brasil
+
+    html = '<a href="https://x/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file">'
+    assert sisdepen.links(html) == {19: ("2025/2", "https://x/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file")}
+
+    ciclos = {"2024/2": r, "2025/1": r, "2025/2": r}
+    m = sisdepen.montar(ciclos, {"RO": 1_500_000})
+    ro = m["ufs"]["RO"]
+    assert ro["por_vaga"] == 1.15 and ro["deficit"] == 20 and ro["por_100mil"] == 10.0
+    assert ro["pct_provisorios"] == 16.7 and ro["presos_ano_antes"] == 150 and len(ro["serie"]) == 3

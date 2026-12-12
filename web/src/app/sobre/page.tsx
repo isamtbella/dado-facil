@@ -18,6 +18,7 @@ import {
   lerCalor,
   lerResumoDesmatamento,
   lerResumoMoradia,
+  lerPrisoes,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -44,7 +45,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -66,6 +67,7 @@ export default async function Sobre() {
       lerCalor(),
       lerResumoDesmatamento(),
       lerResumoMoradia(),
+      lerPrisoes(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -166,6 +168,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(prisoes
+      ? [
+          {
+            tema: "Pessoas privadas de liberdade",
+            href: "/sociedade/prisoes/",
+            fonte: "Senappen (SISDEPEN)",
+            ritmo: "semestral",
+            dados: `${prisoes.referencia.slice(-1)}º semestre de ${prisoes.referencia.slice(0, 4)}`,
+            modulo: "prisoes",
+            fixo: "Semestral, coleta manual",
+          },
+        ]
+      : []),
     ...(moradia
       ? [
           {

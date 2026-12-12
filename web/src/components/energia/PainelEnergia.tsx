@@ -76,7 +76,7 @@ export function PainelEnergia({ resumo, serie }: { resumo: ResumoEnergia; serie:
               </p>
               {atual.bandeira && <p className="mt-1 text-base text-suave">{SIGNIFICADO[atual.bandeira]}</p>}
               {proxima && (
-                <p className="mt-3 inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-base">
+                <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-base">
                   <Bandeirinha chave={proxima.bandeira} />
                   Já anunciada para {proxima.rotulo}: <strong>{proxima.nome.toLowerCase()}</strong>
                 </p>

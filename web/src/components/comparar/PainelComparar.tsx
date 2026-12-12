@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import type { ComparacaoEstados, IndicadorComparacao } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { numero } from "@/lib/formato";
+import { corTexto } from "@/lib/cores";
 
 const COR_A = "#0f766e";
 const COR_B = "#c2410c";
@@ -213,14 +214,14 @@ export function PainelComparar({ dados }: { dados: ComparacaoEstados }) {
                   <th
                     scope="col"
                     className="py-2 pr-4 font-medium"
-                    style={{ color: COR_A }}
+                    style={{ color: corTexto(COR_A) }}
                   >
                     {dados.estados[a]}
                   </th>
                   <th
                     scope="col"
                     className="py-2 font-medium"
-                    style={{ color: COR_B }}
+                    style={{ color: corTexto(COR_B) }}
                   >
                     {dados.estados[b]}
                   </th>
@@ -301,7 +302,7 @@ export function PainelComparar({ dados }: { dados: ComparacaoEstados }) {
                       <div key={uf}>
                         <span
                           className="block text-xs font-semibold"
-                          style={{ color: n ? COR_B : COR_A }}
+                          style={{ color: corTexto(n ? COR_B : COR_A) }}
                         >
                           {dados.estados[uf]}
                         </span>

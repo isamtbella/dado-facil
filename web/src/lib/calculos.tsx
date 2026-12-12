@@ -261,6 +261,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  prisoes: {
+    fonte: "Senappen, SISDEPEN: Levantamento Nacional de Informações Penitenciárias, uma planilha por semestre com os números de cada unidade prisional.",
+    itens: [
+      {
+        titulo: "Pessoas presas",
+        texto:
+          "Soma da população prisional das unidades com cela física do sistema estadual. Quem está em prisão domiciliar, com ou sem tornozeleira, é mostrado à parte.",
+      },
+      {
+        titulo: "Vagas e presos por vaga",
+        texto:
+          "Vagas são a capacidade informada pelas unidades (masculina e feminina). Presos por vaga divide as pessoas presas em cela pelas vagas; acima de 1, há mais pessoas do que lugares.",
+      },
+      {
+        titulo: "Por 100 mil moradores",
+        texto:
+          "Pessoas presas em cela divididas pela população do estado no Censo 2022, do IBGE, vezes 100 mil. Permite comparar estados de tamanhos diferentes.",
+      },
+      {
+        titulo: "Comparação com um ano antes",
+        texto:
+          "O último semestre contra o mesmo semestre do ano anterior. Mudanças na forma de preencher o formulário entre um ciclo e outro podem mexer nos números.",
+      },
+    ],
+  },
   custo_vida: {
     fonte: "Os dados das páginas de cada tema: ANP (combustíveis), ANEEL (tarifas de energia), IBGE (IPCA) e Banco Central (imóveis financiados e salário mínimo).",
     itens: [

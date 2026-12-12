@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { ModeloBandeira } from "@/lib/dados";
 import { dataBR, mesAno, numero } from "@/lib/formato";
+import { corTexto } from "@/lib/cores";
 
 const CORES: Record<string, { fundo: string; texto: string; nome: string }> = {
   verde: { fundo: "#16a34a", texto: "#14532d", nome: "Verde" },
@@ -128,7 +129,7 @@ export function SimuladorBandeira({ modelo }: { modelo: ModeloBandeira }) {
           <div>
             <p className="text-lg">
               A mais provável é a{" "}
-              <strong style={{ color: CORES[maisProvavel].texto }}>
+              <strong style={{ color: corTexto(CORES[maisProvavel].texto) }}>
                 {CORES[maisProvavel].nome.toLowerCase()}
               </strong>
               .

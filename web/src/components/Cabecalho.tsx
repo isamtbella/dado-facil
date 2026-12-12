@@ -36,8 +36,15 @@ export function Cabecalho() {
       if (nav.current && !nav.current.contains(e.target as Node))
         setGrupoAberto(null);
     };
-    const esc = (e: KeyboardEvent) =>
-      e.key === "Escape" && setGrupoAberto(null);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // devolve o foco ao botão do grupo (o link focado some com o menu)
+      const id = `grupo-${grupoAberto.replace(/\W+/g, "-")}`;
+      nav.current
+        ?.querySelector<HTMLElement>(`[aria-controls="${id}"]`)
+        ?.focus();
+      setGrupoAberto(null);
+    };
     document.addEventListener("mousedown", fora);
     document.addEventListener("keydown", esc);
     return () => {
@@ -51,14 +58,14 @@ export function Cabecalho() {
 
   return (
     <header className="border-b border-borda bg-white print:hidden">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 xl:max-w-7xl">
         <Link
           href="/"
           className="flex items-center gap-3 no-underline"
           onClick={fechar}
         >
           <Logo />
-          <span className="whitespace-nowrap text-xl leading-tight">
+          <span className="whitespace-nowrap text-xl leading-tight xl:max-[1439px]:sr-only">
             <strong className="font-bold text-marca-700">Dado</strong>{" "}
             <span className="font-normal text-texto">Fácil</span>
           </span>
@@ -140,7 +147,7 @@ export function Cabecalho() {
             ) : (
               <Menu size={20} aria-hidden="true" />
             )}
-            Menu
+            <span className="max-[359px]:sr-only">Menu</span>
           </button>
         </div>
       </div>

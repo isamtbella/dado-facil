@@ -29,7 +29,7 @@ export default async function PaginaLaboratorio() {
         </p>
       </header>
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {EXPERIMENTOS.map((e) => (
           <li key={e.href}>
             <Link
