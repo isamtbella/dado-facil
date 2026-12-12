@@ -2145,3 +2145,37 @@ def test_prisoes_le_sisdepen_separa_domiciliar_e_federal():
     ro = m["ufs"]["RO"]
     assert ro["por_vaga"] == 1.15 and ro["deficit"] == 20 and ro["por_100mil"] == 10.0
     assert ro["pct_provisorios"] == 16.7 and ro["presos_ano_antes"] == 150 and len(ro["serie"]) == 3
+
+
+def test_gastos_publicos_le_funcoes_e_natureza_da_dca():
+    from dadofacil.coletores import siconfi_gastos as g
+
+    liq = "Despesas Liquidadas"
+    ie = [
+        {"coluna": liq, "conta": "Despesas Exceto Intraorçamentárias", "valor": 1000.4, "populacao": 50},
+        {"coluna": liq, "conta": "10 - Saúde", "valor": 300},
+        {"coluna": liq, "conta": "10.301 - Atenção Básica", "valor": 200},  # subfunção: não soma de novo
+        {"coluna": liq, "conta": "12 - Educação", "valor": 400},
+        {"coluna": "Despesas Empenhadas", "conta": "12 - Educação", "valor": 999},
+        {"coluna": liq, "conta": "04 - Administração", "valor": 0},
+    ]
+    f = g.por_funcao(ie)
+    assert f == {"total": 1000, "pop": 50, "funcoes": {"10": 300, "12": 400}}
+    idd = [
+        {"coluna": liq, "cod_conta": "DO3.1.00.00.00.00", "valor": 500},
+        {"coluna": liq, "cod_conta": "DO4.4.00.00.00.00", "valor": 40},
+        {"coluna": liq, "cod_conta": "DO3.2.00.00.00.00", "valor": 10},
+        {"coluna": liq, "cod_conta": "DO4.6.00.00.00.00", "valor": 5},
+    ]
+    b = g.bloco({"ente": "Cidade", "populacao": 49}, ie, idd, [])
+    assert b["funcoes"] == {"12": 400, "10": 300} and b["investimentos"] == 40 and b["divida"] == 15
+    assert b["total_antes"] is None and g.bloco({"ente": "X"}, [], [], []) is None
+
+    resultado = {
+        11: {**b, "nome": "Rondônia", "uf": "RO", "esfera": "E", "capital": False},
+        1100205: {**b, "nome": "Porto Velho", "uf": "RO", "esfera": "M", "capital": True},
+    }
+    arq = g.montar(resultado, 2025)
+    assert set(arq) == {"gastos/resumo.json", "gastos/uf/RO.json"}
+    assert arq["gastos/resumo.json"]["capitais"]["RO"]["nome"] == "Porto Velho"
+    assert arq["gastos/uf/RO.json"]["municipios"][0]["codigo"] == 1100205

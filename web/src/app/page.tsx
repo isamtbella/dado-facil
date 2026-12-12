@@ -21,6 +21,7 @@ import {
   lerResumoMoradia,
   lerCustoVida,
   lerPrisoes,
+  lerGastos,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -44,6 +45,7 @@ import type {
   ResumoMoradia,
   ResumoCustoVida,
   ResumoPrisoes,
+  ResumoGastos,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -120,6 +122,17 @@ function resumoCalor(c: CapitalCalor): Resumo | null {
     onde: c.capital,
     destaque: `${numero(hoje.tmax)} °C de máxima${hoje.tmin != null ? `, ${numero(hoje.tmin)} °C de mínima` : ""}`,
     detalhe: [hoje.sensacao != null ? `sensação de ${numero(hoje.sensacao)} °C` : "", aviso].filter(Boolean).join(" · "),
+  };
+}
+
+function resumoGastos(onde: string, d: ResumoGastos, uf: string | null): Resumo | null {
+  const g = uf ? d.estados[uf] : null;
+  if (!g) return null;
+  const [f, v] = Object.entries(g.funcoes).sort((a, b) => b[1] - a[1])[0] ?? [];
+  return {
+    onde: `Governo de ${onde}`,
+    destaque: g.pop ? `R$ ${numero(g.total / g.pop)} por morador em ${d.exercicio}` : `${d.exercicio}`,
+    detalhe: f ? `maior área: ${(d.funcoes[f] ?? f).toLowerCase()} (${numero((100 * v) / g.total)}%)` : "",
   };
 }
 
@@ -217,7 +230,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -244,6 +257,7 @@ export default async function Inicio() {
       lerResumoMoradia(),
       lerCustoVida(),
       lerPrisoes(),
+      lerGastos(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -430,6 +444,23 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(gastos
+      ? [
+          {
+            href: "/sociedade/dinheiro-publico/",
+            categoria: "Sociedade",
+            titulo: "Dinheiro público",
+            icone: "gastos" as const,
+            dataDados: `contas de ${gastos.exercicio}`,
+            brasil: {
+              onde: "Estados e prefeituras",
+              destaque: "Em que cada governo gastou",
+              detalhe: `contas de ${gastos.exercicio}`,
+            },
+            porUf: porUf((uf) => resumoGastos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, gastos, uf)),
           },
         ]
       : []),

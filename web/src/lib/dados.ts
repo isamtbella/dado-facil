@@ -464,6 +464,30 @@ export type ResumoPrisoes = {
 };
 export const lerPrisoes = () => ler<ResumoPrisoes>("prisoes/resumo.json").catch(() => null);
 
+// ---- Dinheiro público (SICONFI, Declaração de Contas Anuais) ----
+export type GastoGoverno = {
+  nome: string;
+  pop: number | null;
+  total: number;
+  total_antes: number | null;
+  funcoes: Record<string, number>; // código da função -> R$ (despesas liquidadas)
+  pessoal: number | null;
+  investimentos: number | null;
+  divida: number | null;
+  capital?: boolean;
+  codigo?: number;
+};
+export type ResumoGastos = {
+  fonte: string;
+  exercicio: number;
+  funcoes: Record<string, string>;
+  estados: Record<string, GastoGoverno>;
+  capitais: Record<string, GastoGoverno>;
+  municipios_por_uf: Record<string, number>;
+};
+export type GastosUf = { exercicio: number; uf: string; municipios: GastoGoverno[] };
+export const lerGastos = () => ler<ResumoGastos>("gastos/resumo.json").catch(() => null);
+
 // ---- Custo de vida (junta os outros temas) ----
 export type ItemCustoVida = {
   id: "gasolina" | "etanol" | "glp" | "luz" | "mercado" | "imovel";

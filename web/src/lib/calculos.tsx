@@ -261,6 +261,30 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  gastos: {
+    fonte: "Tesouro Nacional, SICONFI: Declaração de Contas Anuais (DCA) de cada estado e prefeitura, anexos I-D e I-E.",
+    itens: [
+      {
+        titulo: "Gasto por área",
+        texto:
+          "Despesas liquidadas por função de governo (Anexo I-E da DCA), sem as transferências entre órgãos do mesmo governo. \"A cada R$ 100\" divide o gasto de cada área pelo total do ano.",
+      },
+      {
+        titulo: "Investimentos, salários e dívida",
+        texto:
+          "Do Anexo I-D (despesa por natureza): investimentos são obras, instalações e equipamentos; salários incluem pessoal ativo, aposentadorias, pensões e encargos; dívida soma juros e amortização.",
+      },
+      {
+        titulo: "Por morador",
+        texto: "O gasto dividido pela população que o próprio Tesouro usa para aquele governo.",
+      },
+      {
+        titulo: "Comparação",
+        texto:
+          "Entre parênteses, a fatia de cada área no conjunto dos governos estaduais (para um estado) ou no conjunto das prefeituras do estado (para uma prefeitura): soma do que todos gastaram na área dividida pela soma dos totais.",
+      },
+    ],
+  },
   prisoes: {
     fonte: "Senappen, SISDEPEN: Levantamento Nacional de Informações Penitenciárias, uma planilha por semestre com os números de cada unidade prisional.",
     itens: [
