@@ -94,7 +94,141 @@ def resumir(df: pd.DataFrame) -> dict[str, dict]:
     return saida
 
 
-def montar(ciclos: dict[str, dict[str, dict]], populacao: dict[str, int]) -> dict:
+# ---------- perfil do semestre mais recente: idade, cor, escolaridade, crimes, trabalho, estudo, mulheres, óbitos
+SECOES_PERFIL = ("5.1 ", "5.2 ", "5.6 ", "5.9 ", "5.14 ", "6.1 ", "6.3 ", "6.4 ", "6.8 ")
+INSTRUCAO = {
+    "Analfabeto": "Sem estudo ou só alfabetizado",
+    "Alfabetizado": "Sem estudo ou só alfabetizado",
+    "Ensino Fundamental Incompleto": "Fundamental incompleto",
+    "Ensino Fundamental Completo": "Fundamental completo",
+    "Ensino Médio Incompleto": "Médio incompleto",
+    "Ensino Médio Completo": "Médio completo",
+    "Ensino Superior Incompleto": "Superior incompleto ou mais",
+    "Ensino Superior Completo": "Superior incompleto ou mais",
+    "Ensino acima de Superior Completo": "Superior incompleto ou mais",
+}
+ESTUDO = (
+    "Alfabetização",
+    "Ensino Fundamental",
+    "Ensino Médio",
+    "Ensino Superior",
+    "Curso Técnico",
+    "Curso de Formação",
+)
+OBITOS = {
+    "naturais": "naturais",
+    "criminais": "criminais",
+    "suic": "suicidios",
+    "acident": "acidentais",
+    "desconhec": "sem_causa",
+}
+
+
+def _partes(coluna: str) -> list[str]:
+    return [p.strip() for p in coluna.split("|")]
+
+
+def ler_perfil(dados: bytes) -> pd.DataFrame:
+    """As colunas do perfil (e as que dizem o estado e o tipo da unidade), com os números já convertidos."""
+    for codificacao in ("utf-8-sig", "latin-1"):
+        try:
+            texto = dados.decode(codificacao)
+            break
+        except UnicodeDecodeError:
+            continue
+    base = {COLUNAS["tipo"], COLUNAS["ambito"], COLUNAS["uf"]}
+    df = pd.read_csv(
+        io.StringIO(texto), sep=";", dtype=str,
+        usecols=lambda c: c.strip() in base or c.strip().startswith(SECOES_PERFIL),
+    )  # fmt: skip
+    df.columns = [c.strip() for c in df.columns]
+    for c in df.columns:
+        if c not in base:
+            df[c] = pd.to_numeric(df[c].str.replace(",", ".", regex=False), errors="coerce").fillna(0)
+    return df
+
+
+def _crime(nome: str) -> str:
+    return re.sub(r"\s*\((Art|Lei)[^)]*\)?.*$", "", nome).strip()
+
+
+def resumir_perfil(df: pd.DataFrame) -> dict:
+    """Somas de um conjunto de unidades (só as com cela física)."""
+    d = df[~df[COLUNAS["tipo"]].fillna("").str.contains("omiciliar")]
+    soma = {c: float(d[c].sum()) for c in d.columns if c not in (COLUNAS["tipo"], COLUNAS["ambito"], COLUNAS["uf"])}
+    lista = lambda pares: [[k, int(round(v))] for k, v in pares.items()]  # noqa: E731
+    idade, raca, instrucao, grupos, crimes = {}, {}, {}, {}, {}
+    sexo = {"homens": 0, "mulheres": 0}
+    trabalho = estudo = trabalha_e_estuda = 0.0
+    mulheres = {"gestantes": 0.0, "lactantes": 0.0, "filhos": 0.0}
+    obitos = {v: 0.0 for v in OBITOS.values()}
+    for col, v in soma.items():
+        p = _partes(col)
+        sec, total = p[0].split(" ")[0], p[-1] == "Total"
+        if sec == "5.1" and total and len(p) == 3:
+            if p[1] in ("Masculino", "Feminino"):
+                sexo["homens" if p[1] == "Masculino" else "mulheres"] += v
+            elif p[1] != "Não informado":
+                idade[p[1]] = idade.get(p[1], 0) + v
+        elif sec == "5.2" and total and len(p) == 3 and p[1] not in ("Masculino", "Feminino", "Não informado"):
+            raca[p[1]] = raca.get(p[1], 0) + v
+        elif sec == "5.6" and total and len(p) == 3:
+            grupo = next((g for k, g in INSTRUCAO.items() if p[1].startswith(k)), None)
+            if grupo:
+                instrucao[grupo] = instrucao.get(grupo, 0) + v
+        elif sec == "5.9":
+            if "gestantes" in p[-1].lower():
+                mulheres["gestantes"] += v
+            elif "lactantes" in p[-1].lower():
+                mulheres["lactantes"] += v
+            elif total:
+                mulheres["filhos"] += v
+        elif sec == "5.14" and total and len(p) >= 4:
+            grupo = _crime(re.sub(r"^Grupo:\s*", "", p[2], flags=re.I))
+            grupos[grupo] = grupos.get(grupo, 0) + v
+            crime = _crime(p[3])
+            crimes[crime] = crimes.get(crime, 0) + v
+        elif sec == "6.1" and total:
+            trabalho += v
+        elif sec == "6.3" and total and p[1].startswith(ESTUDO):
+            estudo += v
+        elif sec == "6.4" and p[-1] in ("Masculino", "Feminino"):
+            trabalha_e_estuda += v
+        elif sec == "6.8" and total:
+            chave = next((o for k, o in OBITOS.items() if k in p[1].lower()), None)
+            if chave:
+                obitos[chave] += v
+    ordem_instrucao = list(dict.fromkeys(INSTRUCAO.values()))
+    return {
+        "sexo": {k: int(round(v)) for k, v in sexo.items()},
+        "idade": lista(idade),
+        "raca": lista(raca),
+        "instrucao": [[g, int(round(instrucao[g]))] for g in ordem_instrucao if g in instrucao],
+        "grupos_crime": sorted(lista(grupos), key=lambda x: -x[1]),
+        "crimes": sorted(lista(crimes), key=lambda x: -x[1])[:10],
+        "incidencias": int(round(sum(grupos.values()))),
+        "trabalho": int(round(trabalho)),
+        "estudo": int(round(estudo)),
+        "trabalha_e_estuda": int(round(trabalha_e_estuda)),
+        "mulheres": {k: int(round(v)) for k, v in mulheres.items()},
+        "obitos": {k: int(round(v)) for k, v in obitos.items()} | {"total": int(round(sum(obitos.values())))},
+    }
+
+
+def resumir_perfis(df: pd.DataFrame) -> dict[str, dict]:
+    """{UF ou BR: perfil}; os estados só com o sistema estadual, o Brasil com tudo (como em resumir)."""
+    saida = {}
+    estadual = df[df[COLUNAS["ambito"]].fillna("Estadual").str.strip().str.lower() != "federal"]
+    for uf, x in estadual.groupby(estadual[COLUNAS["uf"]].str.strip()):
+        if re.fullmatch(r"[A-Z]{2}", str(uf)):
+            saida[uf] = resumir_perfil(x)
+    saida["BR"] = resumir_perfil(df)
+    return saida
+
+
+def montar(
+    ciclos: dict[str, dict[str, dict]], populacao: dict[str, int], perfis: dict[str, dict] | None = None
+) -> dict:
     """ciclos: {"2025/2": resumir(...)}; populacao: {UF: moradores no Censo 2022}."""
     refs = sorted(ciclos)
     if not refs:
@@ -109,8 +243,12 @@ def montar(ciclos: dict[str, dict[str, dict]], populacao: dict[str, int]) -> dic
         p, v = atual["presos"], atual["vagas"]
         um_ano = ciclos.get(refs[-3]) if len(refs) >= 3 else None  # mesmo semestre do ano anterior
         antes = (um_ano or {}).get(chave)
+        perfil = (perfis or {}).get(chave)
+        if perfil:
+            perfil = perfil | {"obitos_por_mil": round(1000 * perfil["obitos"]["total"] / p, 2) if p else None}
         return {
             **atual,
+            "perfil": perfil,
             "por_vaga": round(p / v, 2) if v else None,
             "deficit": p - v,
             "pct_provisorios": round(100 * atual["provisorios"] / p, 1) if p else None,
@@ -142,11 +280,13 @@ def _populacao() -> dict[str, int]:
         return {}
 
 
-def baixar() -> dict[str, dict[str, dict]]:
+def baixar() -> tuple[dict[str, dict[str, dict]], dict[str, dict]]:
+    """(resumo de cada ciclo, perfis do ciclo mais recente)."""
     pasta = config.CACHE_DIR / "sisdepen"
     pasta.mkdir(parents=True, exist_ok=True)
     ciclos = {}
-    for ciclo, (ref, url) in links(abrir_insistindo(PAGINA, timeout=120).decode("utf-8", "replace")).items():
+    todos = links(abrir_insistindo(PAGINA, timeout=120).decode("utf-8", "replace"))
+    for ciclo, (ref, url) in todos.items():
         # o nome do arquivo entra no cache: um ciclo retificado depois ganha outro nome e é baixado de novo
         nome = re.sub(r"[^\w.-]", "_", url.split("/bases-de-dados/")[-1].split("/@@")[0])
         cache = pasta / f"{nome}.json"
@@ -161,12 +301,26 @@ def baixar() -> dict[str, dict[str, dict]]:
         ciclos[ref] = resumo
         cache.write_text(json.dumps(resumo), encoding="utf-8")
         log.info("Ciclo %d (%s): %d presos em cela no Brasil", ciclo, ref, resumo["BR"]["presos"])
-    return ciclos
+    perfis: dict[str, dict] = {}
+    if todos:
+        ciclo, (ref, url) = max(todos.items())
+        nome = re.sub(r"[^\w.-]", "_", url.split("/bases-de-dados/")[-1].split("/@@")[0])
+        cache = pasta / f"perfil-{nome}.json"
+        if cache.exists():
+            perfis = json.loads(cache.read_text(encoding="utf-8"))
+        else:
+            try:
+                perfis = resumir_perfis(ler_perfil(abrir_insistindo(url, timeout=600)))
+                cache.write_text(json.dumps(perfis, ensure_ascii=False), encoding="utf-8")
+            except (OSError, ValueError) as e:
+                log.warning("Perfil do ciclo %d (%s) ficou de fora: %s", ciclo, ref, e)
+    return ciclos, perfis
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    dados = montar(baixar(), _populacao())
+    ciclos, perfis = baixar()
+    dados = montar(ciclos, _populacao(), perfis)
     destino = config.PUBLICADO_DIR / "prisoes" / "resumo.json"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -175,4 +329,7 @@ if __name__ == "__main__":
     print(f"Brasil: {br['presos']} presos em cela, {br['vagas']} vagas, {br['por_vaga']} por vaga, "
           f"{br['pct_provisorios']}% provisórios, {br['domiciliar']} em prisão domiciliar")  # fmt: skip
     print(f"Rondônia: {ro.get('presos')} presos, {ro.get('vagas')} vagas, {ro.get('por_100mil')} por 100 mil")
+    pf = ro.get("perfil") or {}
+    print(f"Perfil RO: idade {pf.get('idade')}; crimes {pf.get('crimes', [])[:3]}; "
+          f"trabalham {pf.get('trabalho')}, estudam {pf.get('estudo')}, óbitos {pf.get('obitos')}")  # fmt: skip
     print(f"Gravado em {destino}")

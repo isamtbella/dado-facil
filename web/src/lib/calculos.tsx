@@ -383,6 +383,21 @@ export const CALCULOS: Record<string, Tema> = {
         texto:
           "O último semestre contra o mesmo semestre do ano anterior. Mudanças na forma de preencher o formulário entre um ciclo e outro podem mexer nos números.",
       },
+      {
+        titulo: "Quem são",
+        texto:
+          "Idade, cor ou raça e escolaridade do semestre mais recente (itens 5.1, 5.2 e 5.6 do formulário). As porcentagens são sobre as pessoas com a informação preenchida; nem toda unidade preenche tudo.",
+      },
+      {
+        titulo: "Crimes",
+        texto:
+          "Incidências por tipo penal (item 5.14): cada crime pelo qual a pessoa responde conta uma vez, então a soma passa do número de pessoas. Inclui presos provisórios, ainda sem julgamento.",
+      },
+      {
+        titulo: "Trabalho, estudo e mortes",
+        texto:
+          "Pessoas em trabalho (6.1, todas as modalidades) e em ensino formal ou cursos (6.3), divididas pelas pessoas presas em cela. Mortes do semestre por causa informada (6.8), por mil pessoas presas.",
+      },
     ],
   },
   custo_vida: {

@@ -2271,3 +2271,40 @@ def test_leitos_le_cnes_dos_dois_formatos():
     pv = detalhe["RO"]["municipios"][0]
     assert pv["codigo"] == "1100205" and pv["hospitais"][0][0] == "Hospital de Base"
     assert pv["hospitais"][0][5] == "Público" and pv["hospitais"][1][5] == "Privado"
+
+
+def test_prisoes_perfil_soma_idade_crimes_trabalho_e_obitos():
+    from dadofacil.coletores import sisdepen
+
+    c = sisdepen.COLUNAS
+    # fmt: off
+    cols = {
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | 18 a 24 anos | Total": (30, 10),
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | 25 a 29 anos | Total": (70, 0),
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | Não informado | Total": (5, 0),
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | Masculino | Total": (95, 10),
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | Feminino | Total": (5, 0),
+        "5.1 Quantidade de pessoas privadas de liberdade por faixa etária | Total": (105, 10),
+        "5.2 Quantidade de pessoas privadas de liberdade por cor de pele/raça/etnia | Parda | Total": (60, 0),
+        "5.6 Quantidade de pessoas privadas de liberdade por grau de instrução | Analfabeto | Total": (4, 0),
+        "5.6 Quantidade de pessoas privadas de liberdade por grau de instrução | Alfabetizado (sem cursos regulares) | Total": (6, 0),  # noqa: E501
+        "5.9 Faixa etária dos filhos que estão no estabelecimento (aplicável apenas para estabelecimentos com mulheres) | Quantidade de gestantes/parturientes": (2, 0),  # noqa: E501
+        "5.14 Quantidade de incidências por tipo penal | GRUPO: CÓDIGO PENAL | Grupo: Crimes contra o patrimônio | Roubo qualificado (Art. 157, § 2°) | Total": (40, 0),  # noqa: E501
+        "5.14 Quantidade de incidências por tipo penal | LEGISLAÇÃO ESPECÍFICA | Grupo: Drogas (Lei 6.368/76 e Lei 11.343/06) | Tráfico de drogas (Art. 12 da Lei 6.368/76 e Art. 33 da Lei 11.343/06) | Total": (50, 0),  # noqa: E501
+        "6.1 Quantidade de pessoas privadas de liberdade em programas de laborterapia | Quantidade de pessoas em vagas disponibilizadas pela administração prisional como apoio ao próprio estabelecimento | Total": (20, 0),  # noqa: E501
+        "6.3 Quantidade de pessoas privadas de liberdade em atividade educacional | Ensino Fundamental | Total": (15, 0),  # noqa: E501
+        "6.4 Quantidade de pessoas trabalhando e estudando, simultaneamente | Pessoas que trabalham e estudam | Masculino": (3, 0),  # noqa: E501
+        "6.8 Mortalidade no Sistema Prisional (total do período) | Óbitos naturais/ óbitos por motivos de saúde | Total": (1, 0),  # noqa: E501
+        "6.8 Mortalidade no Sistema Prisional (total do período) | Óbitos criminais | Total": (1, 0),
+    }
+    # fmt: on
+    cab = [c["tipo"], c["ambito"], c["uf"], *cols]
+    linhas = [";".join(cab), ";".join(["Penitenciária", "Estadual", "RO", *(str(v[0]) for v in cols.values())]),
+              ";".join(["Prisão domiciliar", "Estadual", "RO", *(str(v[1]) for v in cols.values())])]  # fmt: skip
+    perfis = sisdepen.resumir_perfis(sisdepen.ler_perfil("\n".join(linhas).encode("utf-8")))
+    ro = perfis["RO"]
+    assert ro["idade"] == [["18 a 24 anos", 30], ["25 a 29 anos", 70]] and ro["sexo"] == {"homens": 95, "mulheres": 5}
+    assert ro["instrucao"] == [["Sem estudo ou só alfabetizado", 10]] and ro["raca"] == [["Parda", 60]]
+    assert ro["crimes"][0] == ["Tráfico de drogas", 50] and ro["grupos_crime"][1][0] == "Crimes contra o patrimônio"
+    assert ro["trabalho"] == 20 and ro["estudo"] == 15 and ro["trabalha_e_estuda"] == 3
+    assert ro["mulheres"]["gestantes"] == 2 and ro["obitos"]["total"] == 2 and ro["incidencias"] == 90

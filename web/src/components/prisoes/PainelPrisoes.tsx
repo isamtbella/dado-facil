@@ -14,6 +14,7 @@ import type { BlocoPrisoes, ResumoPrisoes } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { numero } from "@/lib/formato";
+import { PerfilPrisoes } from "./PerfilPrisoes";
 
 const COR_PRESOS = "#0f766e";
 const COR_VAGAS = "#94a3b8";
@@ -254,6 +255,14 @@ export function PainelPrisoes({ resumo }: { resumo: ResumoPrisoes }) {
         nome={nome}
       />
       <Historico b={b} nome={nome} />
+      {b.perfil && (
+        <PerfilPrisoes
+          p={b.perfil}
+          presos={b.presos}
+          nome={nome}
+          semestre={semestre(resumo.referencia)}
+        />
+      )}
     </section>
   );
 }

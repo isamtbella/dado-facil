@@ -454,6 +454,22 @@ export type BlocoPrisoes = {
   por_100mil: number | null;
   presos_ano_antes: number | null;
   serie: [string, number, number, number][]; // [semestre "2025/2", presos, vagas, provisórios]
+  perfil?: PerfilPrisoes | null; // só no semestre mais recente
+};
+export type PerfilPrisoes = {
+  sexo: { homens: number; mulheres: number };
+  idade: [string, number][];
+  raca: [string, number][];
+  instrucao: [string, number][];
+  grupos_crime: [string, number][];
+  crimes: [string, number][];
+  incidencias: number;
+  trabalho: number;
+  estudo: number;
+  trabalha_e_estuda: number;
+  mulheres: { gestantes: number; lactantes: number; filhos: number };
+  obitos: { naturais: number; criminais: number; suicidios: number; acidentais: number; sem_causa: number; total: number };
+  obitos_por_mil: number | null;
 };
 export type ResumoPrisoes = {
   fonte: string;
