@@ -24,6 +24,7 @@ import {
   lerGastos,
   lerPcd,
   lerPortos,
+  lerLeitos,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -50,6 +51,7 @@ import type {
   ResumoGastos,
   ResumoPcd,
   ResumoPortos,
+  ResumoLeitos,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -147,6 +149,16 @@ function resumoPortos(onde: string, d: ResumoPortos, uf: string | null): Resumo 
     onde,
     destaque: `${t(b.total)} de carga em 12 meses`,
     detalhe: b.navegacao.interior ? `${numero((100 * b.navegacao.interior) / b.total)}% pelos rios` : "nenhuma carga pelos rios",
+  };
+}
+
+function resumoLeitos(onde: string, d: ResumoLeitos, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.leitos) return null;
+  return {
+    onde,
+    destaque: `${numero(b.leitos)} leitos de internação${b.por_mil != null ? ` (${numero(b.por_mil, 1)} por mil moradores)` : ""}`,
+    detalhe: `${numero(b.uti)} de UTI; ${numero((100 * b.leitos_sus) / b.leitos)}% dos leitos são do SUS`,
   };
 }
 
@@ -255,7 +267,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -285,6 +297,7 @@ export default async function Inicio() {
       lerGastos(),
       lerPcd(),
       lerPortos(),
+      lerLeitos(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -471,6 +484,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(leitos
+      ? [
+          {
+            href: "/saude/leitos/",
+            categoria: "Saúde",
+            titulo: "Leitos de hospital",
+            icone: "leitos" as const,
+            dataDados: `cadastro de ${leitos.ref.slice(5)}/${leitos.ref.slice(0, 4)}`,
+            brasil: resumoLeitos("Brasil", leitos, null)!,
+            porUf: porUf((uf) => resumoLeitos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, leitos, uf)),
           },
         ]
       : []),

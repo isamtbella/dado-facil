@@ -107,6 +107,29 @@ def montar(destino: Path) -> dict | None:
                 por_morador(postos, 1e5),
             )
         )
+    lei = _ler(destino, "leitos/resumo.json")
+    if lei:
+        quando = f"cadastro do CNES de {lei['ref'][5:]}/{lei['ref'][:4]}"
+        for id_, rotulo, unidade, campo, posicao in (
+            ("leitos", "Leitos de internação por mil moradores", "por mil", "por_mil", "com mais leitos"),
+            ("uti", "Leitos de UTI por 10 mil moradores", "por 10 mil", "uti_por_10mil", "com mais leitos de UTI"),
+        ):
+            itens.append(
+                indicador(
+                    id_,
+                    "Saúde",
+                    "Leitos de hospital",
+                    rotulo,
+                    unidade,
+                    "desc",
+                    posicao,
+                    "/saude/leitos/",
+                    quando,
+                    {uf: b.get(campo) for uf, b in lei.get("ufs", {}).items()},
+                    casas=2,
+                    nota="Leitos que existem no cadastro (públicos e particulares), não os ocupados.",
+                )
+            )
     farm = _ler(destino, "farmacia/resumo.json")
     if farm and pop:
         itens.append(

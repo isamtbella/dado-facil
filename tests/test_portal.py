@@ -2240,3 +2240,34 @@ def test_portos_le_antaq_e_resume(tmp_path):
     assert ap.nome_mercadoria("2799") == "Combustíveis e derivados de petróleo"
     with pytest.raises(ValueError, match="Colunas do arquivo"):
         ap.achar_colunas(["a", "b"], "carga")
+
+
+def test_leitos_le_cnes_dos_dois_formatos():
+    from dadofacil.coletores import cnes_leitos as cl
+
+    novo = (
+        '"COMP";"REGIAO";"UF";CO_IBGE;"MUNICIPIO";"MOTIVO_DESABILITACAO";"CNES";"NOME_ESTABELECIMENTO";'
+        '"NATUREZA_JURIDICA";LEITOS_EXISTENTES;LEITOS_SUS;UTI_TOTAL_EXIST;UTI_TOTAL_SUS;UTI_ADULTO_EXIST;'
+        "UTI_ADULTO_SUS;UTI_PEDIATRICO_EXIST;UTI_PEDIATRICO_SUS;UTI_NEONATAL_EXIST;UTI_NEONATAL_SUS\n"
+        '"202609";"NORTE";"RO";"110020";"PORTO VELHO";;"1";"HOSPITAL DE BASE";"1023";'
+        '"300";"300";"40";"40";"30";"30";"5";"5";"5";"5"\n'
+        '"202610";"NORTE";"RO";"110020";"PORTO VELHO";;"1";"HOSPITAL DE BASE";"1023";'
+        '"310";"310";"40";"40";"30";"30";"5";"5";"5";"5"\n'
+        '"202610";"NORTE";"RO";"110020";"PORTO VELHO";;"2";"HOSPITAL PARTICULAR";"2062";'
+        '"90";"0";"10";"0";"10";"0";"0";"0";"0";"0"\n'
+    ).encode("latin-1")
+    antigo = (
+        '"COMP","REGIAO","UF","MUNICIPIO","MOTIVO DESABILITACAO","CNES","NOME ESTABELECIMENTO","LEITOS EXISTENTE",'
+        '"LEITOS SUS","UTI TOTAL - EXIST","UTI TOTAL - SUS","UTI ADULTO - EXIST"\n'
+        '"201901","NORTE","RO","PORTO VELHO","","1","HOSPITAL DE BASE",250,250,20,20,20\n'
+    ).encode("latin-1")
+    anos = {2019: cl.resumir_ano(cl.ler_csv(antigo)), 2026: cl.resumir_ano(cl.ler_csv(novo))}
+    cidades = {"110020": ("1100205", "Porto Velho", "RO")}
+    resumo, detalhe = cl.montar(anos, cidades, {"1100205": 400000})
+    ro = resumo["ufs"]["RO"]
+    assert resumo["ref"] == "2026-10" and ro["leitos"] == 400 and ro["leitos_sus"] == 310 and ro["uti"] == 50
+    assert ro["por_mil"] == 1.0 and ro["uti_por_10mil"] == 1.25
+    assert [s[0] for s in ro["serie"]] == ["2019-01", "2026-09", "2026-10"]
+    pv = detalhe["RO"]["municipios"][0]
+    assert pv["codigo"] == "1100205" and pv["hospitais"][0][0] == "Hospital de Base"
+    assert pv["hospitais"][0][5] == "Público" and pv["hospitais"][1][5] == "Privado"

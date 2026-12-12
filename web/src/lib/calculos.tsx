@@ -286,6 +286,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  leitos: {
+    fonte: "Ministério da Saúde, CNES: arquivos anuais de Hospitais e Leitos do Portal de Dados Abertos do SUS, com uma linha por hospital e mês.",
+    itens: [
+      {
+        titulo: "Leitos de internação",
+        texto:
+          "Leitos existentes (gerais) de cada hospital, somados por município e estado. Os leitos de UTI são contados à parte e não entram nesse número.",
+      },
+      {
+        titulo: "Do SUS",
+        texto:
+          "Leitos que o hospital informa como disponíveis para o SUS, divididos pelo total de leitos.",
+      },
+      {
+        titulo: "Por morador",
+        texto:
+          "Leitos de internação por mil moradores e leitos de UTI por 10 mil moradores, com a população do Censo 2022.",
+      },
+      {
+        titulo: "Série",
+        texto:
+          "Soma de cada mês desde janeiro de 2019, por estado. Municípios e hospitais aparecem só com o mês mais recente.",
+      },
+    ],
+  },
   portos: {
     fonte: "ANTAQ, Estatístico Aquaviário: tabelas de atracação e de carga de cada ano (Sistema de Desempenho Portuário).",
     itens: [

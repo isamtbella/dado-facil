@@ -19,6 +19,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/trabalho/emprego/", rotulo: "Emprego", grupo: "Dinheiro e trabalho" },
   { href: "/saude/farmacia-popular/", rotulo: "Farmácia Popular", curto: "Farmácia", grupo: "Saúde" },
   { href: "/impostos/", rotulo: "Impostos", grupo: "Dinheiro e trabalho" },
+  { href: "/saude/leitos/", rotulo: "Leitos de hospital", curto: "Leitos", grupo: "Saúde" },
   { href: "/moradia/", rotulo: "Moradia", grupo: "Dinheiro e trabalho" },
   { href: "/sociedade/pessoas-com-deficiencia/", rotulo: "Pessoas com deficiência", grupo: "Sociedade" },
   { href: "/sociedade/prisoes/", rotulo: "Pessoas privadas de liberdade", curto: "Privadas de liberdade", grupo: "Sociedade" },

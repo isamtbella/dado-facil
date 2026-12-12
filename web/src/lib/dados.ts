@@ -1060,3 +1060,28 @@ export type ResumoPortos = {
   ufs: Record<string, { total: number; anterior: number | null; navegacao: NavegacaoPortos; portos: number }>;
 };
 export const lerPortos = () => ler<ResumoPortos>("portos/resumo.json").catch(() => null);
+
+// ---- Leitos de hospital (CNES) ----
+export type BlocoLeitos = {
+  leitos: number; // internação (gerais)
+  leitos_sus: number;
+  uti: number;
+  uti_sus: number;
+  uti_adulto: number;
+  uti_pediatrico: number;
+  uti_neonatal: number;
+  pop: number | null;
+  por_mil: number | null;
+  uti_por_10mil: number | null;
+};
+export type HospitalLeitos = [string, number, number, number, number, string | null]; // nome, leitos, SUS, UTI, UTI SUS, tipo
+export type MunicipioLeitos = BlocoLeitos & { codigo: string; nome: string; hospitais: HospitalLeitos[] };
+export type LeitosUf = { uf: string; ref: string; municipios: MunicipioLeitos[] };
+export type SerieLeitos = [string, number, number, number, number][]; // [mês, leitos, leitos SUS, UTI, UTI SUS]
+export type ResumoLeitos = {
+  fonte: string;
+  ref: string;
+  brasil: BlocoLeitos & { serie: SerieLeitos };
+  ufs: Record<string, BlocoLeitos & { serie: SerieLeitos }>;
+};
+export const lerLeitos = () => ler<ResumoLeitos>("leitos/resumo.json").catch(() => null);
