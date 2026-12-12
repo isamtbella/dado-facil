@@ -77,6 +77,12 @@ def _norm(texto) -> str:
     return re.sub(r"[^a-z0-9]", "", sem)
 
 
+def _rotulo(texto) -> str:
+    """Nome sem as notas de rodapé da planilha: "Privada (1)", "Rondônia²", "Brasil 3" -> "privada", "rondonia"."""
+    sem_nota = re.sub(r"\(.*?\)|[\d¹²³⁴⁵⁶⁷⁸⁹⁰]+", "", str(texto))
+    return _norm(sem_nota)
+
+
 # ---------- Censo Escolar ----------
 def link_censo(html: str) -> tuple[int, str]:
     achados = re.findall(r"https://download\.inep\.gov\.br/dados_abertos/microdados_censo_escolar_(\d{4})_?\.zip", html)
@@ -194,7 +200,7 @@ def ler_ideb_municipios(df: pd.DataFrame) -> dict[str, dict]:
     saida: dict[str, dict] = {}
     for _, r in df.iloc[linha + 1 :].iterrows():
         cod = re.sub(r"\D", "", str(r.iloc[col_mun]))[:7]
-        rede = _norm(r.iloc[col_rede])
+        rede = _rotulo(r.iloc[col_rede])
         if len(cod) != 7 or rede not in prioridade:
             continue
         valor = _numero(r.iloc[anos[ult]])
@@ -221,17 +227,17 @@ def ler_ideb_ufs(df: pd.DataFrame) -> dict[str, dict]:
     lugar = None
     for _, r in df.iloc[linha + 1 :].iterrows():
         if pd.notna(r.iloc[col_lugar]) and str(r.iloc[col_lugar]).strip():
-            lugar = UF_NOMES.get(_norm(r.iloc[col_lugar]))
-        rede = _norm(r.iloc[col_rede])
+            lugar = UF_NOMES.get(_rotulo(r.iloc[col_lugar]))
+        rede = _rotulo(r.iloc[col_rede])
         if not lugar or rede not in ("total", "publica"):
             continue
         b = saida.setdefault(lugar, {"ano": ult, "ano_anterior": ant})
         b[rede] = _numero(r.iloc[anos[ult]])
         b[f"anterior_{rede}"] = _numero(r.iloc[anos[ant]]) if ant else None
     if not saida:
-        amostra = df.iloc[linha + 1 : linha + 8, [col_lugar, col_rede, anos[ult]]].values.tolist()
+        amostra = sorted({str(v) for v in df.iloc[linha + 1 :, col_lugar].dropna()})[:40]
         onde = f"linha {linha}, colunas lugar {col_lugar}, rede {col_rede}, anos {anos}"
-        raise ValueError(f"IDEB estados: nada lido ({onde}). Exemplo: {amostra}")
+        raise ValueError(f"IDEB estados: nada lido ({onde}). Nomes na coluna: {amostra}")
     return saida
 
 
