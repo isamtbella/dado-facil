@@ -7,7 +7,8 @@ import { CALCULOS } from "@/lib/calculos";
 import { lerPcd } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: "Pessoas com deficiência no seu estado e município (Censo 2022)",
+  title:
+    "Pessoas com deficiência e com diagnóstico de autismo no seu estado e município (Censo 2022)",
   description:
     "Quantas pessoas com deficiência vivem no seu estado e no seu município, em que idade, com que tipo de dificuldade, e como está o acesso à escola e à alfabetização, com os dados do Censo 2022 do IBGE.",
 };
@@ -27,7 +28,8 @@ export default async function PaginaPcd() {
         <p className="mt-3 max-w-3xl text-lg text-suave">
           Quantas pessoas com deficiência vivem no seu estado e no seu
           município, em que idade, com que tipo de dificuldade, e como está o
-          acesso delas à escola e à alfabetização.
+          acesso delas à escola e à alfabetização. E quantas pessoas têm
+          diagnóstico de autismo.
         </p>
         <BotaoRelatorio />
       </header>

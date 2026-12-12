@@ -483,6 +483,14 @@ export type LinhaPcd = {
   analf_sem?: number;
   escol_pcd?: number;
   escol_sem?: number;
+  // diagnóstico de autismo (TEA) declarado, toda a população
+  tea?: number;
+  tea_pct?: number;
+  tea_pct_homens?: number;
+  tea_pct_mulheres?: number;
+  tea_escol?: number;
+  escol_total?: number;
+  tea_idades?: Record<string, number>; // "0_9", "10_19", "20_39", "40_59", "60" -> %
   codigo?: string;
   nome?: string;
 };

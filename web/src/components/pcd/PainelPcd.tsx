@@ -181,6 +181,92 @@ function Lugar({ l, br, nome }: { l: LinhaPcd; br: LinhaPcd; nome: string }) {
   );
 }
 
+const IDADES_TEA: [string, string][] = [
+  ["0_9", "Até 9 anos"],
+  ["10_19", "De 10 a 19 anos"],
+  ["20_39", "De 20 a 39 anos"],
+  ["40_59", "De 40 a 59 anos"],
+  ["60", "60 anos ou mais"],
+];
+
+function Autismo({ l, br, nome }: { l: LinhaPcd; br: LinhaPcd; nome: string }) {
+  if (l.tea_pct == null) return null;
+  const idades = IDADES_TEA.filter(([k]) => l.tea_idades?.[k] != null).map(
+    ([k, r]) => ({ rotulo: r, v: l.tea_idades![k] }),
+  );
+  const max = Math.max(...idades.map((x) => x.v), 0.1);
+  return (
+    <div className="mt-10 border-t border-borda pt-8">
+      <h3 className="text-2xl font-semibold">
+        Pessoas com diagnóstico de autismo
+      </h3>
+      <p className="mt-1 max-w-3xl text-base text-suave">
+        O Censo 2022 perguntou, pela primeira vez, se a pessoa já recebeu de um
+        profissional de saúde o diagnóstico de transtorno do espectro autista
+        (TEA). É um tema à parte da deficiência, e conta quem tem o diagnóstico,
+        não quantas pessoas são autistas: muita gente, principalmente adulta,
+        nunca foi diagnosticada.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <Cartao
+          titulo="Com diagnóstico de autismo"
+          valor={pct(l.tea_pct)}
+          detalhe={
+            <>
+              {l.tea != null && <p>{numero(l.tea)} pessoas</p>}
+              <p className="text-suave">Brasil: {pct(br.tea_pct)}</p>
+            </>
+          }
+        />
+        <Cartao
+          titulo="Entre homens e entre mulheres"
+          valor={
+            l.tea_pct_homens != null
+              ? `${pct(l.tea_pct_homens)} · ${pct(l.tea_pct_mulheres)}`
+              : "—"
+          }
+          detalhe={
+            <p className="text-suave">
+              homens · mulheres (há estudos que apontam diagnóstico mais tardio
+              em meninas)
+            </p>
+          }
+        />
+        <Cartao
+          titulo="Na escola, de 6 a 14 anos"
+          valor={pct(l.tea_escol)}
+          detalhe={
+            <p>
+              das crianças com diagnóstico de autismo; {pct(l.escol_total)} de
+              todas as crianças
+            </p>
+          }
+        />
+      </div>
+      {idades.length > 0 && (
+        <div className="mt-8 max-w-2xl">
+          <h4 className="text-xl font-semibold">Por idade</h4>
+          <p className="mt-1 text-sm text-suave">
+            Porcentagem de pessoas com diagnóstico em cada faixa de idade, em{" "}
+            {nome}. É maior entre crianças porque o diagnóstico ficou mais comum
+            nos últimos anos.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {idades.map((x) => (
+              <Barra
+                key={x.rotulo}
+                rotulo={x.rotulo}
+                valor={x.v}
+                maximo={max}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PainelPcd({ resumo }: { resumo: ResumoPcd }) {
   const ufs = ESTADOS.filter(([s]) => resumo.ufs[s]);
   const [uf, setUf] = useState(resumo.ufs.RO ? "RO" : (ufs[0]?.[0] ?? ""));
@@ -257,7 +343,10 @@ export function PainelPcd({ resumo }: { resumo: ResumoPcd }) {
         Pessoas com deficiência em {nome}
       </h2>
       {l ? (
-        <Lugar l={l} br={resumo.brasil} nome={nome} />
+        <>
+          <Lugar l={l} br={resumo.brasil} nome={nome} />
+          <Autismo l={l} br={resumo.brasil} nome={nome} />
+        </>
       ) : (
         <p className="mt-4">Sem dados.</p>
       )}

@@ -10,7 +10,9 @@ não se comparam):
 - 10125: pessoas e pessoas com deficiência, por sexo e grupo de idade;
 - 10127: pessoas com deficiência por tipo de dificuldade (uma pessoa pode ter mais de uma);
 - 10135: taxa de analfabetismo (15 anos ou mais), com e sem deficiência;
-- 10139: taxa de escolarização de 6 a 14 anos, com e sem deficiência.
+- 10139: taxa de escolarização de 6 a 14 anos, com e sem deficiência;
+- 10145: pessoas com diagnóstico de autismo (TEA) declarado, por sexo e idade (toda a população);
+- 10150: taxa de escolarização de 6 a 14 anos, total e com diagnóstico de autismo.
 """
 
 from __future__ import annotations
@@ -46,8 +48,27 @@ CONSULTAS = [
     (10135, "10267", "58[95253]|86[95251]|2[6794]|839[58765,58766]", {"58765": "analf_pcd", "58766": "analf_sem"}),
     (10139, "12805", "2[6794]|58[31615]|839[58765,58766]", {"58765": "escol_pcd", "58766": "escol_sem"}),
 ]
+# autismo por idade: faixas do IBGE juntas em grupos maiores (somando pessoas, depois a porcentagem)
+IDADES_TEA = {
+    "0_9": ["1140", "1141"],
+    "10_19": ["1142", "1143"],
+    "20_39": ["1144", "1145", "1146", "1147"],
+    "40_59": ["1148", "1149", "1150", "1151"],
+    "60": ["1152", "1153", "1154", "1155", "6802", "6803", "92963", "92964", "92965"],
+}
+_CATS_TEA = [c for cats in IDADES_TEA.values() for c in cats]
+CONSULTAS += [
+    (10145, "13267", "2[6794]|58[95253]", {"": "tea"}),
+    (10145, "13408", "2[6794]|58[95253]", {"": "tea_pct"}),
+    (10145, "13408", "2[4,5]|58[95253]", {"4": "tea_pct_homens", "5": "tea_pct_mulheres"}),
+    (10145, "93", f"2[6794]|58[{','.join(_CATS_TEA)}]", {c: f"_pop_{c}" for c in _CATS_TEA}),
+    (10145, "13267", f"2[6794]|58[{','.join(_CATS_TEA)}]", {c: f"_tea_{c}" for c in _CATS_TEA}),
+    (10150, "13275", "2[6794]|58[31615]", {"": "tea_escol"}),
+    (10150, "12805", "2[6794]|58[31615]", {"": "escol_total"}),
+]
 CAMPOS = ["pop", "pcd", "pct", "pct_homens", "pct_mulheres", *IDADES.values(), *TIPOS.values(),
-          "analf_pcd", "analf_sem", "escol_pcd", "escol_sem"]  # fmt: skip
+          "analf_pcd", "analf_sem", "escol_pcd", "escol_sem",
+          "tea", "tea_pct", "tea_pct_homens", "tea_pct_mulheres", "tea_escol", "escol_total"]  # fmt: skip
 
 
 def _numero(v):
@@ -93,7 +114,15 @@ def _linha(d: dict) -> dict:
     for c in CAMPOS:
         v = d.get(c)
         if v is not None:
-            saida[c] = int(v) if c in ("pop", "pcd", *TIPOS.values()) else round(v, 1)
+            saida[c] = int(v) if c in ("pop", "pcd", "tea", *TIPOS.values()) else round(v, 1)
+    idades = {}
+    for grupo, cats in IDADES_TEA.items():
+        pop = sum(d.get(f"_pop_{c}") or 0 for c in cats)
+        tea = sum(d.get(f"_tea_{c}") or 0 for c in cats)
+        if pop:
+            idades[grupo] = round(100 * tea / pop, 1)
+    if idades:
+        saida["tea_idades"] = idades
     return saida
 
 

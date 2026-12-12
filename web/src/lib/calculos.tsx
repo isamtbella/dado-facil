@@ -279,6 +279,11 @@ export const CALCULOS: Record<string, Tema> = {
         texto:
           "Taxa de analfabetismo das pessoas de 15 anos ou mais e taxa de escolarização (quem frequenta escola) de 6 a 14 anos, publicadas pelo IBGE para pessoas com e sem deficiência.",
       },
+      {
+        titulo: "Autismo",
+        texto:
+          "Pessoas que declararam ter recebido de um profissional de saúde o diagnóstico de transtorno do espectro autista (tabelas 10145 e 10150), divididas por toda a população. Por idade, juntamos as faixas de 5 anos do IBGE em grupos maiores, somando as pessoas antes de calcular a porcentagem.",
+      },
     ],
   },
   gastos: {
