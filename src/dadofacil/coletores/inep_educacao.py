@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 
 PAGINA_CENSO = "https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/microdados/censo-escolar"
 IDEB = "https://download.inep.gov.br/ideb/resultados/"
+IDEB_CONHECIDO = 2025  # última edição conferida (usada quando não dá para testar os anos pela internet)
 ETAPAS = {"anos_iniciais": "anos_iniciais", "anos_finais": "anos_finais", "ensino_medio": "ensino_medio"}
 REDES = {"1": "federal", "2": "estadual", "3": "municipal", "4": "privada"}
 # o que a escola pública tem: nome no site -> colunas (basta uma ser 1)
@@ -238,6 +239,33 @@ def _baixar(url: str, destino: Path) -> None:
     parcial.replace(destino)
 
 
+DOWNLOADS = Path.home() / "Downloads"
+PEDIR_NO_NAVEGADOR: list[str] = []  # arquivos que o Python não conseguiu baixar (certificado do Inep)
+
+
+def obter(url: str, pasta: Path) -> Path | None:
+    """Caminho do arquivo: já baixado (cache ou pasta Downloads) ou baixado agora.
+
+    O servidor do Inep às vezes não manda o certificado intermediário, e o Python recusa a conexão (o navegador
+    aceita). Nesse caso o arquivo entra na lista para baixar pelo navegador, sem desligar a verificação."""
+    nome = url.rsplit("/", 1)[-1]
+    for lugar in (pasta / nome, DOWNLOADS / nome):
+        if lugar.exists() and lugar.stat().st_size > 0:
+            return lugar
+    try:
+        _baixar(url, pasta / nome)
+        return pasta / nome
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+    except urllib.error.URLError as e:
+        if "CERTIFICATE" in str(e).upper() or "SSL" in str(e).upper():
+            PEDIR_NO_NAVEGADOR.append(url)
+            return None
+        raise
+
+
 def _xlsx_do_zip(dados: bytes) -> bytes:
     with zipfile.ZipFile(io.BytesIO(dados)) as z:
         return z.read(next(n for n in z.namelist() if n.endswith(".xlsx")))
@@ -246,12 +274,18 @@ def _xlsx_do_zip(dados: bytes) -> bytes:
 def coletar_ideb(pasta: Path) -> tuple[dict[str, dict[str, dict]], dict[str, dict[str, dict]]]:
     """({etapa: por município}, {etapa: por UF}) da edição mais recente publicada."""
     for ano in range(2031, 2020, -2):  # o IDEB sai a cada 2 anos (anos ímpares)
-        try:
-            ufs_zip = abrir_insistindo(f"{IDEB}divulgacao_regioes_ufs_ideb_{ano}.zip", timeout=300)
+        antes = len(PEDIR_NO_NAVEGADOR)
+        caminho = obter(f"{IDEB}divulgacao_regioes_ufs_ideb_{ano}.zip", pasta)
+        if caminho:
+            ufs_zip = caminho.read_bytes()
             break
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
+        if len(PEDIR_NO_NAVEGADOR) > antes:  # sem conexão segura não dá para testar os anos: pede a última edição
+            del PEDIR_NO_NAVEGADOR[antes:]
+            if ano <= IDEB_CONHECIDO:
+                PEDIR_NO_NAVEGADOR.append(f"{IDEB}divulgacao_regioes_ufs_ideb_{ano}.zip")
+                for etapa in ETAPAS:
+                    PEDIR_NO_NAVEGADOR.append(f"{IDEB}divulgacao_{etapa}_municipios_{ano}.zip")
+                return {}, {}
     else:
         raise RuntimeError("Nenhuma edição do IDEB encontrada")
     log.info("IDEB %d", ano)
@@ -274,10 +308,10 @@ def coletar_ideb(pasta: Path) -> tuple[dict[str, dict[str, dict]], dict[str, dic
             ufs[etapa] = ler_ideb_ufs(aba)
     municipios: dict[str, dict] = {}
     for etapa in ETAPAS:
-        cache = pasta / f"ideb_{etapa}_municipios_{ano}.zip"
-        if not cache.exists():
-            cache.write_bytes(abrir_insistindo(f"{IDEB}divulgacao_{etapa}_municipios_{ano}.zip", timeout=600))
-        df = pd.read_excel(io.BytesIO(_xlsx_do_zip(cache.read_bytes())), header=None)
+        caminho = obter(f"{IDEB}divulgacao_{etapa}_municipios_{ano}.zip", pasta)
+        if not caminho:
+            continue
+        df = pd.read_excel(io.BytesIO(_xlsx_do_zip(caminho.read_bytes())), header=None)
         municipios[etapa] = ler_ideb_municipios(df)
         log.info("IDEB %s: %d municípios", etapa, len(municipios[etapa]))
     return municipios, ufs
@@ -326,14 +360,18 @@ if __name__ == "__main__":
     pasta = config.CACHE_DIR / "inep"
     pasta.mkdir(parents=True, exist_ok=True)
     ano, url = link_censo(abrir_insistindo(PAGINA_CENSO, timeout=120).decode("utf-8", "replace"))
-    zip_censo = pasta / f"censo_escolar_{ano}.zip"
-    if not zip_censo.exists():
-        log.info("Baixando o Censo Escolar %d (~500 MB, pode demorar)", ano)
-        _baixar(url, zip_censo)
+    log.info("Censo Escolar %d (~500 MB na primeira vez, pode demorar)", ano)
+    zip_censo = obter(url, pasta)
+    ideb_mun, ideb_uf = coletar_ideb(pasta)
+    if PEDIR_NO_NAVEGADOR or not zip_censo:
+        print("\nO Python não conseguiu baixar estes arquivos do Inep (certificado do site incompleto).")
+        print("Baixe cada um pelo navegador (vão para a pasta Downloads) e rode este comando de novo:\n")
+        for u in dict.fromkeys(PEDIR_NO_NAVEGADOR):
+            print(f"  {u}")
+        raise SystemExit(1)
     with zipfile.ZipFile(zip_censo) as z:
         escolas = ler_censo(z)
     log.info("Censo Escolar %d: %d escolas em funcionamento", ano, len(escolas))
-    ideb_mun, ideb_uf = coletar_ideb(pasta)
     resumo, detalhe = montar(escolas, ano, ideb_mun, ideb_uf, _pop())
     destino = config.PUBLICADO_DIR / "educacao"
     (destino / "uf").mkdir(parents=True, exist_ok=True)
