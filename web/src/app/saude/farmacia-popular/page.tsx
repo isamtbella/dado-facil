@@ -9,7 +9,7 @@ import { lerResumoFarmacia } from "@/lib/dados";
 export const metadata: Metadata = {
   title: "Farmácia Popular perto de você",
   description:
-    "Endereços das farmácias credenciadas no Programa Farmácia Popular na sua cidade, e o que levar para retirar os remédios de graça.",
+    "Endereços das farmácias credenciadas no Programa Farmácia Popular na sua cidade, o que levar para retirar os remédios de graça e quem tem direito aos absorventes grátis do Programa Dignidade Menstrual.",
 };
 
 export default async function PaginaFarmacia() {
@@ -47,6 +47,54 @@ export default async function PaginaFarmacia() {
         </p>
       )}
 
+      <section aria-labelledby="dignidade" className="mt-6 rounded-2xl border border-borda bg-white p-6 sm:p-8">
+        <h2 id="dignidade" className="text-2xl font-semibold">
+          Absorventes grátis: Programa Dignidade Menstrual
+        </h2>
+        <p className="mt-2 max-w-3xl text-base">
+          Pessoas que menstruam podem retirar <strong>40 absorventes a cada 56 dias</strong> (dois ciclos), de graça,
+          nas farmácias do Farmácia Popular. Vale para mulheres cis, homens trans, pessoas transmasculinas, não binárias
+          e intersexo.
+        </p>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <div>
+            <h3 className="text-lg font-semibold">Quem tem direito</h3>
+            <p className="mt-2 text-base">
+              Quem tem de 10 a 49 anos, está no <strong>CadÚnico</strong> e se encaixa em pelo menos uma situação:
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-base">
+              <li>renda da família de até R$ 218 por pessoa por mês;</li>
+              <li>estudante de escola pública, com renda da família de até meio salário mínimo por pessoa;</li>
+              <li>em situação de rua ou de vulnerabilidade extrema;</li>
+              <li>privada de liberdade, ou adolescente cumprindo medida socioeducativa.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold">Como retirar</h3>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-base">
+              <li>
+                Emita a <strong>autorização</strong> no aplicativo ou site <strong>Meu SUS Digital</strong>, ou peça
+                no posto de saúde (UBS).
+              </li>
+              <li>
+                Vá a uma farmácia do Farmácia Popular com a autorização (no celular ou impressa), um documento com foto
+                e o CPF.
+              </li>
+              <li>Menores de 16 anos podem retirar sem um responsável.</li>
+            </ol>
+            <a
+              href="https://www.gov.br/saude/pt-br/composicao/saps/notas-tecnicas-e-informativas/nota-tecnica-conjunta-no-403-2025-cgesmu-dgci-saps-ms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+            >
+              Regras do programa (Ministério da Saúde) <ExternalLink size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-suave">Regras conferidas em 12/12/2026. Dúvidas: Disque Saúde 136.</p>
+      </section>
+
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">Como retirar</h2>
@@ -65,7 +113,7 @@ export default async function PaginaFarmacia() {
             </li>
             <li>
               Outra pessoa pode retirar por você levando a receita e os documentos do paciente. Fraldas e absorventes
-              têm regras próprias: confira no site do programa.
+              têm regras próprias (veja acima os absorventes).
             </li>
           </ul>
         </article>
