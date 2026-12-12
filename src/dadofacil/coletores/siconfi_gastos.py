@@ -6,7 +6,8 @@ anterior. Usamos dois anexos, pela API pública do SICONFI:
 - Anexo I-D: despesa por natureza, para pessoal, investimentos (obras e equipamentos) e dívida.
 
 Como sai uma vez por ano, este coletor fica fora da atualização semanal. Roda no computador (são cerca de
-17 mil consultas; leva de 20 a 40 minutos na primeira vez e guarda tudo em data/cache/siconfi/):
+17 mil consultas, no ritmo que a API aceita; leva cerca de 1h30 na primeira vez e guarda tudo em
+data/cache/siconfi/, então dá para interromper e rodar de novo que ele continua de onde parou):
 
     python -m dadofacil.coletores.siconfi_gastos            # último ano com contas entregues
     python -m dadofacil.coletores.siconfi_gastos 2025       # um ano escolhido
@@ -19,6 +20,8 @@ from __future__ import annotations
 import json
 import logging
 import sys
+import threading
+import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -50,12 +53,41 @@ NATUREZAS = {
 }
 
 
+# A API limita o ritmo (erro 429): no máximo uma consulta a cada INTERVALO segundos, somando todas as linhas
+INTERVALO = 0.3
+_trava = threading.Lock()
+_ultima = [0.0]
+
+
+def _no_ritmo() -> None:
+    with _trava:
+        espera = _ultima[0] + INTERVALO - time.monotonic()
+        if espera > 0:
+            time.sleep(espera)
+        _ultima[0] = time.monotonic()
+
+
+def _baixar(url: str) -> bytes:
+    """Com pausas longas se a API pedir calma (429): até 6 tentativas, de 1 a 5 minutos."""
+    for tentativa in range(6):
+        _no_ritmo()
+        try:
+            return abrir_insistindo(url, timeout=120)
+        except OSError as e:
+            if "429" not in str(e) or tentativa == 5:
+                raise
+            pausa = 60 * min(tentativa + 1, 5)
+            log.info("A API pediu uma pausa (429); esperando %d s", pausa)
+            time.sleep(pausa)
+    raise OSError("sem resposta")
+
+
 def _consultar(exercicio: int, anexo: str, ente: int, pasta) -> list[dict]:
     cache = pasta / f"{exercicio}_{anexo.split()[-1]}_{ente}.json"
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     q = urllib.parse.urlencode({"an_exercicio": exercicio, "no_anexo": anexo, "id_ente": ente})
-    itens = json.loads(abrir_insistindo(f"{API}/dca?{q}", timeout=120)).get("items", [])
+    itens = json.loads(_baixar(f"{API}/dca?{q}")).get("items", [])
     cache.write_text(json.dumps(itens, ensure_ascii=False), encoding="utf-8")
     return itens
 
@@ -121,7 +153,7 @@ def coletar(exercicio: int) -> dict:
             return ente, None
 
     resultado = {}
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         for i, (ente, b) in enumerate(pool.map(um, entes), 1):
             if b:
                 resultado[ente["cod_ibge"]] = {**b, "uf": ente["uf"], "esfera": ente["esfera"],
