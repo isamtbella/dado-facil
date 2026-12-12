@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelImpostos } from "@/components/impostos/PainelImpostos";
+import { ReformaTributaria } from "@/components/impostos/ReformaTributaria";
 import { ICMS_CONFERIDO } from "@/lib/impostos";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
@@ -9,7 +10,7 @@ import { CALCULOS } from "@/lib/calculos";
 export const metadata: Metadata = {
   title: "Impostos do seu estado",
   description:
-    "ICMS geral e IPVA de cada estado, o ICMS dos combustíveis e quem cobra cada imposto: União, estado ou município.",
+    "ICMS geral e IPVA de cada estado, o ICMS dos combustíveis, quem cobra cada imposto e o que muda com a reforma tributária (CBS, IBS, cashback e Imposto Seletivo).",
 };
 
 const ESFERAS = [
@@ -49,8 +50,8 @@ export default function PaginaImpostos() {
         <p className="text-sm font-semibold uppercase tracking-wider text-marca-700">Impostos</p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">Impostos do seu estado</h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          Quanto o seu estado cobra de ICMS e de IPVA, comparado com os outros, e quem cobra cada imposto: União, estado
-          ou município.
+          Quanto o seu estado cobra de ICMS e de IPVA, comparado com os outros, quem cobra cada imposto e o que muda com
+          a reforma tributária.
         </p>
         <BotaoRelatorio />
       </header>
@@ -78,6 +79,8 @@ export default function PaginaImpostos() {
 
       <PainelImpostos />
 
+      <ReformaTributaria />
+
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">E o IPTU?</h2>
@@ -104,7 +107,8 @@ export default function PaginaImpostos() {
             </p>
             <p>
               A <strong>reforma tributária</strong> vai substituir aos poucos o ICMS, o ISS e o PIS/Cofins por dois
-              novos tributos (IBS e CBS), numa transição que vai até 2033. Estes números valem para as regras atuais.
+              novos tributos (IBS e CBS), numa transição que vai até 2033 (veja acima). O ICMS e o IPVA desta página valem
+              para as regras atuais.
             </p>
           </div>
           <div className="mt-5 flex flex-col gap-2">
