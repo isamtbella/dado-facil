@@ -247,9 +247,9 @@ def _arquivo(nomes: list[str], fim: str) -> str | None:
 
 
 def processar_ano(ano: int, pasta: Path, refazer: bool) -> pd.DataFrame | None:
-    cache = pasta / f"{ano}.parquet"
+    cache = pasta / f"{ano}.pkl"  # pickle: o pandas grava sem depender do pyarrow
     if cache.exists() and not refazer:
-        return pd.read_parquet(cache)
+        return pd.read_pickle(cache)
     zipado = pasta / f"{ano}.zip"
     try:
         if refazer or not zipado.exists():
@@ -273,7 +273,7 @@ def processar_ano(ano: int, pasta: Path, refazer: bool) -> pd.DataFrame | None:
         df = ler_ano(tmp / atr, tmp / car)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    df.to_parquet(cache, index=False)
+    df.to_pickle(cache)
     log.info("%d: %.1f milhões de toneladas em %d portos", ano, df["t"].sum() / 1e6, df["porto"].nunique())
     return df
 
