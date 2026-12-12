@@ -23,6 +23,7 @@ import {
   lerPcd,
   lerPortos,
   lerLeitos,
+  lerLgbt,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -49,7 +50,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -76,6 +77,7 @@ export default async function Sobre() {
       lerPcd(),
       lerPortos(),
       lerLeitos(),
+      lerLgbt(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -176,6 +178,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(lgbt
+      ? [
+          {
+            tema: "Pessoas LGBTQIA+",
+            href: "/sociedade/lgbtqia/",
+            fonte: "Disque 100 (MDHC) e PNS 2019 (IBGE)",
+            ritmo: "semestral",
+            dados: `até ${lgbt.ate.slice(5)}/${lgbt.ate.slice(0, 4)}`,
+            modulo: "lgbt",
+            fixo: "Semestral, coleta manual",
+          },
+        ]
+      : []),
     ...(leitos
       ? [
           {

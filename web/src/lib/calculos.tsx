@@ -286,6 +286,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  lgbt: {
+    fonte: "Ministério dos Direitos Humanos e da Cidadania, microdados do Disque 100; IBGE, Pesquisa Nacional de Saúde 2019.",
+    itens: [
+      {
+        titulo: "Denúncias",
+        texto:
+          "Denúncias do grupo de violação \"violência contra população LGBTQIA+\". Cada linha dos microdados junta denúncia, vítima, suspeito e violação; contamos cada denúncia uma vez, pelo seu código.",
+      },
+      {
+        titulo: "Mês e estado",
+        texto:
+          "Pelo mês de cadastro da denúncia e pelo estado onde a violação aconteceu. Últimos 12 meses completos; por 100 mil moradores com a população do Censo 2022.",
+      },
+      {
+        titulo: "Perfil",
+        texto:
+          "Como a vítima se identifica, onde aconteceu e a relação com o suspeito, só quando a denúncia informa. Uma denúncia pode ter mais de uma vítima ou suspeito.",
+      },
+    ],
+  },
   leitos: {
     fonte: "Ministério da Saúde, CNES: arquivos anuais de Hospitais e Leitos do Portal de Dados Abertos do SUS, com uma linha por hospital e mês.",
     itens: [

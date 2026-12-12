@@ -2308,3 +2308,33 @@ def test_prisoes_perfil_soma_idade_crimes_trabalho_e_obitos():
     assert ro["crimes"][0] == ["Tráfico de drogas", 50] and ro["grupos_crime"][1][0] == "Crimes contra o patrimônio"
     assert ro["trabalho"] == 20 and ro["estudo"] == 15 and ro["trabalha_e_estuda"] == 3
     assert ro["mulheres"]["gestantes"] == 2 and ro["obitos"]["total"] == 2 and ro["incidencias"] == 90
+
+
+def test_lgbt_conta_denuncias_sem_repetir_linhas():
+    from dadofacil.coletores import disque100_lgbt as d
+
+    cab = (
+        "hash;Data_de_cadastro;UF;Grupo_vulnerável;Orientação_sexual_da_vítima;Cenário_da_violação;"
+        "Relação_vítima_suspeito"
+    )
+    linhas = [
+        cab,
+        "a;2025-03-01 10:00:00;RO;VIOLÊNCIA CONTRA POPULAÇÃO LGBTQIA+;HOMOSSEXUAL.GAY;CASA DA VÍTIMA;PAI",
+        "a;2025-03-01 10:00:00;RO;VIOLÊNCIA CONTRA POPULAÇÃO LGBTQIA+;HOMOSSEXUAL.GAY;CASA DA VÍTIMA;MÃE",
+        "b;2025-04-02 10:00:00;RO;VIOLÊNCIA CONTRA POPULAÇÃO LGBTQIA+;PESSOA TRANS.TRANSGÊNERO;VIA PÚBLICA;NULL",
+        "c;2025-04-02 10:00:00;SP;VIOLÊNCIA CONTRA A MULHER;NÃO;CASA DA VÍTIMA;PAI",
+        "d;2025-04-03 10:00:00;XX;VIOLÊNCIA CONTRA POPULAÇÃO LGBTQIA+;BISSEXUAL;CASA DA VÍTIMA;PAI",
+    ]
+    r = d.resumir_linhas(linhas)
+    dados = d.montar([r, r], {"RO": 100_000})
+    ro = dados["ufs"]["RO"]
+    assert dados["ate"] == "2025-04" and ro["denuncias_12m"] == 2 and ro["por_100mil"] == 2.0
+    assert ro["serie"] == [["2025-03", 1], ["2025-04", 1]] and "SP" not in dados["ufs"]
+    assert ro["orientacao"] == [["Gay", 1], ["Pessoa trans", 1]] or ro["orientacao"] == [
+        ["Pessoa trans", 1],
+        ["Gay", 1],
+    ]
+    assert dict(ro["relacao"]) == {"Pai": 1, "Mãe": 1}
+    assert d.links('<a href="/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024">x</a>') == [
+        "https://www.gov.br/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024"
+    ]

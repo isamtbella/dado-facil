@@ -1101,3 +1101,15 @@ export type ResumoLeitos = {
   ufs: Record<string, BlocoLeitos & { serie: SerieLeitos }>;
 };
 export const lerLeitos = () => ler<ResumoLeitos>("leitos/resumo.json").catch(() => null);
+
+// ---- Pessoas LGBTQIA+: denúncias ao Disque 100 ----
+export type BlocoLgbt = {
+  denuncias_12m: number;
+  por_100mil: number | null;
+  serie: [string, number][]; // [mês, denúncias]
+  orientacao: [string, number][];
+  cenario: [string, number][];
+  relacao: [string, number][];
+};
+export type ResumoLgbt = { fonte: string; de: string; ate: string; brasil: BlocoLgbt; ufs: Record<string, BlocoLgbt> };
+export const lerLgbt = () => ler<ResumoLgbt>("lgbt/resumo.json").catch(() => null);
