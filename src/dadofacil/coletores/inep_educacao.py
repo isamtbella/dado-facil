@@ -208,11 +208,11 @@ def ler_ideb_municipios(df: pd.DataFrame) -> dict[str, dict]:
 
 def ler_ideb_ufs(df: pd.DataFrame) -> dict[str, dict]:
     """{UF ou BR: {"total": .., "publica": .., "anterior_*": ..}} de uma aba do arquivo de regiões e estados."""
-    linha = next((i for i in range(min(40, len(df))) if any(_norm(v).startswith("rede") for v in df.iloc[i])), None)
+    linha = next((i for i in range(min(40, len(df))) if any(_norm(v) == "rede" for v in df.iloc[i])), None)
     if linha is None:
         raise ValueError(f"IDEB estados: não achei o cabeçalho. Primeiras linhas: {df.head(12).values.tolist()}")
     cab = _cabecalhos(df, linha)
-    col_rede = next(j for j, t in enumerate(cab) if _norm(t).startswith("rede"))
+    col_rede = next(j for j, v in enumerate(df.iloc[linha]) if _norm(v) == "rede")
     col_lugar = 0 if col_rede != 0 else 1
     anos = _colunas_ideb(cab)
     ult = max(anos)
@@ -228,6 +228,10 @@ def ler_ideb_ufs(df: pd.DataFrame) -> dict[str, dict]:
         b = saida.setdefault(lugar, {"ano": ult, "ano_anterior": ant})
         b[rede] = _numero(r.iloc[anos[ult]])
         b[f"anterior_{rede}"] = _numero(r.iloc[anos[ant]]) if ant else None
+    if not saida:
+        amostra = df.iloc[linha + 1 : linha + 8, [col_lugar, col_rede, anos[ult]]].values.tolist()
+        onde = f"linha {linha}, colunas lugar {col_lugar}, rede {col_rede}, anos {anos}"
+        raise ValueError(f"IDEB estados: nada lido ({onde}). Exemplo: {amostra}")
     return saida
 
 
