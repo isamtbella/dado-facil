@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from dadofacil import config
+from dadofacil.coletores.ibge_domicilios import _ufs
 from dadofacil.http import abrir_insistindo
 
 log = logging.getLogger(__name__)
@@ -139,6 +140,7 @@ def coletar(exercicio: int) -> dict:
     pasta = config.CACHE_DIR / "siconfi"
     pasta.mkdir(parents=True, exist_ok=True)
     entes = [e for e in json.loads(abrir_insistindo(f"{API}/entes", timeout=120))["items"] if e["esfera"] in "EDM"]
+    ufs = _ufs()
 
     def um(ente: dict):
         try:
@@ -156,7 +158,9 @@ def coletar(exercicio: int) -> dict:
     with ThreadPoolExecutor(max_workers=3) as pool:
         for i, (ente, b) in enumerate(pool.map(um, entes), 1):
             if b:
-                resultado[ente["cod_ibge"]] = {**b, "uf": ente["uf"], "esfera": ente["esfera"],
+                # nos governos estaduais a API traz uf "BR": o estado sai do código do IBGE (11 = RO...)
+                uf = ufs.get(str(ente["cod_ibge"]), ente["uf"]) if ente["esfera"] in "ED" else ente["uf"]
+                resultado[ente["cod_ibge"]] = {**b, "uf": uf, "esfera": ente["esfera"],
                                                "capital": str(ente.get("capital", "")).strip() == "1"}  # fmt: skip
             if i % 250 == 0:
                 log.info("%d de %d governos consultados", i, len(entes))
