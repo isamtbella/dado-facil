@@ -2271,6 +2271,9 @@ def test_leitos_le_cnes_dos_dois_formatos():
     pv = detalhe["RO"]["municipios"][0]
     assert pv["codigo"] == "1100205" and pv["hospitais"][0][0] == "Hospital de Base"
     assert pv["hospitais"][0][5] == "Público" and pv["hospitais"][1][5] == "Privado"
+    assert ro["por_tipo"]["Público"] == {"leitos": 310, "uti": 40, "hospitais": 1} and ro["hospitais"] == 2
+    assert ro["sus_por_mil"] == 0.78 and ro["municipios"] == {"total": 1, "com_leito": 1, "com_uti": 1}
+    assert resumo["brasil"]["municipios"]["com_uti"] == 1
 
 
 def test_prisoes_perfil_soma_idade_crimes_trabalho_e_obitos():

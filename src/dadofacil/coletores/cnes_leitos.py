@@ -141,12 +141,27 @@ def _taxas(b: dict, pop: int | None) -> dict:
         **b,
         "pop": pop,
         "por_mil": round(1000 * b["leitos"] / pop, 2) if pop else None,
+        "sus_por_mil": round(1000 * b["leitos_sus"] / pop, 2) if pop else None,
         "uti_por_10mil": round(10000 * b["uti"] / pop, 2) if pop else None,
+        "uti_sus_por_10mil": round(10000 * b["uti_sus"] / pop, 2) if pop else None,
     }
 
 
 def _soma(linhas: pd.DataFrame) -> dict:
-    return {c: int(linhas[c].sum()) for c in NUMEROS}
+    """Totais, mais a divisão por quem administra o hospital (público, privado, filantrópico)."""
+    saida = {c: int(linhas[c].sum()) for c in NUMEROS}
+    if "natureza" in linhas:
+        tipos = linhas["natureza"].map(tipo_hospital).fillna("Outro")
+        saida["por_tipo"] = {
+            t: {
+                "leitos": int(g["leitos"].sum()),
+                "uti": int(g["uti"].sum()),
+                "hospitais": int((g["leitos"] + g["uti"] > 0).sum()),
+            }
+            for t, g in linhas.groupby(tipos)
+        }
+    saida["hospitais"] = int((linhas["leitos"] + linhas["uti"] > 0).sum())
+    return saida
 
 
 def montar(
@@ -202,12 +217,20 @@ def montar(
                 )
         municipios.sort(key=lambda m: _norm(m["nome"]))
         detalhe[uf] = {"uf": uf, "ref": ref, "municipios": municipios}
+        ufs[uf]["municipios"] = {
+            "total": sum(1 for _, _, u in cidades.values() if u == uf),
+            "com_leito": sum(1 for m in municipios if m["leitos"] > 0),
+            "com_uti": sum(1 for m in municipios if m["uti"] > 0),
+        }
 
     pop_br = sum(pop_uf.values()) or None
+    mun_br = {
+        k: sum(u.get("municipios", {}).get(k, 0) for u in ufs.values()) for k in ("total", "com_leito", "com_uti")
+    }
     resumo = {
         "fonte": "Ministério da Saúde, CNES (Hospitais e Leitos, Portal de Dados Abertos do SUS)",
         "ref": ref,
-        "brasil": _taxas(_soma(ultimo), pop_br) | {"serie": serie_br},
+        "brasil": _taxas(_soma(ultimo), pop_br) | {"serie": serie_br, "municipios": mun_br},
         "ufs": ufs,
     }
     return resumo, detalhe

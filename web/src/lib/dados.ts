@@ -1089,9 +1089,14 @@ export type BlocoLeitos = {
   pop: number | null;
   por_mil: number | null;
   uti_por_10mil: number | null;
+  sus_por_mil?: number | null;
+  uti_sus_por_10mil?: number | null;
+  hospitais?: number;
+  por_tipo?: Record<string, { leitos: number; uti: number; hospitais: number }>;
+  municipios?: { total: number; com_leito: number; com_uti: number };
 };
 export type HospitalLeitos = [string, number, number, number, number, string | null]; // nome, leitos, SUS, UTI, UTI SUS, tipo
-export type MunicipioLeitos = BlocoLeitos & { codigo: string; nome: string; hospitais: HospitalLeitos[] };
+export type MunicipioLeitos = Omit<BlocoLeitos, "hospitais"> & { codigo: string; nome: string; hospitais: HospitalLeitos[] };
 export type LeitosUf = { uf: string; ref: string; municipios: MunicipioLeitos[] };
 export type SerieLeitos = [string, number, number, number, number][]; // [mês, leitos, leitos SUS, UTI, UTI SUS]
 export type ResumoLeitos = {

@@ -13,6 +13,7 @@ import {
 import type {
   BlocoLeitos,
   LeitosUf,
+  MunicipioLeitos,
   ResumoLeitos,
   SerieLeitos,
 } from "@/lib/dados";
@@ -71,7 +72,7 @@ function Resumo({
   br,
   nome,
 }: {
-  b: BlocoLeitos;
+  b: BlocoLeitos | MunicipioLeitos;
   br: BlocoLeitos;
   nome: string;
 }) {
@@ -118,10 +119,17 @@ function Resumo({
         titulo="Do SUS"
         valor={pct(b.leitos_sus, b.leitos)}
         detalhe={
-          <p>
-            dos leitos de internação ({numero(b.leitos_sus)}) e{" "}
-            {pct(b.uti_sus, b.uti)} dos de UTI ({numero(b.uti_sus)})
-          </p>
+          <>
+            <p>
+              dos leitos de internação ({numero(b.leitos_sus)}) e{" "}
+              {pct(b.uti_sus, b.uti)} dos de UTI ({numero(b.uti_sus)})
+            </p>
+            {b.sus_por_mil != null && (
+              <p className="text-suave">
+                {numero(b.sus_por_mil, 2)} leitos do SUS por mil moradores
+              </p>
+            )}
+          </>
         }
       />
       {b.uti > 0 && (
@@ -158,6 +166,208 @@ function Resumo({
       {!b.leitos && !b.uti && (
         <p className="text-base">Nenhum leito cadastrado em {nome}.</p>
       )}
+    </div>
+  );
+}
+
+const TIPOS = ["Público", "Filantrópico ou sem fins lucrativos", "Privado"];
+
+function Barras({
+  titulo,
+  itens,
+  nota,
+}: {
+  titulo: string;
+  itens: [string, number][];
+  nota?: string;
+}) {
+  const total = itens.reduce((s, [, v]) => s + v, 0);
+  if (!total) return null;
+  const maior = Math.max(...itens.map(([, v]) => v), 1);
+  return (
+    <div className="min-w-0">
+      <h4 className="text-lg font-semibold">{titulo}</h4>
+      <ul className="mt-3 space-y-2.5">
+        {itens.map(([nome, v]) => (
+          <li key={nome}>
+            <div className="flex flex-col text-base sm:flex-row sm:justify-between sm:gap-3">
+              <span className="min-w-0">{nome}</span>
+              <span className="tabular-nums text-suave sm:shrink-0">
+                {pct(v, total)} · {numero(v)}
+              </span>
+            </div>
+            <div className="mt-1 h-2 rounded-full bg-slate-100">
+              <div
+                className="h-2 rounded-full"
+                style={{
+                  width: `${Math.max(2, (100 * v) / maior)}%`,
+                  background: COR_TOTAL,
+                }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {nota && <p className="mt-2 text-sm text-suave">{nota}</p>}
+    </div>
+  );
+}
+
+function QuemAdministra({ b }: { b: BlocoLeitos | MunicipioLeitos }) {
+  const t = b.por_tipo;
+  if (!t) return null;
+  const ordem = [...TIPOS, ...Object.keys(t).filter((k) => !TIPOS.includes(k))];
+  const itens = (campo: "leitos" | "uti") =>
+    ordem.filter((k) => t[k]).map((k) => [k, t[k][campo]] as [string, number]);
+  return (
+    <div className="mt-8">
+      <h3 className="text-xl font-semibold">Quem administra os hospitais</h3>
+      <p className="mt-1 text-sm text-suave">
+        Hospitais filantrópicos (como as Santas Casas) e particulares também
+        podem atender pelo SUS.
+      </p>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
+        <Barras titulo="Leitos de internação" itens={itens("leitos")} />
+        <Barras titulo="Leitos de UTI" itens={itens("uti")} />
+      </div>
+    </div>
+  );
+}
+
+function variacao(serie: SerieLeitos, i: 1 | 3, mesesAtras: number | "inicio") {
+  if (serie.length < 2) return null;
+  const ult = serie[serie.length - 1];
+  const antes =
+    mesesAtras === "inicio"
+      ? serie[0]
+      : serie.find((s) => {
+          const [a, m] = ult[0].split("-").map(Number);
+          const t = a * 12 + m - 1 - mesesAtras;
+          return (
+            s[0] ===
+            `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`
+          );
+        });
+  if (!antes || !antes[i]) return null;
+  return { mes: antes[0], antes: antes[i], agora: ult[i] };
+}
+
+function AntesEAgora({ serie }: { serie: SerieLeitos }) {
+  const linhas = [
+    ["Leitos de internação", 1],
+    ["Leitos de UTI", 3],
+  ] as const;
+  const fmt = (v: { mes: string; antes: number; agora: number } | null) => {
+    if (!v) return "—";
+    const d = (100 * v.agora) / v.antes - 100;
+    return `${d > 0 ? "+" : d < 0 ? "−" : ""}${numero(Math.abs(d), 1)}% (${numero(v.antes)} em ${mesLongo(v.mes)})`;
+  };
+  return (
+    <div className="mt-8">
+      <h3 className="text-xl font-semibold">Antes e agora</h3>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[30rem] text-left text-base">
+          <thead>
+            <tr className="border-b border-borda text-sm text-suave">
+              <th scope="col" className="py-2 pr-3 font-medium">
+                <span className="sr-only">Tipo de leito</span>
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Em 12 meses
+              </th>
+              <th scope="col" className="py-2 font-medium">
+                Desde {serie[0] ? mesLongo(serie[0][0]) : ""}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map(([nome, i]) => (
+              <tr key={nome} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-3 font-normal">
+                  {nome}
+                </th>
+                <td className="py-2 pr-3 tabular-nums">
+                  {fmt(variacao(serie, i, 12))}
+                </td>
+                <td className="py-2 tabular-nums">
+                  {fmt(variacao(serie, i, "inicio"))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-suave">
+        Em 2020 e 2021, muitos leitos de UTI foram abertos para a covid-19 e
+        parte deles foi fechada depois.
+      </p>
+    </div>
+  );
+}
+
+function Municipios({
+  b,
+  municipios,
+  nomeUf,
+}: {
+  b: BlocoLeitos;
+  municipios: MunicipioLeitos[];
+  nomeUf: string;
+}) {
+  const top = [...municipios].sort((x, y) => y.leitos - x.leitos).slice(0, 8);
+  return (
+    <div className="mt-8">
+      <h3 className="text-xl font-semibold">Cidades com mais leitos</h3>
+      {b.municipios && (
+        <p className="mt-1 text-base">
+          Em {nomeUf}, <strong>{numero(b.municipios.com_leito)}</strong> dos{" "}
+          {numero(b.municipios.total)} municípios têm hospital com leito de
+          internação, e <strong>{numero(b.municipios.com_uti)}</strong> têm
+          leito de UTI.
+        </p>
+      )}
+      {top.length > 0 && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[30rem] text-left text-base">
+            <thead>
+              <tr className="border-b border-borda text-sm text-suave">
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Município
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">
+                  Internação
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">
+                  Por mil moradores
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  UTI
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {top.map((m) => (
+                <tr key={m.codigo} className="border-b border-borda">
+                  <td className="py-2 pr-3">{m.nome}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {numero(m.leitos)}
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {m.por_mil != null ? numero(m.por_mil, 1) : "—"}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">
+                    {numero(m.uti)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-2 text-sm text-suave">
+        Cidades-polo recebem pacientes da região, então têm mais leitos por
+        morador.
+      </p>
     </div>
   );
 }
@@ -373,6 +583,8 @@ export function PainelLeitos({ resumo }: { resumo: ResumoLeitos }) {
 
       {b && <Resumo b={b} br={resumo.brasil} nome={nome} />}
 
+      {b && <QuemAdministra b={b} />}
+
       {municipio ? (
         <Hospitais m={municipio} />
       ) : (
@@ -408,6 +620,10 @@ export function PainelLeitos({ resumo }: { resumo: ResumoLeitos }) {
             </ul>
           </div>
         )
+      )}
+      {!municipio && bloco && <AntesEAgora serie={bloco.serie} />}
+      {!municipio && uf !== BRASIL && bloco && (
+        <Municipios b={bloco} municipios={municipios} nomeUf={nomeUf} />
       )}
     </section>
   );
