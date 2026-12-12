@@ -1118,3 +1118,22 @@ export type BlocoLgbt = {
 };
 export type ResumoLgbt = { fonte: string; de: string; ate: string; meses?: number; brasil: BlocoLgbt; ufs: Record<string, BlocoLgbt> };
 export const lerLgbt = () => ler<ResumoLgbt>("lgbt/resumo.json").catch(() => null);
+
+// ---- Educação: Censo Escolar e IDEB (Inep) ----
+export type IdebLugar = { ano: number; ano_anterior: number | null; total?: number | null; publica?: number | null; anterior_total?: number | null; anterior_publica?: number | null };
+export type IdebMunicipio = { ano: number; ideb: number; anterior: number | null; ano_anterior: number | null; rede: string };
+export type EtapaIdeb = "anos_iniciais" | "anos_finais" | "ensino_medio";
+export type BlocoEducacao = {
+  escolas: number;
+  por_rede: { federal: number; estadual: number; municipal: number; privada: number };
+  rurais: number;
+  publicas: number;
+  matriculas: Partial<Record<"total" | "infantil" | "fundamental" | "medio" | "eja" | "profissional" | "especial" | "integral", number>>;
+  matriculas_publicas: number | null;
+  estrutura_publicas: Record<string, number>;
+};
+export type EducacaoLugar = BlocoEducacao & { ideb: Record<EtapaIdeb, IdebLugar | null> };
+export type EducacaoMunicipio = BlocoEducacao & { codigo: string; nome: string; pop: number | null; ideb: Record<EtapaIdeb, IdebMunicipio | null> };
+export type EducacaoUf = { uf: string; ano_censo: number; municipios: EducacaoMunicipio[] };
+export type ResumoEducacao = { fonte: string; ano_censo: number; ano_ideb: number | null; brasil: EducacaoLugar; ufs: Record<string, EducacaoLugar> };
+export const lerEducacao = () => ler<ResumoEducacao>("educacao/resumo.json").catch(() => null);

@@ -2348,3 +2348,63 @@ def test_lgbt_conta_denuncias_sem_repetir_linhas():
     assert d.links('<a href="/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024">x</a>') == [
         "https://www.gov.br/mdh/pt-br/acesso-a-informacao/dados-abertos/disque100/primeiro-semestre-2024"
     ]
+
+
+def test_educacao_censo_escolar_e_ideb():
+    import zipfile
+
+    from dadofacil.coletores import inep_educacao as ie
+
+    esc = (
+        "CO_ENTIDADE;SG_UF;CO_MUNICIPIO;NO_MUNICIPIO;TP_DEPENDENCIA;TP_LOCALIZACAO;TP_SITUACAO_FUNCIONAMENTO;"
+        "IN_INTERNET;IN_BIBLIOTECA;IN_BIBLIOTECA_SALA_LEITURA;IN_ACESSIBILIDADE_INEXISTENTE\n"
+        "1;RO;1100205;Porto Velho;3;1;1;1;0;1;0\n"
+        "2;RO;1100205;Porto Velho;2;2;1;0;0;0;1\n"
+        "3;RO;1100205;Porto Velho;4;1;1;1;1;0;0\n"
+        "4;RO;1100205;Porto Velho;3;1;2;1;1;1;0\n"  # paralisada: fica de fora
+    )
+    mat = "CO_ENTIDADE;QT_MAT_BAS;QT_MAT_INF;QT_MAT_MED\n1;300;100;0\n2;500;0;200\n3;100;20;10\n"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("m/dados/Tabela_Escola_2025_V2.csv", esc.encode("latin-1"))
+        z.writestr("m/dados/Tabela_Matricula_2025_V2.csv", mat)
+    with zipfile.ZipFile(buf) as z:
+        escolas = ie.ler_censo(z)
+    assert len(escolas) == 3
+    b = ie._bloco_censo(escolas)
+    assert b["escolas"] == 3 and b["por_rede"]["municipal"] == 1 and b["rurais"] == 1 and b["publicas"] == 2
+    assert b["matriculas"] == {"total": 900, "infantil": 120, "medio": 210} and b["matriculas_publicas"] == 800
+    assert b["estrutura_publicas"] == {"internet": 50.0, "biblioteca": 50.0, "acessibilidade": 50.0}
+
+    nan = float("nan")
+    mun = pd.DataFrame([
+        ["Ministério da Educação", nan, nan, nan, nan, nan],
+        ["Sigla da UF", "Código do Município", "Nome do Município", "Rede",
+         "IDEB\n2023\n(N x P)", "IDEB\n2025\n(N x P)"],
+        [nan, nan, nan, nan, nan, nan],
+        [nan, nan, nan, nan, nan, nan],
+        ["RO", 1100205, "Porto Velho", "Estadual", 4.1, 4.4],
+        ["RO", 1100205, "Porto Velho", "Pública", 4.0, 4.3],
+        ["RO", 1100015, "Alta Floresta", "Municipal", "-", 5.2],
+    ])  # fmt: skip
+    r = ie.ler_ideb_municipios(mun)
+    assert r["1100205"] == {"ano": 2025, "ideb": 4.3, "anterior": 4.0, "ano_anterior": 2023, "rede": "publica"}
+    assert r["1100015"]["ideb"] == 5.2 and r["1100015"]["anterior"] is None
+    ufs = pd.DataFrame([
+        ["Região/\nUnidade da Federação", "Rede", "IDEB\n2023\n(N x P)", "IDEB\n2025\n(N x P)"],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        ["Rondônia", "Total", 5.5, 5.7],
+        [nan, "Pública", 5.3, 5.5],
+        ["R. G. do Sul", "Total", 5.9, 6.0],
+        ["Brasil", "Total", 6.0, 6.1],
+    ])  # fmt: skip
+    u = ie.ler_ideb_ufs(ufs)
+    assert u["RO"] == {"ano": 2025, "ano_anterior": 2023, "total": 5.7, "anterior_total": 5.5, "publica": 5.5,
+                       "anterior_publica": 5.3}  # fmt: skip
+    assert u["RS"]["total"] == 6.0 and u["BR"]["total"] == 6.1
+    html = "x https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip y https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2025_.zip"
+    assert ie.link_censo(html) == (
+        2025,
+        "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2025_.zip",
+    )

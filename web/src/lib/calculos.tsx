@@ -286,6 +286,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  educacao: {
+    fonte: "Inep: microdados do Censo Escolar (tabelas de escolas e de matrículas) e resultados do IDEB por município, estado e Brasil.",
+    itens: [
+      {
+        titulo: "Escolas e alunos",
+        texto:
+          "Escolas em funcionamento no ano do Censo, por rede (municipal, estadual, federal e particular) e localização. Alunos: matrículas da educação básica em cada escola, somadas.",
+      },
+      {
+        titulo: "Estrutura",
+        texto:
+          "Porcentagem das escolas públicas que declararam ter cada item. Biblioteca conta biblioteca ou sala de leitura; acessibilidade conta qualquer recurso (rampa, corrimão, piso tátil, elevador, sinalização...).",
+      },
+      {
+        titulo: "IDEB",
+        texto:
+          "Valor divulgado pelo Inep para a rede pública. No município, usamos a rede pública e, quando ela não tem resultado, a municipal ou a estadual. A comparação é com a edição anterior.",
+      },
+    ],
+  },
   lgbt: {
     fonte: "Ministério dos Direitos Humanos e da Cidadania, microdados do Disque 100; IBGE, Pesquisa Nacional de Saúde 2019.",
     itens: [

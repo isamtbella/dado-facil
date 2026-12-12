@@ -418,6 +418,45 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    edu = _ler(destino, "educacao/resumo.json")
+    if edu:
+        quando = f"Censo Escolar {edu['ano_censo']}"
+        itens.append(
+            indicador(
+                "escolas_internet",
+                "Sociedade",
+                "Escolas",
+                "Escolas públicas com internet para os alunos",
+                "%",
+                "desc",
+                "com mais escolas públicas com internet para os alunos",
+                "/educacao/escolas/",
+                quando,
+                {
+                    uf: (b.get("estrutura_publicas") or {}).get("internet_alunos")
+                    for uf, b in edu.get("ufs", {}).items()
+                },
+            )
+        )
+        ideb = {
+            uf: ((b.get("ideb") or {}).get("anos_iniciais") or {}).get("publica")
+            for uf, b in edu.get("ufs", {}).items()
+        }
+        itens.append(
+            indicador(
+                "ideb_iniciais",
+                "Sociedade",
+                "Escolas",
+                "IDEB dos anos iniciais do fundamental (rede pública)",
+                "de 0 a 10",
+                "desc",
+                "com maior IDEB nos anos iniciais",
+                "/educacao/escolas/",
+                f"IDEB {edu.get('ano_ideb')}",
+                ideb,
+            )
+        )
+
     # ---- Transporte
     rod = _ler(destino, "rodovias/resumo.json")
     if rod and pop:

@@ -25,6 +25,7 @@ import {
   lerPcd,
   lerPortos,
   lerLeitos,
+  lerEducacao,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -52,6 +53,7 @@ import type {
   ResumoPcd,
   ResumoPortos,
   ResumoLeitos,
+  ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -162,6 +164,17 @@ function resumoLeitos(onde: string, d: ResumoLeitos, uf: string | null): Resumo 
   };
 }
 
+function resumoEducacao(onde: string, d: ResumoEducacao, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.escolas) return null;
+  const ideb = b.ideb.anos_iniciais?.publica ?? b.ideb.anos_iniciais?.total;
+  return {
+    onde,
+    destaque: `${numero(b.escolas)} escolas e ${numero(b.matriculas.total ?? 0)} alunos`,
+    detalhe: ideb != null ? `IDEB dos anos iniciais (rede pública): ${numero(ideb, 1)}` : `Censo Escolar ${d.ano_censo}`,
+  };
+}
+
 function resumoGastos(onde: string, d: ResumoGastos, uf: string | null): Resumo | null {
   const g = uf ? d.estados[uf] : null;
   if (!g) return null;
@@ -267,7 +280,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -298,6 +311,7 @@ export default async function Inicio() {
       lerPcd(),
       lerPortos(),
       lerLeitos(),
+      lerEducacao(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -484,6 +498,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(educacao
+      ? [
+          {
+            href: "/educacao/escolas/",
+            categoria: "Educação",
+            titulo: "Escolas",
+            icone: "educacao" as const,
+            dataDados: `Censo Escolar ${educacao.ano_censo}`,
+            brasil: resumoEducacao("Brasil", educacao, null)!,
+            porUf: porUf((uf) => resumoEducacao(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, educacao, uf)),
           },
         ]
       : []),

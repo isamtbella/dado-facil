@@ -24,6 +24,7 @@ import {
   lerPortos,
   lerLeitos,
   lerLgbt,
+  lerEducacao,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -50,7 +51,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -78,6 +79,7 @@ export default async function Sobre() {
       lerPortos(),
       lerLeitos(),
       lerLgbt(),
+      lerEducacao(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -178,6 +180,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(educacao
+      ? [
+          {
+            tema: "Escolas",
+            href: "/educacao/escolas/",
+            fonte: "Inep (Censo Escolar e IDEB)",
+            ritmo: "anual",
+            dados: `Censo ${educacao.ano_censo}${educacao.ano_ideb ? `, IDEB ${educacao.ano_ideb}` : ""}`,
+            modulo: "educacao",
+            fixo: "Anual, coleta manual",
+          },
+        ]
+      : []),
     ...(lgbt
       ? [
           {
