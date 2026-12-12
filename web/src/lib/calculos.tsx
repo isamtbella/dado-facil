@@ -261,6 +261,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  pcd: {
+    fonte: "IBGE, Censo Demográfico 2022 (amostra), tabelas 10125, 10127, 10135 e 10139 do SIDRA.",
+    itens: [
+      {
+        titulo: "Porcentagem",
+        texto:
+          "Pessoas com deficiência divididas pelos moradores de 2 anos ou mais, como o IBGE publica. Por sexo e por idade, a porcentagem é dentro de cada grupo.",
+      },
+      {
+        titulo: "Tipo de dificuldade",
+        texto:
+          "Pessoas com deficiência que têm cada tipo de dificuldade, divididas pelo total de pessoas com deficiência. Uma pessoa pode ter mais de um tipo.",
+      },
+      {
+        titulo: "Escola e alfabetização",
+        texto:
+          "Taxa de analfabetismo das pessoas de 15 anos ou mais e taxa de escolarização (quem frequenta escola) de 6 a 14 anos, publicadas pelo IBGE para pessoas com e sem deficiência.",
+      },
+    ],
+  },
   gastos: {
     fonte: "Tesouro Nacional, SICONFI: Declaração de Contas Anuais (DCA) de cada estado e prefeitura, anexos I-D e I-E.",
     itens: [

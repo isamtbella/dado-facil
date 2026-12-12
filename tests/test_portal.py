@@ -2179,3 +2179,26 @@ def test_gastos_publicos_le_funcoes_e_natureza_da_dca():
     assert set(arq) == {"gastos/resumo.json", "gastos/uf/RO.json"}
     assert arq["gastos/resumo.json"]["capitais"]["RO"]["nome"] == "Porto Velho"
     assert arq["gastos/uf/RO.json"]["municipios"][0]["codigo"] == 1100205
+
+
+def test_pcd_le_tabelas_do_censo():
+    from dadofacil.coletores import ibge_pcd
+
+    def bloco(cats, valores):
+        return {
+            "classificacoes": [{"id": "x", "categoria": {c: ""}} for c in cats],
+            "series": [{"localidade": {"id": k, "nome": n}, "serie": {"2022": v}} for k, n, v in valores],
+        }
+
+    resposta = [{"resultados": [
+        bloco(["6794", "95253"], [("11", "Rondônia", "7.1"), ("1100205", "Porto Velho - RO", "7.4")]),
+        bloco(["6794", "3302"], [("11", "Rondônia", "21.0"), ("1100205", "Porto Velho - RO", "-")]),
+    ]}]  # fmt: skip
+    lido = ibge_pcd.ler(resposta, {"95253": "pct", **ibge_pcd.IDADES})
+    assert lido["11"] == {"nome": "Rondônia", "pct": 7.1, "pct_60": 21.0}
+    assert lido["1100205"] == {"nome": "Porto Velho - RO", "pct": 7.4}
+
+    lido["11"].update(pop=1_000_000, pcd=71_000)
+    arq = ibge_pcd.montar_arquivos({**lido, "1": {"nome": "Brasil", "pct": 7.3}})
+    assert arq["pcd/resumo.json"]["ufs"]["RO"] == {"pop": 1_000_000, "pcd": 71_000, "pct": 7.1, "pct_60": 21.0}
+    assert arq["pcd/uf/RO.json"]["municipios"] == [{"codigo": "1100205", "nome": "Porto Velho", "pct": 7.4}]

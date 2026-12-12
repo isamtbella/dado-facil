@@ -376,6 +376,25 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    pcd = _ler(destino, "pcd/resumo.json")
+    if pcd:
+        itens.append(
+            indicador(
+                "pcd",
+                "Sociedade",
+                "Pessoas com deficiência",
+                "Pessoas com deficiência entre os moradores de 2 anos ou mais",
+                "%",
+                "desc",
+                "com mais pessoas com deficiência",
+                "/sociedade/pessoas-com-deficiencia/",
+                "Censo 2022",
+                {uf: b.get("pct") for uf, b in pcd.get("ufs", {}).items()},
+                casas=1,
+                nota="Depende muito da idade da população: a deficiência é mais comum entre idosos.",
+            )
+        )
+
     # ---- Transporte
     rod = _ler(destino, "rodovias/resumo.json")
     if rod and pop:

@@ -20,6 +20,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/saude/farmacia-popular/", rotulo: "Farmácia Popular", curto: "Farmácia", grupo: "Saúde" },
   { href: "/impostos/", rotulo: "Impostos", grupo: "Dinheiro e trabalho" },
   { href: "/moradia/", rotulo: "Moradia", grupo: "Dinheiro e trabalho" },
+  { href: "/sociedade/pessoas-com-deficiencia/", rotulo: "Pessoas com deficiência", grupo: "Sociedade" },
   { href: "/sociedade/prisoes/", rotulo: "Pessoas privadas de liberdade", curto: "Privadas de liberdade", grupo: "Sociedade" },
   { href: "/saude/postos-de-saude/", rotulo: "Unidades de saúde", curto: "Postos e UPAs", grupo: "Saúde" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },

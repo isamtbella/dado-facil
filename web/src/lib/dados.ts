@@ -464,6 +464,32 @@ export type ResumoPrisoes = {
 };
 export const lerPrisoes = () => ler<ResumoPrisoes>("prisoes/resumo.json").catch(() => null);
 
+// ---- Pessoas com deficiência (Censo 2022) ----
+export type LinhaPcd = {
+  pop?: number;
+  pcd?: number;
+  pct?: number;
+  pct_homens?: number;
+  pct_mulheres?: number;
+  pct_2_14?: number;
+  pct_15_59?: number;
+  pct_60?: number;
+  enxergar?: number;
+  ouvir?: number;
+  andar?: number;
+  maos?: number;
+  comunicar?: number;
+  analf_pcd?: number;
+  analf_sem?: number;
+  escol_pcd?: number;
+  escol_sem?: number;
+  codigo?: string;
+  nome?: string;
+};
+export type ResumoPcd = { fonte: string; ano: number; brasil: LinhaPcd; ufs: Record<string, LinhaPcd> };
+export type PcdUf = { uf: string; municipios: LinhaPcd[] };
+export const lerPcd = () => ler<ResumoPcd>("pcd/resumo.json").catch(() => null);
+
 // ---- Dinheiro público (SICONFI, Declaração de Contas Anuais) ----
 export type GastoGoverno = {
   nome: string;

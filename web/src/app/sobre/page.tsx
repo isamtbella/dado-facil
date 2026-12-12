@@ -20,6 +20,7 @@ import {
   lerResumoMoradia,
   lerPrisoes,
   lerGastos,
+  lerPcd,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -46,7 +47,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -70,6 +71,7 @@ export default async function Sobre() {
       lerResumoMoradia(),
       lerPrisoes(),
       lerGastos(),
+      lerPcd(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -170,6 +172,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(pcd
+      ? [
+          {
+            tema: "Pessoas com deficiência",
+            href: "/sociedade/pessoas-com-deficiencia/",
+            fonte: "Censo Demográfico 2022 (IBGE)",
+            ritmo: "a cada Censo",
+            dados: "2022",
+            modulo: "pcd",
+            fixo: "Último Censo",
+          },
+        ]
+      : []),
     ...(gastos
       ? [
           {
