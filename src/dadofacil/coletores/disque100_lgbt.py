@@ -18,6 +18,7 @@ import datetime as dt
 import json
 import logging
 import re
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -209,14 +210,26 @@ def coletar() -> list[dict]:
             continue
         nome = url.rsplit("/", 1)[-1]
         cache = pasta / f"{nome}.json"
-        recente = ano >= dt.date.today().year  # o arquivo do ano corrente pode ser substituído
-        if cache.exists() and not recente:
+        # o arquivo do ano corrente pode ser substituído: lê de novo se o resumo tem mais de 30 dias
+        recente = ano >= dt.date.today().year
+        idade = (dt.datetime.now().timestamp() - cache.stat().st_mtime) / 86400 if cache.exists() else None
+        if idade is not None and (not recente or idade < 30):
             resumos.append(json.loads(cache.read_text(encoding="utf-8")))
             continue
         log.info("Lendo %s (arquivo grande, pode levar vários minutos)", nome)
-        resposta, leitor = _ler_url(url)
-        with resposta:
-            r = resumir_linhas(leitor)
+        r = None
+        for tentativa in range(3):
+            try:
+                resposta, leitor = _ler_url(url)
+                with resposta:
+                    r = resumir_linhas(leitor)
+                break
+            except (OSError, ValueError) as e:  # URLError e queda no meio do arquivo
+                log.warning("%s: falhou (%s), tentativa %d de 3", nome, e, tentativa + 1)
+                time.sleep(60 * (tentativa + 1))
+        if r is None:
+            log.warning("%s ficou de fora desta vez; rode de novo mais tarde para incluir", nome)
+            continue
         cache.write_text(json.dumps(r), encoding="utf-8")
         log.info(
             "%s: %d denúncias do grupo LGBTQIA+",
