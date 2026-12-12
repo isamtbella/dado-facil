@@ -2202,3 +2202,41 @@ def test_pcd_le_tabelas_do_censo():
     arq = ibge_pcd.montar_arquivos({**lido, "1": {"nome": "Brasil", "pct": 7.3}})
     assert arq["pcd/resumo.json"]["ufs"]["RO"] == {"pop": 1_000_000, "pcd": 71_000, "pct": 7.1, "pct_60": 21.0}
     assert arq["pcd/uf/RO.json"]["municipios"] == [{"codigo": "1100205", "nome": "Porto Velho", "pct": 7.4}]
+
+
+def test_portos_le_antaq_e_resume(tmp_path):
+    import zipfile
+
+    from dadofacil.coletores import antaq_portos as ap
+
+    atr = ["IDAtracacao;Porto Atracação;Complexo Portuário;Município;UF;SGUF;Data Desatracação;Ano;Mes"]
+    car = [
+        "IDCarga;IDAtracacao;CDMercadoria;Tipo Navegação;Sentido;VLPesoCargaBruta;FlagMCOperacaoCarga;FlagAutorizacao"
+    ]
+    n = 0
+    for ano in (2018, 2019):
+        for mes in range(1, 13):
+            for porto, uf, nome_uf in (("Porto Velho", "RO", "Rondônia"), ("Santos", "SP", "São Paulo")):
+                n += 1
+                atr.append(f"{n};{porto};{porto};{porto};{nome_uf};{uf};15/{mes:02d}/{ano} 10:00:00;{ano};x")
+                car.append(f"{n}0;{n};1201;Interior;Embarcados;1.000,5;1;S")
+                car.append(f"{n}1;{n};2710;Longo Curso;Desembarcados;500;1;S")
+                car.append(f"{n}2;{n};2710;Longo Curso;Desembarcados;999;0;S")  # não operada
+    zip_ = tmp_path / "2019.zip"
+    with zipfile.ZipFile(zip_, "w") as z:
+        z.writestr("2019Atracacao.txt", "\n".join(atr).encode("latin-1"))
+        z.writestr("2019Carga.txt", "\n".join(car))
+        z.writestr("2019Carga_Conteinerizada.txt", "x")
+    df = ap.processar_ano(2019, tmp_path, refazer=False)
+    assert set(df["uf"]) == {"RO", "SP"} and df["t"].sum() == pytest.approx(48 * 1500.5)
+    resumo, ufs = ap.montar(df)
+    assert resumo["ate"] == "2019-12"
+    ro = ufs["RO"]
+    assert ro["total"] == round(12 * 1500.5) and ro["anterior"] == round(12 * 1500.5)
+    assert ro["navegacao"]["interior"] == round(12 * 1000.5)
+    assert ro["mercadorias"][0][0] == "Soja" and ro["portos"][0]["nome"] == "Porto Velho"
+    assert ro["embarque"] == round(12 * 1000.5)
+    assert ap.nome_mercadoria("3105") == "Adubos e fertilizantes"
+    assert ap.nome_mercadoria("2799") == "Combustíveis e derivados de petróleo"
+    with pytest.raises(ValueError, match="Colunas do arquivo"):
+        ap.achar_colunas(["a", "b"], "carga")

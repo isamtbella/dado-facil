@@ -21,6 +21,7 @@ import {
   lerPrisoes,
   lerGastos,
   lerPcd,
+  lerPortos,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -47,7 +48,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -72,6 +73,7 @@ export default async function Sobre() {
       lerPrisoes(),
       lerGastos(),
       lerPcd(),
+      lerPortos(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -172,6 +174,19 @@ export default async function Sobre() {
       dados: combustiveis.mes_ref.rotulo,
       modulo: "combustiveis",
     },
+    ...(portos
+      ? [
+          {
+            tema: "Portos e rios",
+            href: "/transporte/portos-e-rios/",
+            fonte: "ANTAQ (Estatístico Aquaviário)",
+            ritmo: "mensal",
+            dados: `até ${portos.ate.slice(5)}/${portos.ate.slice(0, 4)}`,
+            modulo: "portos",
+            fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
     ...(pcd
       ? [
           {

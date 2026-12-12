@@ -23,6 +23,7 @@ import {
   lerPrisoes,
   lerGastos,
   lerPcd,
+  lerPortos,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -48,6 +49,7 @@ import type {
   ResumoPrisoes,
   ResumoGastos,
   ResumoPcd,
+  ResumoPortos,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
@@ -134,6 +136,17 @@ function resumoPcd(onde: string, d: ResumoPcd, uf: string | null): Resumo | null
     onde,
     destaque: `${numero(l.pct, 1)}% dos moradores${l.pcd != null ? ` (${numero(l.pcd)} pessoas)` : ""}`,
     detalhe: l.pct_60 != null ? `${numero(l.pct_60, 1)}% entre quem tem 60 anos ou mais` : "Censo 2022",
+  };
+}
+
+function resumoPortos(onde: string, d: ResumoPortos, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.total) return null;
+  const t = (v: number) => (v >= 1e6 ? `${numero(v / 1e6, v >= 1e8 ? 0 : 1)} milhões de toneladas` : `${numero(v / 1e3)} mil toneladas`);
+  return {
+    onde,
+    destaque: `${t(b.total)} de carga em 12 meses`,
+    detalhe: b.navegacao.interior ? `${numero((100 * b.navegacao.interior) / b.total)}% pelos rios` : "nenhuma carga pelos rios",
   };
 }
 
@@ -242,7 +255,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -271,6 +284,7 @@ export default async function Inicio() {
       lerPrisoes(),
       lerGastos(),
       lerPcd(),
+      lerPortos(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -457,6 +471,19 @@ export default async function Inicio() {
               const c = calor.capitais.find((x) => x.uf === uf);
               return c ? resumoCalor(c) : null;
             }),
+          },
+        ]
+      : []),
+    ...(portos
+      ? [
+          {
+            href: "/transporte/portos-e-rios/",
+            categoria: "Transporte",
+            titulo: "Portos e rios",
+            icone: "portos" as const,
+            dataDados: `até ${portos.ate.slice(5)}/${portos.ate.slice(0, 4)}`,
+            brasil: resumoPortos("Brasil", portos, null)!,
+            porUf: porUf((uf) => resumoPortos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, portos, uf)),
           },
         ]
       : []),

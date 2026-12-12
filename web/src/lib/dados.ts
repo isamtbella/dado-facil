@@ -1027,3 +1027,36 @@ export type HistoricoModelos = {
 };
 /** Volta null enquanto nenhum modelo foi medido. */
 export const lerHistoricoModelos = () => ler<HistoricoModelos>("laboratorio/historico.json").catch(() => null);
+
+// ---- Portos e transporte pelos rios (ANTAQ) ----
+export type NavegacaoPortos = { interior: number; cabotagem: number; longo_curso: number; outros: number };
+export type PortoAntaq = {
+  nome: string;
+  municipio: string | null;
+  total: number; // toneladas em 12 meses
+  anterior: number | null;
+  interior: number;
+  mercadorias: [string, number][];
+  serie: [string, number][]; // [mês "2026-10", toneladas]
+};
+export type BlocoPortos = {
+  de: string;
+  ate: string;
+  total: number;
+  anterior: number | null;
+  navegacao: NavegacaoPortos;
+  embarque: number;
+  desembarque: number;
+  mercadorias: [string, number][];
+  serie: [string, number, number][]; // [mês, total, pelos rios]
+  portos: PortoAntaq[];
+};
+export type PortosUf = BlocoPortos & { uf: string };
+export type ResumoPortos = {
+  fonte: string;
+  ano_inicio: number;
+  ate: string;
+  brasil: BlocoPortos;
+  ufs: Record<string, { total: number; anterior: number | null; navegacao: NavegacaoPortos; portos: number }>;
+};
+export const lerPortos = () => ler<ResumoPortos>("portos/resumo.json").catch(() => null);

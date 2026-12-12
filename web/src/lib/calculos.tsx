@@ -286,6 +286,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  portos: {
+    fonte: "ANTAQ, Estatístico Aquaviário: tabelas de atracação e de carga de cada ano (Sistema de Desempenho Portuário).",
+    itens: [
+      {
+        titulo: "Carga movimentada",
+        texto:
+          "Soma do peso bruto das cargas operadas em cada porto ou terminal, como no Estatístico Aquaviário. O mês é o da saída da embarcação (desatracação).",
+      },
+      {
+        titulo: "Pelos rios",
+        texto:
+          "Carga em navegação interior (rios e hidrovias). A divisão por tipo de navegação usa o campo que a ANTAQ informa para cada carga.",
+      },
+      {
+        titulo: "Comparação",
+        texto:
+          "Últimos 12 meses completos contra os 12 meses anteriores. O mês mais recente só entra quando já tem ao menos 60% da carga do mesmo mês do ano anterior, porque os portos ainda estão declarando.",
+      },
+      {
+        titulo: "Mercadorias",
+        texto:
+          "Pelo código da mercadoria (NCM de 4 dígitos). Produtos parecidos são somados (adubos e fertilizantes, por exemplo); os demais aparecem pelo capítulo da NCM.",
+      },
+    ],
+  },
   gastos: {
     fonte: "Tesouro Nacional, SICONFI: Declaração de Contas Anuais (DCA) de cada estado e prefeitura, anexos I-D e I-E.",
     itens: [
