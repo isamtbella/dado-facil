@@ -41,6 +41,9 @@ COLUNAS = {
     "vagas_f": "1.3 Capacidade do estabelecimento | Feminino | Total",
 }
 
+# alguns ciclos (2024/1 e 2025/1, retificados) trazem a coluna com outro nome
+SINONIMOS = {"Tipo de Recolhimento": "Tipo do Estabelecimento"}
+
 
 def links(html: str) -> dict[int, tuple[str, str]]:
     """{ciclo: (referência "2025/2", url do .csv)} a partir da página de bases de dados."""
@@ -60,8 +63,9 @@ def ler_csv(dados: bytes) -> pd.DataFrame:
             break
         except UnicodeDecodeError:
             continue
-    df = pd.read_csv(io.StringIO(texto), sep=";", dtype=str, usecols=lambda c: c.strip() in COLUNAS.values())
-    df.columns = [c.strip() for c in df.columns]
+    validas = set(COLUNAS.values()) | set(SINONIMOS)
+    df = pd.read_csv(io.StringIO(texto), sep=";", dtype=str, usecols=lambda c: c.strip() in validas)
+    df.columns = [SINONIMOS.get(c.strip(), c.strip()) for c in df.columns]
     faltam = [c for c in COLUNAS.values() if c not in df.columns]
     if faltam:
         raise ValueError(f"colunas ausentes: {faltam}")
@@ -139,9 +143,9 @@ def ler_perfil(dados: bytes) -> pd.DataFrame:
     base = {COLUNAS["tipo"], COLUNAS["ambito"], COLUNAS["uf"]}
     df = pd.read_csv(
         io.StringIO(texto), sep=";", dtype=str,
-        usecols=lambda c: c.strip() in base or c.strip().startswith(SECOES_PERFIL),
+        usecols=lambda c: c.strip() in base or c.strip() in SINONIMOS or c.strip().startswith(SECOES_PERFIL),
     )  # fmt: skip
-    df.columns = [c.strip() for c in df.columns]
+    df.columns = [SINONIMOS.get(c.strip(), c.strip()) for c in df.columns]
     for c in df.columns:
         if c not in base:
             df[c] = pd.to_numeric(df[c].str.replace(",", ".", regex=False), errors="coerce").fillna(0)

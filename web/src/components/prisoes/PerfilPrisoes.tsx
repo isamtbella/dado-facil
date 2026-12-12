@@ -146,7 +146,7 @@ export function PerfilPrisoes({
           <Numero
             titulo="Trabalham"
             valor={pct(p.trabalho, presos)}
-            detalhe={`${numero(p.trabalho)} pessoas, dentro ou fora da unidade`}
+            detalhe={`${numero(p.trabalho)} pessoas, dentro ou fora da unidade, inclusive na limpeza, na cozinha e na manutenção da própria unidade`}
           />
           <Numero
             titulo="Estudam"

@@ -2139,6 +2139,9 @@ def test_prisoes_le_sisdepen_separa_domiciliar_e_federal():
     html = '<a href="/senappen/b/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file">'
     url = "https://www.gov.br/senappen/b/2025/19o-ciclo-base-de-dados-2025-2-semestre.csv/@@download/file"
     assert sisdepen.links(html) == {19: ("2025/2", url)}
+    # ciclos retificados chamam a coluna de "Tipo de Recolhimento"
+    sin = "\n".join(linhas).replace(sisdepen.COLUNAS["tipo"], "Tipo de Recolhimento", 1)
+    assert sisdepen.resumir(sisdepen.ler_csv(sin.encode("utf-8"))) == r
 
     ciclos = {"2024/2": r, "2025/1": r, "2025/2": r}
     m = sisdepen.montar(ciclos, {"RO": 1_500_000})
