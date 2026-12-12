@@ -219,26 +219,44 @@ def ler_ideb_ufs(df: pd.DataFrame) -> dict[str, dict]:
         raise ValueError(f"IDEB estados: não achei o cabeçalho. Primeiras linhas: {df.head(12).values.tolist()}")
     cab = _cabecalhos(df, linha)
     col_rede = next(j for j, v in enumerate(df.iloc[linha]) if _norm(v) == "rede")
-    col_lugar = 0 if col_rede != 0 else 1
+    col_lugar = 0 if col_rede != 0 else None  # no arquivo do Brasil não há coluna de lugar
     anos = _colunas_ideb(cab)
     ult = max(anos)
     ant = max((a for a in anos if a < ult), default=None)
     saida: dict[str, dict] = {}
-    lugar = None
+    lugar = "BR" if col_lugar is None else None
     for _, r in df.iloc[linha + 1 :].iterrows():
-        if pd.notna(r.iloc[col_lugar]) and str(r.iloc[col_lugar]).strip():
+        if col_lugar is not None and pd.notna(r.iloc[col_lugar]) and str(r.iloc[col_lugar]).strip():
             lugar = UF_NOMES.get(_rotulo(r.iloc[col_lugar]))
         rede = _rotulo(r.iloc[col_rede])
-        if not lugar or rede not in ("total", "publica"):
+        if not lugar or rede not in ("total", "publica", "estadual"):
             continue
         b = saida.setdefault(lugar, {"ano": ult, "ano_anterior": ant})
         b[rede] = _numero(r.iloc[anos[ult]])
         b[f"anterior_{rede}"] = _numero(r.iloc[anos[ant]]) if ant else None
+    # no ensino médio a rede pública é quase toda estadual: sem a linha "Pública", usa a estadual
+    for b in saida.values():
+        if b.get("publica") is None and b.get("estadual") is not None:
+            b["publica"], b["anterior_publica"] = b["estadual"], b.get("anterior_estadual")
+        b.pop("estadual", None)
+        b.pop("anterior_estadual", None)
     if not saida:
-        amostra = sorted({str(v) for v in df.iloc[linha + 1 :, col_lugar].dropna()})[:40]
+        amostra = sorted({str(v) for v in df.iloc[linha + 1 :, col_lugar or col_rede].dropna()})[:40]
         onde = f"linha {linha}, colunas lugar {col_lugar}, rede {col_rede}, anos {anos}"
         raise ValueError(f"IDEB estados: nada lido ({onde}). Nomes na coluna: {amostra}")
     return saida
+
+
+def _etapa_da_aba(nome: str, i: int) -> str | None:
+    """Etapa pelo nome da aba ("UF e Regiões (AI)"), ou pela ordem: iniciais, finais, médio."""
+    n = _norm(nome)
+    if "inicia" in n or n.endswith("ai"):
+        return "anos_iniciais"
+    if "fina" in n or n.endswith("af"):
+        return "anos_finais"
+    if "medio" in n or n.endswith("em"):
+        return "ensino_medio"
+    return list(ETAPAS)[i] if i < 3 else None
 
 
 def _baixar(url: str, destino: Path) -> None:
@@ -301,21 +319,21 @@ def coletar_ideb(pasta: Path) -> tuple[dict[str, dict[str, dict]], dict[str, dic
     log.info("IDEB %d", ano)
     abas = pd.read_excel(io.BytesIO(_xlsx_do_zip(ufs_zip)), sheet_name=None, header=None)
     ufs: dict[str, dict] = {}
-    for nome, aba in abas.items():
-        n = _norm(nome)
-        etapa = (
-            "anos_iniciais"
-            if "inicia" in n
-            else "anos_finais"
-            if "fina" in n
-            else "ensino_medio"
-            if "medio" in n
-            else None
-        )
-        if etapa is None:  # abas sem nome claro: pela ordem (iniciais, finais, médio)
-            etapa = list(ETAPAS)[len(ufs)] if len(ufs) < 3 else None
+    for i, (nome, aba) in enumerate(abas.items()):
+        etapa = _etapa_da_aba(nome, i)
         if etapa:
             ufs[etapa] = ler_ideb_ufs(aba)
+    # o Brasil vem em outro arquivo, com as mesmas três abas
+    br = obter(f"{IDEB}divulgacao_brasil_ideb_{ano}.zip", pasta)
+    if br:
+        abas_br = list(pd.read_excel(io.BytesIO(_xlsx_do_zip(br.read_bytes())), sheet_name=None, header=None).items())
+        for i, (nome, aba) in enumerate(abas_br):
+            etapa = _etapa_da_aba(nome, i)
+            if etapa:
+                try:
+                    ufs.setdefault(etapa, {}).update({k: v for k, v in ler_ideb_ufs(aba).items() if k == "BR"})
+                except ValueError as e:
+                    log.warning("IDEB do Brasil (%s) ficou de fora: %s", nome, e)
     municipios: dict[str, dict] = {}
     for etapa in ETAPAS:
         caminho = obter(f"{IDEB}divulgacao_{etapa}_municipios_{ano}.zip", pasta)
