@@ -30,6 +30,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },
   { href: "/transporte/rodovias/", rotulo: "Rodovias", grupo: "Transporte" },
   { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },
+  { href: "/sociedade/seguranca-publica/", rotulo: "Segurança pública", curto: "Segurança", grupo: "Sociedade" },
   { href: "/meio-ambiente/temperatura/", rotulo: "Temperatura", curto: "Calor e frio", grupo: "Meio ambiente" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
 ];

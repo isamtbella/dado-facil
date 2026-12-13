@@ -2432,3 +2432,72 @@ def test_serie_cache_baixa_so_os_dias_novos(tmp_path):
     assert df["data"].min() == "2026-01-10" and df["data"].max() == "2026-02-05" and df["data"].is_unique
     serie_cache.atualizar(arquivo, date(2026, 1, 10), date(2026, 1, 20), baixar)  # nada novo: não pede
     assert len(pedidos) == 2
+
+
+# ------------------------------------------------------------------------------------------
+# Segurança pública (Sinesp VDE)
+# ------------------------------------------------------------------------------------------
+
+
+def _xlsx_vde(linhas: list[list]) -> bytes:
+    import io
+    import zipfile
+    from xml.sax.saxutils import escape
+
+    def celula(col: str, n: int, v) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, (int, float)):
+            return f'<c r="{col}{n}"><v>{v}</v></c>'
+        return f'<c r="{col}{n}" t="inlineStr"><is><t>{escape(str(v))}</t></is></c>'
+
+    cab = ["uf", "municipio", "evento", "data_referencia", "agente", "arma", "faixa_etaria", "feminino",
+           "masculino", "nao_informado", "total_vitima", "total", "total_peso", "abrangencia"]  # fmt: skip
+    cols = "ABCDEFGHIJKLMN"
+    rows = "".join(
+        f'<row r="{n}">' + "".join(celula(cols[i], n, v) for i, v in enumerate(linha)) + "</row>"
+        for n, linha in enumerate([cab, *linhas], start=1)
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/'
+        f'spreadsheetml/2006/main"><sheetData>{rows}</sheetData></worksheet>'
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("xl/worksheets/sheet1.xml", xml)
+    return buf.getvalue()
+
+
+def test_seguranca_le_planilha_e_monta():
+    from dadofacil.coletores import seguranca_publica as sp
+
+    def linha(uf, mun, evento, serial, vitimas=None, total=None, abr="Estadual"):
+        return [uf, mun, evento, serial, None, None, None, None, None, None, vitimas, total, None, abr]
+
+    # 46023 = 2026-01-01; 45658 = 2025-01-01
+    linhas = [
+        linha("RO", "PORTO VELHO", "Homicídio doloso", 46023, vitimas=10),
+        linha("RO", "PORTO VELHO", "Homicídio doloso", 45658, vitimas=7),
+        linha("RO", "JI-PARANÁ", "Homicídio doloso", 46023, vitimas=2),
+        linha("RO", "PORTO VELHO", "Morte no trânsito ou em decorrência dele (exceto homicídio doloso)", 46023, 3),
+        linha("RO", "PORTO VELHO", "Mortes no trânsito", 46023, vitimas=5, abr="Polícia Rodoviária Federal"),
+        linha("RO", "NÃO INFORMADO", "Roubo de veículo", 46023, total=40),
+        linha("RO", "NÃO INFORMADO", "Suicídio", 46023, vitimas=9),
+        linha("RO", "CIDADE INVENTADA", "Homicídio doloso", 46023, vitimas=1),
+        linha("RO", "PORTO VELHO", "Homicídio doloso", 46054, vitimas=0),  # fevereiro ainda não lançado
+    ]
+    df = sp.ler_planilha(_xlsx_vde(linhas))
+    assert set(df["chave"]) == {"homicidio", "transito", "roubo_veiculo"}  # sem suicídio e sem a PRF
+    assert df[(df["chave"] == "transito")]["valor"].sum() == 3
+    assert sp._data("46023") == "2026-01" and sp._data("2025-03-01") == "2025-03"
+
+    cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO")}
+    resumo, detalhe, faltando = sp.montar(df, cidades, {"1100205": 460000, "1100122": 124000})
+    assert resumo["ate"] == "2026-01" and resumo["ano_fechado"] == 2025
+    ro = resumo["ufs"]["RO"]
+    assert ro["ultimos12"]["homicidio"] == 13 and ro["anteriores12"]["homicidio"] == 7
+    assert ro["anual"]["homicidio"] == [[2025, 7]]
+    assert ro["ultimos12"]["roubo_veiculo"] == 40
+    pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pv["homicidio"] == 10 and pv["transito"] == 3 and pv["taxa_homicidio"] == round(1e6 / 460000, 1)
+    assert faltando == ["RO: CIDADE INVENTADA"]

@@ -1137,3 +1137,49 @@ export type EducacaoMunicipio = BlocoEducacao & { codigo: string; nome: string; 
 export type EducacaoUf = { uf: string; ano_censo: number; municipios: EducacaoMunicipio[] };
 export type ResumoEducacao = { fonte: string; ano_censo: number; ano_ideb: number | null; brasil: EducacaoLugar; ufs: Record<string, EducacaoLugar> };
 export const lerEducacao = () => ler<ResumoEducacao>("educacao/resumo.json").catch(() => null);
+
+// ---- Segurança pública: Sinesp VDE (Ministério da Justiça) ----
+export type ChaveSeguranca =
+  | "homicidio"
+  | "feminicidio"
+  | "latrocinio"
+  | "lesao_morte"
+  | "tentativa_homicidio"
+  | "transito"
+  | "estupro"
+  | "estupro_vulneravel"
+  | "roubo_veiculo"
+  | "furto_veiculo"
+  | "desaparecidos"
+  | "localizados";
+export type BlocoSeguranca = {
+  pop: number | null;
+  ultimos12: Partial<Record<ChaveSeguranca, number>>;
+  anteriores12: Partial<Record<ChaveSeguranca, number>>;
+  anual: Partial<Record<ChaveSeguranca, [number, number][]>>; // [ano, total]
+  taxa: Partial<Record<"homicidio" | "feminicidio" | "latrocinio" | "transito", number | null>>;
+};
+export type ResumoSeguranca = {
+  fonte: string;
+  ate: string;
+  de: string;
+  ano_fechado: number;
+  brasil: BlocoSeguranca;
+  ufs: Record<string, BlocoSeguranca>;
+};
+export type MunicipioSeguranca = {
+  codigo: string;
+  nome: string;
+  pop: number | null;
+  homicidio: number;
+  feminicidio: number;
+  latrocinio: number;
+  lesao_morte: number;
+  tentativa_homicidio: number;
+  transito: number;
+  homicidio_ant: number;
+  taxa_homicidio: number | null;
+  anual: [number, number][];
+};
+export type SegurancaUf = { uf: string; ate: string; municipios: MunicipioSeguranca[] };
+export const lerSeguranca = () => ler<ResumoSeguranca>("seguranca/resumo.json").catch(() => null);

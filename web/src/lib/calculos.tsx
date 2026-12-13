@@ -326,6 +326,31 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  seguranca: {
+    fonte: "Ministério da Justiça e Segurança Pública, Sinesp VDE (Validador de Dados Estatísticos), planilhas BancoVDE de 2015 em diante, com os números lançados pelas secretarias de segurança dos estados; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "Vítimas e ocorrências",
+        texto:
+          "Homicídio, feminicídio, latrocínio, lesão seguida de morte, tentativas, mortes no trânsito e estupros contam vítimas; roubo e furto de veículo contam ocorrências; desaparecidos e localizados contam pessoas.",
+      },
+      {
+        titulo: "Polícias dos estados",
+        texto:
+          "Usamos só os registros das polícias estaduais. Os da Polícia Federal e da Polícia Rodoviária Federal ficam de fora, para não contar o mesmo caso duas vezes. Por isso as mortes no trânsito não incluem as rodovias federais.",
+      },
+      {
+        titulo: "Períodos e taxas",
+        texto:
+          "Últimos 12 meses até o mês mais recente já lançado pelos estados, comparados com os 12 meses anteriores. Anos no gráfico só quando completos. Taxa por 100 mil moradores com a população do Censo 2022.",
+      },
+      {
+        titulo: "Municípios",
+        texto:
+          "Mortes e tentativas de homicídio vêm por município; os demais registros, só por estado. O nome do município da planilha é ligado ao código do IBGE.",
+      },
+    ],
+  },
   leitos: {
     fonte: "Ministério da Saúde, CNES: arquivos anuais de Hospitais e Leitos do Portal de Dados Abertos do SUS, com uma linha por hospital e mês.",
     itens: [

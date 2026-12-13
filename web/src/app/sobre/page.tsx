@@ -25,6 +25,7 @@ import {
   lerLeitos,
   lerLgbt,
   lerEducacao,
+  lerSeguranca,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -51,7 +52,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -80,6 +81,7 @@ export default async function Sobre() {
       lerLeitos(),
       lerLgbt(),
       lerEducacao(),
+      lerSeguranca(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -190,6 +192,19 @@ export default async function Sobre() {
             dados: `Censo ${educacao.ano_censo}${educacao.ano_ideb ? `, IDEB ${educacao.ano_ideb}` : ""}`,
             modulo: "educacao",
             fixo: "Anual, coleta manual",
+          },
+        ]
+      : []),
+    ...(seguranca
+      ? [
+          {
+            tema: "Segurança pública",
+            href: "/sociedade/seguranca-publica/",
+            fonte: "Ministério da Justiça e Segurança Pública (Sinesp VDE)",
+            ritmo: "mensal",
+            dados: `até ${seguranca.ate.slice(5)}/${seguranca.ate.slice(0, 4)}`,
+            modulo: "seguranca",
+            fixo: "Mensal, coleta manual",
           },
         ]
       : []),

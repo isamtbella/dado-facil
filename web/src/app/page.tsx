@@ -26,6 +26,7 @@ import {
   lerPortos,
   lerLeitos,
   lerEducacao,
+  lerSeguranca,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -53,6 +54,7 @@ import type {
   ResumoPcd,
   ResumoPortos,
   ResumoLeitos,
+  ResumoSeguranca,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
@@ -161,6 +163,17 @@ function resumoLeitos(onde: string, d: ResumoLeitos, uf: string | null): Resumo 
     onde,
     destaque: `${numero(b.leitos)} leitos de internação${b.por_mil != null ? ` (${numero(b.por_mil, 1)} por mil moradores)` : ""}`,
     detalhe: `${numero(b.uti)} de UTI; ${numero((100 * b.leitos_sus) / b.leitos)}% dos leitos são do SUS`,
+  };
+}
+
+function resumoSeguranca(onde: string, d: ResumoSeguranca, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  const hom = b?.ultimos12.homicidio;
+  if (hom == null) return null;
+  return {
+    onde,
+    destaque: `${numero(hom)} vítimas de homicídio em 12 meses${b.taxa.homicidio != null ? ` (${numero(b.taxa.homicidio, 1)} por 100 mil)` : ""}`,
+    detalhe: `${numero(b.ultimos12.transito ?? 0)} mortes no trânsito; ${numero(b.ultimos12.roubo_veiculo ?? 0)} roubos de veículo`,
   };
 }
 
@@ -280,7 +293,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -312,6 +325,7 @@ export default async function Inicio() {
       lerPortos(),
       lerLeitos(),
       lerEducacao(),
+      lerSeguranca(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -567,6 +581,19 @@ export default async function Inicio() {
               detalhe: `contas de ${gastos.exercicio}`,
             },
             porUf: porUf((uf) => resumoGastos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, gastos, uf)),
+          },
+        ]
+      : []),
+    ...(seguranca
+      ? [
+          {
+            href: "/sociedade/seguranca-publica/",
+            categoria: "Sociedade",
+            titulo: "Segurança pública",
+            icone: "seguranca" as const,
+            dataDados: `até ${seguranca.ate.slice(5)}/${seguranca.ate.slice(0, 4)}`,
+            brasil: resumoSeguranca("Brasil", seguranca, null)!,
+            porUf: porUf((uf) => resumoSeguranca(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, seguranca, uf)),
           },
         ]
       : []),

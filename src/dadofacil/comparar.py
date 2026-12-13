@@ -364,6 +364,28 @@ def montar(destino: Path) -> dict | None:
         )
 
     # ---- Sociedade
+    seg = _ler(destino, "seguranca/resumo.json")
+    if seg:
+        quando = f"12 meses até {seg['ate'][5:]}/{seg['ate'][:4]}"
+        for id_, rotulo, campo, posicao in (
+            ("homicidios", "Vítimas de homicídio por 100 mil moradores", "homicidio", "com mais vítimas de homicídio"),
+            ("transito", "Mortes no trânsito por 100 mil moradores", "transito", "com mais mortes no trânsito"),
+        ):
+            itens.append(
+                indicador(
+                    id_,
+                    "Sociedade",
+                    "Segurança pública",
+                    rotulo,
+                    "por 100 mil",
+                    "desc",
+                    posicao,
+                    "/sociedade/seguranca-publica/",
+                    quando,
+                    {uf: (b.get("taxa") or {}).get(campo) for uf, b in seg.get("ufs", {}).items()},
+                    nota="Casos registrados pelas polícias dos estados; cada estado lança os próprios números.",
+                )
+            )
     pri = _ler(destino, "prisoes/resumo.json")
     if pri:
         ref = pri.get("referencia", "")

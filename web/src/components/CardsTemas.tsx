@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Briefcase, BedDouble, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, GraduationCap, House, Pill, Plane, Receipt, Ship, ShoppingBasket, Stethoscope, Thermometer, Accessibility, Coins, Landmark, Trees, Wallet, Waves, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, BedDouble, Bug, Car, CircleDollarSign, CloudRain, Droplets, Flame, Fuel, GraduationCap, House, Pill, Plane, Receipt, Shield, Ship, ShoppingBasket, Stethoscope, Thermometer, Accessibility, Coins, Landmark, Trees, Wallet, Waves, Zap } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
 import { GRUPOS, grupoTema } from "@/lib/temas";
 
@@ -37,6 +37,7 @@ export type CardTema = {
     | "pcd"
     | "portos"
     | "leitos"
+    | "seguranca"
     | "educacao";
   dataDados: string;
   brasil: Resumo;
@@ -67,6 +68,7 @@ const ICONES = {
   pcd: Accessibility,
   portos: Ship,
   leitos: BedDouble,
+  seguranca: Shield,
   educacao: GraduationCap,
   economia: CircleDollarSign,
 };
