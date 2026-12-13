@@ -26,6 +26,7 @@ import {
   lerLgbt,
   lerEducacao,
   lerSeguranca,
+  lerEntorno,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -52,7 +53,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -82,6 +83,7 @@ export default async function Sobre() {
       lerLgbt(),
       lerEducacao(),
       lerSeguranca(),
+      lerEntorno(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -192,6 +194,19 @@ export default async function Sobre() {
             dados: `Censo ${educacao.ano_censo}${educacao.ano_ideb ? `, IDEB ${educacao.ano_ideb}` : ""}`,
             modulo: "educacao",
             fixo: "Anual, coleta manual",
+          },
+        ]
+      : []),
+    ...(entorno
+      ? [
+          {
+            tema: "Ruas e calçadas",
+            href: "/meio-ambiente/ruas-e-calcadas/",
+            fonte: "Censo Demográfico 2022 (IBGE), entorno dos domicílios",
+            ritmo: "a cada Censo",
+            dados: "2022",
+            modulo: "entorno",
+            fixo: "Último Censo",
           },
         ]
       : []),

@@ -326,6 +326,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  entorno: {
+    fonte: "IBGE, Censo Demográfico 2022: Características Urbanísticas do Entorno dos Domicílios (tabela 6591 do SIDRA).",
+    itens: [
+      {
+        titulo: "O que foi observado",
+        texto:
+          "Antes da entrevista nas casas, os recenseadores percorreram as ruas das áreas urbanas e anotaram, trecho por trecho, o que existia: iluminação, pavimentação, calçada, rampa, bueiro, ponto de ônibus, ciclovia e árvores.",
+      },
+      {
+        titulo: "Porcentagem de moradores",
+        texto:
+          "Cada número é a porcentagem de moradores que vivem em ruas com aquele item, não a porcentagem de ruas. Áreas rurais ficam de fora.",
+      },
+      {
+        titulo: "Árvores",
+        texto:
+          "Ruas arborizadas são as com pelo menos uma árvore no trecho em frente à casa. Os grupos (1 ou 2, 3 ou 4, 5 ou mais) são os do IBGE; a pequena parte sem informação não aparece.",
+      },
+    ],
+  },
   seguranca: {
     fonte: "Ministério da Justiça e Segurança Pública, Sinesp VDE (Validador de Dados Estatísticos), planilhas BancoVDE de 2015 em diante, com os números lançados pelas secretarias de segurança dos estados; IBGE, Censo 2022.",
     itens: [

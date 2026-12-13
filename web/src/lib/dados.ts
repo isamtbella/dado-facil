@@ -1183,3 +1183,26 @@ export type MunicipioSeguranca = {
 };
 export type SegurancaUf = { uf: string; ate: string; municipios: MunicipioSeguranca[] };
 export const lerSeguranca = () => ler<ResumoSeguranca>("seguranca/resumo.json").catch(() => null);
+
+// ---- Ruas e calçadas: entorno dos domicílios (Censo 2022) ----
+export type LinhaEntorno = {
+  codigo?: string;
+  nome?: string;
+  moradores?: number;
+  pavimentada?: number;
+  bueiro?: number;
+  iluminacao?: number;
+  onibus?: number;
+  bicicleta?: number;
+  calcada?: number;
+  sem_obstaculo?: number;
+  rampa?: number;
+  arvores_0?: number;
+  arvores_1_2?: number;
+  arvores_3_4?: number;
+  arvores_5?: number;
+  arvores_1?: number;
+};
+export type ResumoEntorno = { fonte: string; ano: number; brasil: LinhaEntorno; ufs: Record<string, LinhaEntorno> };
+export type EntornoUf = { uf: string; municipios: LinhaEntorno[] };
+export const lerEntorno = () => ler<ResumoEntorno>("entorno/resumo.json").catch(() => null);

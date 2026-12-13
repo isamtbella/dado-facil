@@ -364,6 +364,28 @@ def montar(destino: Path) -> dict | None:
         )
 
     # ---- Sociedade
+    ent = _ler(destino, "entorno/resumo.json")
+    if ent:
+        for id_, rotulo, campo, posicao in (
+            ("arborizacao", "Moradores em ruas com árvores", "arvores_1", "com mais moradores em ruas com árvores"),
+            ("calcada", "Moradores em ruas com calçada", "calcada", "com mais moradores em ruas com calçada"),
+            ("rampa", "Moradores em ruas com rampa para cadeirante", "rampa", "com mais moradores em ruas com rampa"),
+        ):
+            itens.append(
+                indicador(
+                    id_,
+                    "Meio ambiente",
+                    "Ruas e calçadas",
+                    rotulo,
+                    "%",
+                    "desc",
+                    posicao,
+                    "/meio-ambiente/ruas-e-calcadas/",
+                    "Censo 2022",
+                    {uf: b.get(campo) for uf, b in ent.get("ufs", {}).items()},
+                    nota="Áreas urbanas; porcentagem dos moradores.",
+                )
+            )
     seg = _ler(destino, "seguranca/resumo.json")
     if seg:
         quando = f"12 meses até {seg['ate'][5:]}/{seg['ate'][:4]}"

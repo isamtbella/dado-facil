@@ -246,6 +246,7 @@ function Municipio({ m }: { m: MunicipioSeguranca }) {
     ["Mortes no trânsito", m.transito],
     ["Tentativa de homicídio", m.tentativa_homicidio],
   ];
+  linhas.sort((a, b) => b[1] - a[1]); // do maior para o menor
   return (
     <div className="mt-4 grid gap-6 lg:grid-cols-2">
       <div className="min-w-0">

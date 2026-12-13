@@ -2507,3 +2507,22 @@ def test_seguranca_le_planilha_e_monta():
     assert pv["homicidio"] == 10 and pv["transito"] == 3 and pv["taxa_homicidio"] == round(1e6 / 460000, 1)
     assert faltando == ["RO: CIDADE INVENTADA"]  # "AÇU" vira Assú pelo apelido
     assert detalhe["RN"]["municipios"][0]["homicidio"] == 4
+
+
+def test_entorno_linha_e_arquivos(monkeypatch):
+    from dadofacil.coletores import ibge_entorno as ie
+
+    monkeypatch.setattr(ie, "_ufs", lambda: {"11": "RO"})
+    locais = {
+        "1": {"nome": "Brasil", "moradores": 174162485, "calcada": 84.05, "arvores_0": 33.73,
+              "arvores_1_2": 20.45, "arvores_3_4": 13.48, "arvores_5": 32.06},  # fmt: skip
+        "11": {"nome": "Rondônia", "moradores": 1223859, "calcada": 70.0},
+        "1100205": {"nome": "Porto Velho - RO", "moradores": 419325, "arvores_1_2": 28.56, "arvores_3_4": 14.84,
+                    "arvores_5": 21.46},  # fmt: skip
+        "1100015": {"nome": "Alta Floresta D'Oeste - RO"},  # sem moradores na pesquisa: fica de fora
+    }
+    arq = ie.montar_arquivos(locais)
+    assert arq["entorno/resumo.json"]["brasil"]["arvores_1"] == 66.0
+    assert "arvores_1" not in arq["entorno/resumo.json"]["ufs"]["RO"]
+    (pv,) = arq["entorno/uf/RO.json"]["municipios"]
+    assert pv["nome"] == "Porto Velho" and pv["arvores_1"] == 64.9 and pv["moradores"] == 419325
