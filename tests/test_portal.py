@@ -2408,3 +2408,27 @@ def test_educacao_censo_escolar_e_ideb():
         2025,
         "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2025_.zip",
     )
+
+
+def test_serie_cache_baixa_so_os_dias_novos(tmp_path):
+    from datetime import date
+
+    import pandas as pd
+
+    from dadofacil import serie_cache
+
+    pedidos = []
+
+    def baixar(inicio, fim):
+        pedidos.append((inicio, fim))
+        dias = pd.date_range(inicio, fim).strftime("%Y-%m-%d")
+        return pd.DataFrame({"data": dias, "v": 2.0})
+
+    arquivo = tmp_path / "x" / "1100205.csv"
+    df = serie_cache.atualizar(arquivo, date(2026, 1, 1), date(2026, 1, 31), baixar)
+    assert len(df) == 31 and pedidos[-1] == (date(2026, 1, 1), date(2026, 1, 31))
+    df = serie_cache.atualizar(arquivo, date(2026, 1, 10), date(2026, 2, 5), baixar)
+    assert pedidos[-1] == (date(2026, 1, 24), date(2026, 2, 5))  # refaz os últimos 7 dias guardados
+    assert df["data"].min() == "2026-01-10" and df["data"].max() == "2026-02-05" and df["data"].is_unique
+    serie_cache.atualizar(arquivo, date(2026, 1, 10), date(2026, 1, 20), baixar)  # nada novo: não pede
+    assert len(pedidos) == 2

@@ -12,6 +12,7 @@ Variáveis: temperatura máxima e mínima do dia e sensação térmica máxima (
 O Open-Meteo conta cada 14 dias de dados como uma chamada da cota gratuita. Por isso o histórico fica em
 cache (um arquivo por capital e ano, em data/cache/calor) e os anos antigos entram aos poucos:
 ANOS_POR_VEZ anos por capital a cada execução, do mais recente para o mais antigo, até ANO_INICIO.
+O ano corrente também fica em cache (data/cache/calor/parcial): cada execução pede só as últimas semanas.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from dadofacil import config
+from dadofacil import config, serie_cache
 from dadofacil.coletores.infodengue import capitais
 from dadofacil.http import abrir_insistindo
 
@@ -90,7 +91,8 @@ def historico_capital(cap: dict, hoje: date, pasta: Path) -> pd.DataFrame:
     partes = [pd.read_csv(f, dtype={"data": str}) for f in sorted(pasta.glob(f"{geocode}_*.csv"))]
     ontem = hoje - timedelta(days=1)
     if ontem.year == hoje.year:
-        partes.append(_historico(cap, date(hoje.year, 1, 1), ontem))
+        parcial = pasta / "parcial" / f"{geocode}.csv"
+        partes.append(serie_cache.atualizar(parcial, date(hoje.year, 1, 1), ontem, lambda i, f: _historico(cap, i, f)))
     partes = [p for p in partes if len(p)]
     return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["data", *VARIAVEIS.values()])
 

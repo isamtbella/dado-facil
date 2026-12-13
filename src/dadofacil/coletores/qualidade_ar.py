@@ -5,7 +5,8 @@ de estimativa usada pelo SISAM do INPE, acessado pela API aberta do Open-Meteo (
 Os dados globais existem desde agosto de 2022. São estimativas de modelo (grade de ~45 km), não
 medições de estação: servem para ver padrões, como a fumaça das queimadas, e não o ar de uma rua.
 
-Para cada capital, guarda a média diária de PM2.5 dos últimos ~13 meses.
+Para cada capital, guarda a média diária de PM2.5 dos últimos ~13 meses. Os dias já baixados ficam em
+cache (data/cache/ar): a cada execução, cada capital pede só as últimas semanas.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+from dadofacil import config, serie_cache
 from dadofacil.coletores.infodengue import capitais
 from dadofacil.http import abrir_insistindo
 
@@ -42,23 +44,30 @@ def medias_diarias(resposta: dict) -> pd.DataFrame:
     return contagem["mean"].round(1).rename("pm25").reset_index()
 
 
+def _baixar(cap: dict, inicio: date, fim: date) -> pd.DataFrame:
+    params = {
+        "latitude": cap["lat"],
+        "longitude": cap["lon"],
+        "hourly": "pm2_5",
+        "domains": "cams_global",
+        "timezone": "America/Sao_Paulo",
+        "start_date": inicio.isoformat(),
+        "end_date": fim.isoformat(),
+    }
+    return medias_diarias(json.loads(abrir_insistindo(f"{API}?{urllib.parse.urlencode(params)}")))
+
+
 def coletar(hoje: date | None = None) -> pd.DataFrame:
     hoje = hoje or date.today()
     inicio = max(hoje - timedelta(days=DIAS), date(2022, 8, 1))
+    pasta = config.CACHE_DIR / "ar"
     partes, falhas = [], []
     for cap in capitais():
-        params = {
-            "latitude": cap["lat"],
-            "longitude": cap["lon"],
-            "hourly": "pm2_5",
-            "domains": "cams_global",
-            "timezone": "America/Sao_Paulo",
-            "start_date": inicio.isoformat(),
-            "end_date": (hoje - timedelta(days=1)).isoformat(),
-        }
+        arquivo = pasta / f"{cap['geocode']}.csv"
         try:
-            resposta = json.loads(abrir_insistindo(f"{API}?{urllib.parse.urlencode(params)}"))
-            partes.append(medias_diarias(resposta).assign(geocode=cap["geocode"]))
+            ontem = hoje - timedelta(days=1)
+            serie = serie_cache.atualizar(arquivo, inicio, ontem, lambda i, f, cap=cap: _baixar(cap, i, f))
+            partes.append(serie[["data", "pm25"]].assign(geocode=cap["geocode"]))
         except (OSError, ValueError) as e:
             falhas.append(cap["capital"])
             log.warning("Sem dados de ar para %s: %s", cap["capital"], e)

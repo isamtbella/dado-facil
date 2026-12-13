@@ -7,10 +7,14 @@ cabeçalho de navegador comum.
 
 from __future__ import annotations
 
+import logging
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from dadofacil import config
+
+log = logging.getLogger(__name__)
 
 NAVEGADOR = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
@@ -44,8 +48,12 @@ def abrir_insistindo(url: str, timeout: int = 60, tentativas: int = 3, espera: i
         except urllib.error.HTTPError as e:
             if e.code != 429 and e.code < 500 or i == tentativas - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError, OSError):
+            motivo = f"HTTP {e.code}"
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
             if i == tentativas - 1:
                 raise
+            motivo = type(e).__name__
+        # registra a espera: mostra no log do Actions onde o tempo vai (ex.: 429 = limite da cota)
+        log.warning("%s: %s; nova tentativa em %ds", urllib.parse.urlsplit(url).netloc, motivo, espera)
         time.sleep(espera)
     raise RuntimeError("inalcançável")
