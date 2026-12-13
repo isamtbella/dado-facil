@@ -2484,6 +2484,7 @@ def test_seguranca_le_planilha_e_monta():
         linha("RO", "NÃO INFORMADO", "Roubo de veículo", 46023, total=40),
         linha("RO", "NÃO INFORMADO", "Suicídio", 46023, vitimas=9),
         linha("RO", "CIDADE INVENTADA", "Homicídio doloso", 46023, vitimas=1),
+        linha("RN", "AÇU", "Homicídio doloso", 46023, vitimas=4),
         linha("RO", "PORTO VELHO", "Homicídio doloso", 46054, vitimas=0),  # fevereiro ainda não lançado
     ]
     df = sp.ler_planilha(_xlsx_vde(linhas))
@@ -2491,7 +2492,11 @@ def test_seguranca_le_planilha_e_monta():
     assert df[(df["chave"] == "transito")]["valor"].sum() == 3
     assert sp._data("46023") == "2026-01" and sp._data("2025-03-01") == "2025-03"
 
-    cidades = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO")}
+    cidades = {
+        "110020": ("1100205", "Porto Velho", "RO"),
+        "110012": ("1100122", "Ji-Paraná", "RO"),
+        "240020": ("2400208", "Assú", "RN"),
+    }
     resumo, detalhe, faltando = sp.montar(df, cidades, {"1100205": 460000, "1100122": 124000})
     assert resumo["ate"] == "2026-01" and resumo["ano_fechado"] == 2025
     ro = resumo["ufs"]["RO"]
@@ -2500,4 +2505,5 @@ def test_seguranca_le_planilha_e_monta():
     assert ro["ultimos12"]["roubo_veiculo"] == 40
     pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
     assert pv["homicidio"] == 10 and pv["transito"] == 3 and pv["taxa_homicidio"] == round(1e6 / 460000, 1)
-    assert faltando == ["RO: CIDADE INVENTADA"]
+    assert faltando == ["RO: CIDADE INVENTADA"]  # "AÇU" vira Assú pelo apelido
+    assert detalhe["RN"]["municipios"][0]["homicidio"] == 4

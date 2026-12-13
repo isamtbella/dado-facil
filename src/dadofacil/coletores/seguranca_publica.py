@@ -60,6 +60,15 @@ EVENTOS = {
     "pessoadesaparecida": "desaparecidos",
     "pessoalocalizada": "localizados",
 }
+# nomes da planilha que não batem com o IBGE (grafias antigas): (UF, nome da planilha) -> nomes possíveis no IBGE
+APELIDOS = {
+    ("MG", "baraodemontealto"): ["baraodomontealto"],
+    ("MT", "santoantoniodoleverger"): ["santoantoniodeleverger"],
+    ("RN", "ares"): ["arez"],
+    ("RN", "acu"): ["assu"],
+    ("RR", "saoluiz"): ["saoluizdoanaua", "saoluis"],
+    ("SE", "grachocardoso"): ["gracchocardoso"],
+}
 MUNICIPAIS = ["homicidio", "feminicidio", "latrocinio", "lesao_morte", "tentativa_homicidio", "transito"]
 TAXAS = ["homicidio", "feminicidio", "latrocinio", "transito"]  # por 100 mil moradores
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -230,6 +239,10 @@ def montar(
     ano_fechado = int(ate[:4]) - (0 if ate.endswith("-12") else 1)
 
     por_nome = {(uf, _norm(nome)): cod7 for cod7, nome, uf in cidades.values()}
+    for (uf, nome), outros in APELIDOS.items():
+        achado = next((por_nome[(uf, o)] for o in outros if (uf, o) in por_nome), None)
+        if achado and (uf, nome) not in por_nome:
+            por_nome[(uf, nome)] = achado
     df = df.assign(codigo=[por_nome.get((uf, _norm(m))) for uf, m in zip(df["uf"], df["municipio"], strict=True)])
     sem_codigo = df[df["codigo"].isna() & df["chave"].isin(MUNICIPAIS) & (df["valor"] > 0)]
     sem_codigo = sem_codigo[~sem_codigo["municipio"].map(_norm).isin({"naoinformado", "", "nan"})]
