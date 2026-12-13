@@ -1,13 +1,29 @@
 name: CI
 
+# Só roda quando o código muda: commits que trazem apenas dados (coletores rodados no computador e a
+# atualização semanal) não gastam minutos do GitHub Actions.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "web/public/dados/**"
+      - "data/**"
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "web/public/dados/**"
+      - "data/**"
+      - "**/*.md"
+
+# vários pushes seguidos: cancela a verificação antiga e roda só a do último
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -20,6 +36,7 @@ jobs:
 
   site:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
