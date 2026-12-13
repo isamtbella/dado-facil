@@ -326,6 +326,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  solar: {
+    fonte: "ANEEL, Relação de empreendimentos de micro e minigeração distribuída (dados abertos, atualizada todo dia); IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "O que é contado",
+        texto:
+          "Sistemas de energia solar ligados à rede e registrados nas distribuidoras (micro e minigeração distribuída): painéis em telhados, terrenos e fazendas solares. Usinas grandes, que vendem energia no mercado, ficam de fora.",
+      },
+      {
+        titulo: "Contas que recebem os créditos",
+        texto:
+          "Um sistema pode abater a conta de mais de uma casa ou empresa. Somamos as unidades consumidoras que recebem os créditos de cada sistema.",
+      },
+      {
+        titulo: "Ano e onde",
+        texto:
+          "O ano é o do registro do sistema na distribuidora. O município é onde o sistema está instalado. Por mil moradores usa a população do Censo 2022.",
+      },
+    ],
+  },
   entorno: {
     fonte: "IBGE, Censo Demográfico 2022: Características Urbanísticas do Entorno dos Domicílios (tabela 6591 do SIDRA).",
     itens: [

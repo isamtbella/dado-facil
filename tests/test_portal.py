@@ -2526,3 +2526,33 @@ def test_entorno_linha_e_arquivos(monkeypatch):
     assert "arvores_1" not in arq["entorno/resumo.json"]["ufs"]["RO"]
     (pv,) = arq["entorno/uf/RO.json"]["municipios"]
     assert pv["nome"] == "Porto Velho" and pv["arvores_1"] == 64.9 and pv["moradores"] == 419325
+
+
+def test_solar_le_e_monta():
+    import io
+    import zipfile
+
+    from dadofacil.coletores import aneel_solar as so
+
+    cab = ";".join(f'"{c}"' for c in so.COLUNAS)
+    def lin(uf, cod, nome, classe, tipo, data, ucs, kw):  # noqa: E306
+        return ";".join(f'"{v}"' for v in ["2026-12-13", uf, cod, nome, classe, tipo, data, ucs, kw])
+
+    csv = "\n".join([
+        cab,
+        lin("RO", "1100205", "Porto Velho", "Residencial", "UFV", "2024-05-10", "1", "5,50"),
+        lin("RO", "1100205", "Porto Velho", "Comercial", "UFV", "2026-11-02", "3", "1.200,00"),
+        lin("RO", "1100205", "Porto Velho", "Residencial", "UTE", "2024-05-10", "1", "100,00"),
+        lin("RO", "1100122", "Ji-Paraná", "Poder Público", "UFV", "2025-01-20", "", "10,00"),
+    ])  # fmt: skip
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("empreendimento-geracao-distribuida.csv", csv.encode("utf-8"))
+    df = so.ler(buf.getvalue())
+    assert len(df) == 3 and df["kw"].sum() == 1215.5 and df["ucs"].sum() == 5
+    resumo, detalhe = so.montar(df, {"1100205": 460000, "1100122": 124000})
+    ro = resumo["ufs"]["RO"]
+    assert ro["sistemas"] == 3 and ro["mw"] == 1.2 and ro["ultimos12"] == 1  # dez/2025 a nov/2026
+    assert ro["classes"]["outros"] == [1, 0.0] and ro["por_ano"] == [[2024, 1, 0.0], [2025, 1, 0.0]]
+    pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pv["sistemas"] == 2 and pv["residencial"] == 1 and pv["kw"] == 1205.5

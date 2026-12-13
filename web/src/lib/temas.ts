@@ -14,6 +14,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/sociedade/dinheiro-publico/", rotulo: "Dinheiro público", grupo: "Sociedade" },
   { href: "/economia/dolar-e-inflacao/", rotulo: "Dólar e inflação", grupo: "Dinheiro e trabalho" },
   { href: "/saude/arboviroses/", rotulo: "Dengue e chikungunya", curto: "Dengue", grupo: "Saúde" },
+  { href: "/meio-ambiente/energia-solar/", rotulo: "Energia solar", grupo: "Meio ambiente" },
   { href: "/meio-ambiente/desastres/", rotulo: "Enchentes e secas", curto: "Desastres", grupo: "Meio ambiente" },
   { href: "/educacao/escolas/", rotulo: "Escolas", grupo: "Sociedade" },
   { href: "/meio-ambiente/rios/", rotulo: "Nível dos rios", curto: "Rios", grupo: "Meio ambiente" },

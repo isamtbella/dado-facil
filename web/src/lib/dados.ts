@@ -1206,3 +1206,37 @@ export type LinhaEntorno = {
 export type ResumoEntorno = { fonte: string; ano: number; brasil: LinhaEntorno; ufs: Record<string, LinhaEntorno> };
 export type EntornoUf = { uf: string; municipios: LinhaEntorno[] };
 export const lerEntorno = () => ler<ResumoEntorno>("entorno/resumo.json").catch(() => null);
+
+// ---- Energia solar: micro e minigeração distribuída (ANEEL) ----
+export type BlocoSolar = {
+  sistemas: number;
+  mw: number;
+  ucs: number;
+  por_mil: number | null;
+  kw_medio: number | null;
+  classes: Record<string, [number, number]>; // classe -> [sistemas, MW]
+  por_ano: [number, number, number][]; // [ano, novos sistemas, MW]
+  ultimos12: number;
+};
+export type ResumoSolar = {
+  fonte: string;
+  ref: string;
+  ultimos12_de: string;
+  ultimos12_ate: string;
+  ano_fechado: number;
+  brasil: BlocoSolar;
+  ufs: Record<string, BlocoSolar>;
+};
+export type MunicipioSolar = {
+  codigo: string;
+  nome: string;
+  sistemas: number;
+  kw: number;
+  ucs: number;
+  por_mil: number | null;
+  residencial: number;
+  ultimos12: number;
+  por_ano: [number, number][];
+};
+export type SolarUf = { uf: string; ref: string; municipios: MunicipioSolar[] };
+export const lerSolar = () => ler<ResumoSolar>("solar/resumo.json").catch(() => null);

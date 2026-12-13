@@ -28,6 +28,7 @@ import {
   lerEducacao,
   lerSeguranca,
   lerEntorno,
+  lerSolar,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -57,6 +58,7 @@ import type {
   ResumoLeitos,
   ResumoSeguranca,
   ResumoEntorno,
+  ResumoSolar,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
@@ -165,6 +167,16 @@ function resumoLeitos(onde: string, d: ResumoLeitos, uf: string | null): Resumo 
     onde,
     destaque: `${numero(b.leitos)} leitos de internação${b.por_mil != null ? ` (${numero(b.por_mil, 1)} por mil moradores)` : ""}`,
     detalhe: `${numero(b.uti)} de UTI; ${numero((100 * b.leitos_sus) / b.leitos)}% dos leitos são do SUS`,
+  };
+}
+
+function resumoSolar(onde: string, d: ResumoSolar, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.sistemas) return null;
+  return {
+    onde,
+    destaque: `${numero(b.sistemas)} sistemas de energia solar${b.por_mil != null ? ` (${numero(b.por_mil, 1)} por mil moradores)` : ""}`,
+    detalhe: `${numero(b.ultimos12)} novos em 12 meses`,
   };
 }
 
@@ -305,7 +317,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -339,6 +351,7 @@ export default async function Inicio() {
       lerEducacao(),
       lerSeguranca(),
       lerEntorno(),
+      lerSolar(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -564,6 +577,19 @@ export default async function Inicio() {
             dataDados: `até ${portos.ate.slice(5)}/${portos.ate.slice(0, 4)}`,
             brasil: resumoPortos("Brasil", portos, null)!,
             porUf: porUf((uf) => resumoPortos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, portos, uf)),
+          },
+        ]
+      : []),
+    ...(solar
+      ? [
+          {
+            href: "/meio-ambiente/energia-solar/",
+            categoria: "Meio ambiente",
+            titulo: "Energia solar",
+            icone: "solar" as const,
+            dataDados: solar.ref.split("-").reverse().join("/"),
+            brasil: resumoSolar("Brasil", solar, null)!,
+            porUf: porUf((uf) => resumoSolar(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, solar, uf)),
           },
         ]
       : []),

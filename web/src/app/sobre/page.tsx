@@ -27,6 +27,7 @@ import {
   lerEducacao,
   lerSeguranca,
   lerEntorno,
+  lerSolar,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -53,7 +54,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -84,6 +85,7 @@ export default async function Sobre() {
       lerEducacao(),
       lerSeguranca(),
       lerEntorno(),
+      lerSolar(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -194,6 +196,19 @@ export default async function Sobre() {
             dados: `Censo ${educacao.ano_censo}${educacao.ano_ideb ? `, IDEB ${educacao.ano_ideb}` : ""}`,
             modulo: "educacao",
             fixo: "Anual, coleta manual",
+          },
+        ]
+      : []),
+    ...(solar
+      ? [
+          {
+            tema: "Energia solar",
+            href: "/meio-ambiente/energia-solar/",
+            fonte: "ANEEL (micro e minigeração distribuída)",
+            ritmo: "mensal",
+            dados: solar.ref.split("-").reverse().join("/"),
+            modulo: "solar",
+            fixo: "Mensal, coleta manual",
           },
         ]
       : []),

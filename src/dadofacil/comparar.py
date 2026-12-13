@@ -364,6 +364,23 @@ def montar(destino: Path) -> dict | None:
         )
 
     # ---- Sociedade
+    sol = _ler(destino, "solar/resumo.json")
+    if sol:
+        itens.append(
+            indicador(
+                "solar",
+                "Meio ambiente",
+                "Energia solar",
+                "Sistemas de energia solar por mil moradores",
+                "por mil",
+                "desc",
+                "com mais sistemas de energia solar por morador",
+                "/meio-ambiente/energia-solar/",
+                f"até {sol['ref'][8:10]}/{sol['ref'][5:7]}/{sol['ref'][:4]}",
+                {uf: b.get("por_mil") for uf, b in sol.get("ufs", {}).items()},
+                nota="Micro e minigeração distribuída registrada nas distribuidoras.",
+            )
+        )
     ent = _ler(destino, "entorno/resumo.json")
     if ent:
         for id_, rotulo, campo, posicao in (
