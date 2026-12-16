@@ -326,6 +326,26 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  internet: {
+    fonte: "Anatel, dados abertos de acessos: banda larga fixa (por município, empresa, tecnologia e velocidade) e densidade de banda larga fixa e telefonia móvel; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "O que é um acesso",
+        texto:
+          "Cada assinatura de internet fixa (cabo, fibra, rádio, satélite) em casa ou empresa, informada pelas empresas à Anatel. Internet só pelo celular não entra nessa conta.",
+      },
+      {
+        titulo: "Fibra e velocidade",
+        texto:
+          "Fibra óptica são as tecnologias FTTH e FTTB. \"Acima de 34 Mbps\" é a faixa de velocidade mais alta que a Anatel divulga por município.",
+      },
+      {
+        titulo: "Por 100 moradores e por 100 habitantes",
+        texto:
+          "Nos cartões, acessos por 100 moradores com a população do Censo 2022. Nos gráficos, a densidade calculada pela própria Anatel (acessos por 100 habitantes), que existe para o Brasil e os estados.",
+      },
+    ],
+  },
   solar: {
     fonte: "ANEEL, Relação de empreendimentos de micro e minigeração distribuída (dados abertos, atualizada todo dia); IBGE, Censo 2022.",
     itens: [

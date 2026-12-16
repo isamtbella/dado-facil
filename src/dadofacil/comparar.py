@@ -364,6 +364,33 @@ def montar(destino: Path) -> dict | None:
         )
 
     # ---- Sociedade
+    net = _ler(destino, "internet/resumo.json")
+    if net:
+        for id_, rotulo, campo, unidade, posicao in (
+            (
+                "internet_fixa",
+                "Acessos de internet fixa por 100 moradores",
+                "por100",
+                "por 100",
+                "com mais acessos de internet fixa por morador",
+            ),
+            ("fibra", "Internet fixa por fibra óptica", "fibra", "%", "com mais internet por fibra óptica"),
+        ):
+            itens.append(
+                indicador(
+                    id_,
+                    "Sociedade",
+                    "Internet e celular",
+                    rotulo,
+                    unidade,
+                    "desc",
+                    posicao,
+                    "/sociedade/internet/",
+                    f"{net['mes'][5:]}/{net['mes'][:4]}",
+                    {uf: b.get(campo) for uf, b in net.get("ufs", {}).items()},
+                    nota="Assinaturas de internet fixa informadas pelas empresas à Anatel.",
+                )
+            )
     sol = _ler(destino, "solar/resumo.json")
     if sol:
         itens.append(

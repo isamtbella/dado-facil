@@ -29,6 +29,7 @@ import {
   lerSeguranca,
   lerEntorno,
   lerSolar,
+  lerInternet,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -59,6 +60,7 @@ import type {
   ResumoSeguranca,
   ResumoEntorno,
   ResumoSolar,
+  ResumoInternet,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
@@ -167,6 +169,16 @@ function resumoLeitos(onde: string, d: ResumoLeitos, uf: string | null): Resumo 
     onde,
     destaque: `${numero(b.leitos)} leitos de internação${b.por_mil != null ? ` (${numero(b.por_mil, 1)} por mil moradores)` : ""}`,
     detalhe: `${numero(b.uti)} de UTI; ${numero((100 * b.leitos_sus) / b.leitos)}% dos leitos são do SUS`,
+  };
+}
+
+function resumoInternet(onde: string, d: ResumoInternet, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.acessos) return null;
+  return {
+    onde,
+    destaque: `${numero(b.acessos)} acessos de internet fixa${b.por100 != null ? ` (${numero(b.por100, 1)} por 100 moradores)` : ""}`,
+    detalhe: `fibra óptica: ${numero(b.fibra ?? 0, 1)}%`,
   };
 }
 
@@ -317,7 +329,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -352,6 +364,7 @@ export default async function Inicio() {
       lerSeguranca(),
       lerEntorno(),
       lerSolar(),
+      lerInternet(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -577,6 +590,19 @@ export default async function Inicio() {
             dataDados: `até ${portos.ate.slice(5)}/${portos.ate.slice(0, 4)}`,
             brasil: resumoPortos("Brasil", portos, null)!,
             porUf: porUf((uf) => resumoPortos(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, portos, uf)),
+          },
+        ]
+      : []),
+    ...(internet
+      ? [
+          {
+            href: "/sociedade/internet/",
+            categoria: "Sociedade",
+            titulo: "Internet e celular",
+            icone: "internet" as const,
+            dataDados: `${internet.mes.slice(5)}/${internet.mes.slice(0, 4)}`,
+            brasil: resumoInternet("Brasil", internet, null)!,
+            porUf: porUf((uf) => resumoInternet(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, internet, uf)),
           },
         ]
       : []),

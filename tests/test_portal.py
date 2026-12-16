@@ -2556,3 +2556,57 @@ def test_solar_le_e_monta():
     assert ro["classes"]["outros"] == [1, 0.0] and ro["por_ano"] == [[2024, 1, 0.0], [2025, 1, 0.0]]
     pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
     assert pv["sistemas"] == 2 and pv["residencial"] == 1 and pv["kw"] == 1205.5
+
+
+def test_anatel_zip_remoto_e_resumo(monkeypatch):
+    import io
+    import zipfile
+
+    from dadofacil.coletores import anatel_internet as an
+
+    fixa = "\n".join([
+        "Ano;Mês;Grupo Econômico;Empresa;CNPJ;Porte da Prestadora;UF;Município;Código IBGE Município;"
+        "Faixa de Velocidade;Velocidade;Tecnologia;Meio de Acesso;Tipo de Pessoa;Tipo de Produto;Acessos",
+        "2026;9;G;VELHA;1;P;RO;Porto Velho;1100205;> 34Mbps;100;FTTH;Fibra;PF;INTERNET;999",
+        "2026;10;G;NET RO;1;P;RO;Porto Velho;1100205;> 34Mbps;100;FTTH;Fibra;PF;INTERNET;60",
+        "2026;10;G;OUTRA;1;P;RO;Porto Velho;1100205;2Mbps a 12Mbps;10;ADSL2;Cabo;PF;INTERNET;40",
+        "2026;10;G;NET RO;1;P;RO;Ji-Paraná;1100122;> 34Mbps;100;Cable Modem;Cabo;PF;INTERNET;1.000",
+    ])  # fmt: skip
+    dens = "\n".join([
+        "Ano;Mês;UF;Município;Código IBGE;Densidade;Nível Geográfico Densidade",
+        "2026;10;Brasil;Brasil;0000000;26,66;Brasil",
+        "2026;9;Brasil;Brasil;0000000;27,44;Brasil",
+        "2026;10;RO;Rondônia;11;20,1;UF",
+        "2014;10;RO;Rondônia;11;5,0;UF",
+    ])  # fmt: skip
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("Acessos_Banda_Larga_Fixa_2026.csv", fixa)
+        z.writestr("Densidade_Banda_Larga_Fixa.csv", dens + "\r\n")
+    dados = buf.getvalue()
+
+    class Resp(io.BytesIO):
+        headers: dict = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def pedir(url, inicio=None, fim=None):
+        r = Resp(dados[inicio : (None if fim is None else fim + 1)])
+        r.headers = {"Content-Range": f"bytes {inicio}-{fim}/{len(dados)}"}
+        return r
+
+    monkeypatch.setattr(an, "_pedir", pedir)
+    idx = an.indice_zip("x")
+    mes, mun = an.resumir_acessos(an.linhas_remotas("x", idx["Acessos_Banda_Larga_Fixa_2026.csv"]))
+    assert mes == "2026-10" and mun["1100205"]["acessos"] == 100 and mun["1100122"]["acessos"] == 1000
+    dens_s = an.resumir_densidade(an.linhas_remotas("x", idx["Densidade_Banda_Larga_Fixa.csv"]))
+    assert dens_s == {"BR": [["2026-09", 27.4], ["2026-10", 26.7]], "RO": [["2026-10", 20.1]]}
+    resumo, detalhe = an.montar(mes, mun, dens_s, {"BR": [["2026-10", 103.2]]}, {"1100205": 460000})
+    pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pv["fibra"] == 60.0 and pv["rapida"] == 60.0 and pv["empresas"] == 2
+    assert pv["principais"][0] == ["Net Ro", 60.0] and pv["por100"] == round(100 * 100 / 460000, 1)
+    assert resumo["brasil"]["acessos"] == 1100 and resumo["brasil"]["celular_por100"] == 103.2

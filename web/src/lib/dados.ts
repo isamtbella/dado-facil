@@ -1240,3 +1240,23 @@ export type MunicipioSolar = {
 };
 export type SolarUf = { uf: string; ref: string; municipios: MunicipioSolar[] };
 export const lerSolar = () => ler<ResumoSolar>("solar/resumo.json").catch(() => null);
+
+// ---- Internet e celular (Anatel) ----
+export type LinhaInternet = {
+  codigo?: string;
+  nome?: string;
+  acessos: number;
+  por100: number | null;
+  fibra: number | null;
+  rapida: number | null;
+  empresas: number;
+  principais: [string, number][];
+};
+export type BlocoInternet = LinhaInternet & {
+  densidade_fixa: [string, number][];
+  densidade_movel: [string, number][];
+  celular_por100: number | null;
+};
+export type ResumoInternet = { fonte: string; mes: string; brasil: BlocoInternet; ufs: Record<string, BlocoInternet> };
+export type InternetUf = { uf: string; mes: string; municipios: LinhaInternet[] };
+export const lerInternet = () => ler<ResumoInternet>("internet/resumo.json").catch(() => null);

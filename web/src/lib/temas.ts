@@ -32,6 +32,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/transporte/rodovias/", rotulo: "Rodovias", grupo: "Transporte" },
   { href: "/meio-ambiente/ruas-e-calcadas/", rotulo: "Ruas e calçadas", curto: "Ruas e árvores", grupo: "Meio ambiente" },
   { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },
+  { href: "/sociedade/internet/", rotulo: "Internet e celular", curto: "Internet", grupo: "Sociedade" },
   { href: "/sociedade/seguranca-publica/", rotulo: "Segurança pública", curto: "Segurança", grupo: "Sociedade" },
   { href: "/meio-ambiente/temperatura/", rotulo: "Temperatura", curto: "Calor e frio", grupo: "Meio ambiente" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
