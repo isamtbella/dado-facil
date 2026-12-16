@@ -854,4 +854,29 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  transportePublico: {
+    fonte: "IBGE, IPCA (tabela 7060 do SIDRA, desde janeiro de 2020), e mapeamento colaborativo e público das cidades com tarifa zero universal.",
+    itens: [
+      {
+        titulo: "Quanto subiu",
+        texto:
+          "O IBGE publica quanto cada preço variou em cada mês. Juntamos os meses (multiplicando as variações) para saber quanto subiu desde janeiro de 2020, nos últimos 12 meses e no ano. Se faltar algum mês, o valor aparece como \"sem dado\".",
+      },
+      {
+        titulo: "Comparação com a inflação",
+        texto:
+          "A inflação geral é o IPCA completo da mesma área e do mesmo período. A diferença está em pontos percentuais: se o ônibus subiu 30% e a inflação 25%, são 5 pontos acima.",
+      },
+      {
+        titulo: "Gráfico e meses de alta",
+        texto:
+          "No gráfico, dezembro de 2019 vale 100 para o ônibus e para a inflação. Listamos os meses em que o ônibus urbano subiu 3% ou mais, que costumam ser os meses de reajuste, mas o IBGE não informa a data do reajuste.",
+      },
+      {
+        titulo: "Tarifa zero",
+        texto:
+          "Entram as cidades da planilha com código do IBGE, sem repetição, em ordem de estado e nome. Mostramos o que a planilha traz (ano de início, população de 2024 e tipo de transporte), sem conferir cidade por cidade.",
+      },
+    ],
+  },
 };

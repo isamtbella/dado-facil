@@ -30,6 +30,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/transporte/portos-e-rios/", rotulo: "Portos e rios", grupo: "Transporte" },
   { href: "/saude/postos-de-saude/", rotulo: "Unidades de saúde", curto: "Postos e UPAs", grupo: "Saúde" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },
+  { href: "/transporte/transporte-publico/", rotulo: "Transporte público", curto: "Passagem", grupo: "Transporte" },
   { href: "/transporte/rodovias/", rotulo: "Rodovias", grupo: "Transporte" },
   { href: "/meio-ambiente/ruas-e-calcadas/", rotulo: "Ruas e calçadas", curto: "Ruas e árvores", grupo: "Meio ambiente" },
   { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },

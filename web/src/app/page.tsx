@@ -35,6 +35,7 @@ import {
   lerVacinacao,
   lerIps,
   lerMundo,
+  lerTransportePublico,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -71,10 +72,12 @@ import type {
   ResumoVacinacao,
   ResumoIps,
   ResumoMundo,
+  ResumoTransportePublico,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { valorMundo } from "@/lib/mundo";
+import { mesSidra, variacao } from "@/lib/transporte";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
 import { posicaoTema } from "@/lib/temas";
@@ -241,6 +244,17 @@ function resumoMundo(d: ResumoMundo): Resumo | null {
   };
 }
 
+function resumoTransporte(d: ResumoTransportePublico, uf: string | null): Resumo | null {
+  const tz = d.tarifa_zero.cidades.filter((c) => !uf || c.uf === uf).length;
+  const local = uf ? d.passagem.locais.find((l) => l.uf === uf) : d.passagem.locais.find((l) => l.id === "BR");
+  const on = local?.itens.onibus;
+  const textoTz = `${numero(tz)} ${tz === 1 ? "cidade" : "cidades"} com tarifa zero${uf ? " no estado" : ""}`;
+  if (on?.m12 != null && local)
+    return { onde: local.nome, destaque: `Ônibus urbano: ${variacao(on.m12)} em 12 meses`, detalhe: textoTz };
+  if (!tz) return null;
+  return { onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf ?? "Brasil", destaque: textoTz };
+}
+
 function resumoFrota(onde: string, d: ResumoFrota, uf: string | null): Resumo | null {
   const b = uf ? d.ufs[uf] : d.brasil;
   if (!b?.total) return null;
@@ -398,7 +412,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -439,6 +453,7 @@ export default async function Inicio() {
       lerVacinacao(),
       lerIps(),
       lerMundo(),
+      lerTransportePublico(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -690,6 +705,19 @@ export default async function Inicio() {
             dataDados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             brasil: resumoFrota("Brasil", frota, null)!,
             porUf: porUf((uf) => resumoFrota(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, frota, uf)),
+          },
+        ]
+      : []),
+    ...(transporte && resumoTransporte(transporte, null)
+      ? [
+          {
+            href: "/transporte/transporte-publico/",
+            categoria: "Transporte",
+            titulo: "Transporte público",
+            icone: "onibus" as const,
+            dataDados: mesSidra(transporte.passagem.fim),
+            brasil: resumoTransporte(transporte, null)!,
+            porUf: porUf((uf) => resumoTransporte(transporte, uf)),
           },
         ]
       : []),

@@ -2889,3 +2889,46 @@ def test_banco_mundial_cache_por_pagina(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         bm.baixar_tudo("https://x/ERRO?format=json", "ERRO", novo=False)
     assert not list(tmp_path.glob("ERRO*"))  # resposta de erro não fica no cache
+
+
+def test_transporte_passagem_acumula_meses():
+    from dadofacil.coletores import transporte_publico as tp
+
+    assert tp.acumulado([10, 10]) == 21.0 and tp.acumulado([1, None]) is None and tp.acumulado([]) is None
+    periodos = [f"2025{m:02d}" for m in range(1, 13)] + ["202601", "202602"]
+    linhas = []
+    for local, nome in [("BR", "Brasil"), ("1501", "Belém - PA")]:
+        for p in periodos:
+            linhas.append((local, nome, p, "Índice geral", 0.5))
+            linhas.append((local, nome, p, "5101001.Ônibus urbano", 6.0 if p == "202601" else 0.0))
+            linhas.append((local, nome, p, "5101011.Metrô", float("nan")))
+            linhas.append((local, nome, p, "1114022.Café moído", 9.0))
+    df = pd.DataFrame(linhas, columns=["local", "local_nome", "periodo", "categoria", "valor"])
+    r = tp.montar_passagem(df)
+    assert r["inicio"] == "202501" and r["fim"] == "202602" and [x["id"] for x in r["locais"]] == ["BR", "1501"]
+    br, belem = r["locais"]
+    assert br["uf"] is None and belem["uf"] == "PA" and belem["nome"] == "Belém - PA"
+    assert set(br["itens"]) == {"geral", "onibus"}  # metrô sem dado e café ficam de fora
+    on = br["itens"]["onibus"]
+    assert on["desde_2020"] == 6.0 and on["m12"] == 6.0 and on["ano"] == 6.0 and on["mes"] == 0.0
+    assert br["itens"]["geral"]["ano"] == tp.acumulado([0.5, 0.5])
+    assert br["indice"][-1][1] == 106.0 and br["altas"] == [["202601", 6.0]]
+
+
+def test_transporte_le_planilha_tarifa_zero():
+    from dadofacil.coletores import transporte_publico as tp
+
+    texto = (
+        " ,Cidades com Tarifa Zero universal no Brasil ,Estado,População (2024),Início ,Código IBGE,Tipo,\n"
+        "1,Teresina,PI,902.644,2025,2211001,Metrô/VLT,\n"
+        '6,Maricá ,RJ,211.986,2014,3302700,"Ônibus , vans e bicicletas",\n'
+        "7,Caucaia,CE,375.730,2021,2303709,Ônibus,\n"
+        "7,Caucaia,CE,375.730,2021,2303709,Ônibus,\n"
+        ",Total,,,,,,\n"
+    )
+    c = tp.ler_tarifa_zero(texto)
+    assert [x["nome"] for x in c] == ["Caucaia", "Teresina", "Maricá"]  # por UF, sem repetir, sem o total
+    assert c[2] == {"codigo": "3302700", "nome": "Maricá", "uf": "RJ", "populacao": 211986, "inicio": 2014,
+                    "tipo": "Ônibus, vans e bicicletas"}  # fmt: skip
+    with pytest.raises(ValueError):
+        tp.ler_tarifa_zero("a,b\n1,2\n")

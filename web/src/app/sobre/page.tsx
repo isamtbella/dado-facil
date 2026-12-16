@@ -34,6 +34,7 @@ import {
   lerVacinacao,
   lerIps,
   lerMundo,
+  lerTransportePublico,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -60,7 +61,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -98,6 +99,7 @@ export default async function Sobre() {
       lerVacinacao(),
       lerIps(),
       lerMundo(),
+      lerTransportePublico(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -234,6 +236,19 @@ export default async function Sobre() {
             dados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             modulo: "frota",
             fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(transporte
+      ? [
+          {
+            tema: "Transporte público",
+            href: "/transporte/transporte-publico/",
+            fonte: "IBGE (IPCA, SIDRA) e mapeamento colaborativo das cidades com tarifa zero",
+            ritmo: "mensal (passagem); quando a planilha muda (tarifa zero)",
+            dados: `preços até ${transporte.passagem.fim.slice(4)}/${transporte.passagem.fim.slice(0, 4)}; baixados em ${dataBR(transporte.baixado_em)}`,
+            modulo: "transporte-publico",
+            fixo: "Coleta manual",
           },
         ]
       : []),

@@ -1327,6 +1327,42 @@ export type ResumoIps = {
 export type IpsUf = { uf: string; edicao: number; municipios: LinhaIps[] };
 export const lerIps = () => ler<ResumoIps>("ips/resumo.json").catch(() => null);
 
+// ---- Transporte público (IPCA + tarifa zero) ----
+/** Variação (%) de um item do IPCA: desde jan/2020, em 12 meses, no ano e no último mês */
+export type VariacaoPassagem = { desde_2020: number | null; m12: number | null; ano: number | null; mes: number | null };
+export type LocalPassagem = {
+  /** "BR" ou código do IBGE da área pesquisada */
+  id: string;
+  nome: string;
+  uf: string | null;
+  itens: Record<string, VariacaoPassagem>;
+  /** [AAAAMM, índice do ônibus urbano, índice da inflação geral], dez/2019 = 100 */
+  indice: [string, number | null, number | null][];
+  /** meses em que o ônibus urbano subiu 3% ou mais: [AAAAMM, %] */
+  altas: [string, number][];
+};
+export type CidadeTarifaZero = {
+  codigo: string;
+  nome: string;
+  uf: string;
+  populacao: number | null;
+  inicio: number | null;
+  tipo: string | null;
+};
+export type ResumoTransportePublico = {
+  baixado_em: string;
+  passagem: {
+    fonte: string;
+    inicio: string;
+    fim: string;
+    itens: { chave: string; nome: string }[];
+    locais: LocalPassagem[];
+  };
+  tarifa_zero: { fonte: string; link: string; cidades: CidadeTarifaZero[] };
+};
+export const lerTransportePublico = () =>
+  ler<ResumoTransportePublico>("transporte-publico/resumo.json").catch(() => null);
+
 // ---- Brasil no mundo (Banco Mundial) ----
 export type IndicadorMundo = {
   chave: string;
