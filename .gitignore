@@ -24,3 +24,9 @@ web/next-env.d.ts
 
 .DS_Store
 .env
+
+# cache local dos coletores
+data/cache/siconfi/
+data/cache/sisdepen/
+data/cache/leitos/
+data/cache/disque100/
