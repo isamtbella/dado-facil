@@ -829,4 +829,29 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  mundo: {
+    fonte: "Banco Mundial, World Development Indicators (api.worldbank.org), que reúne dados dos institutos de estatística dos países e de órgãos como ONU, OIT e OMS.",
+    itens: [
+      {
+        titulo: "Dado mais recente",
+        texto:
+          "Para cada país e indicador, mostramos o último ano com valor publicado, sem mudança no número. Como os países publicam em ritmos diferentes, o ano aparece ao lado de cada valor.",
+      },
+      {
+        titulo: "PIB em dólar e PIB por pessoa em PPC",
+        texto:
+          "O PIB (tamanho da economia) está em dólares do ano, convertidos pelo câmbio médio. O PIB por pessoa está em paridade do poder de compra (PPC), que corrige as diferenças de preço entre países; é uma média e não diz quanto cada pessoa ganha.",
+      },
+      {
+        titulo: "Em relação ao Brasil",
+        texto:
+          "População, PIB, PIB por pessoa, emissões e área são comparados por divisão (\"2,5 vezes o Brasil\" ou \"40% do Brasil\"; entre 95% e 105% aparece como \"parecido\"). Porcentagens, anos, mortes por mil e filhos por mulher são comparados pela diferença (\"3,2 pontos percentuais a mais que o Brasil\"). A comparação usa o último valor de cada um, mesmo quando os anos são diferentes.",
+      },
+      {
+        titulo: "Mundo e América Latina",
+        texto:
+          "Os valores do mundo e da América Latina e Caribe são os calculados pelo próprio Banco Mundial (totais e médias ponderadas pela população ou pela economia, conforme o indicador). Não fazemos ranking nem classificamos países.",
+      },
+    ],
+  },
 };

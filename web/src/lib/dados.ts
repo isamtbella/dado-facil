@@ -1327,6 +1327,40 @@ export type ResumoIps = {
 export type IpsUf = { uf: string; edicao: number; municipios: LinhaIps[] };
 export const lerIps = () => ler<ResumoIps>("ips/resumo.json").catch(() => null);
 
+// ---- Brasil no mundo (Banco Mundial) ----
+export type IndicadorMundo = {
+  chave: string;
+  codigo: string;
+  nome: string;
+  /** pessoas, pct, anos, por_mil, filhos, usd, usd_ppc, t, km2 */
+  unidade: string;
+  rotulo: string;
+  casas: number;
+  grupo: string;
+  /** razao: compara dividindo pelo Brasil; diferenca: subtrai */
+  tipo: "razao" | "diferenca";
+  explica: string;
+};
+/** [ano, valor] do dado mais recente de cada indicador */
+export type ValoresMundo = Record<string, [number, number]>;
+/** Países em ordem alfabética (nunca pelo valor), sem o Brasil */
+export type PaisMundo = { iso3: string; nome: string; v: ValoresMundo };
+export type ResumoMundo = {
+  fonte: string;
+  atualizado: string | null;
+  baixado_em: string;
+  ano_inicio: number;
+  padrao: string;
+  indicadores: IndicadorMundo[];
+  brasil: ValoresMundo;
+  mundo: ValoresMundo;
+  america_latina: ValoresMundo;
+  paises: PaisMundo[];
+};
+/** Série anual de cada indicador: s[chave] = [[ano, valor], ...] */
+export type SerieMundo = { iso3: string; nome: string; s: Record<string, [number, number][]> };
+export const lerMundo = () => ler<ResumoMundo>("mundo/resumo.json").catch(() => null);
+
 // ---- Frota de veículos (Senatran) ----
 export type LinhaFrota = {
   codigo?: string;

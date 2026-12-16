@@ -34,6 +34,7 @@ import {
   lerFrota,
   lerVacinacao,
   lerIps,
+  lerMundo,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -69,9 +70,11 @@ import type {
   ResumoFrota,
   ResumoVacinacao,
   ResumoIps,
+  ResumoMundo,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
+import { valorMundo } from "@/lib/mundo";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
 import { posicaoTema } from "@/lib/temas";
@@ -218,6 +221,23 @@ function resumoIps(onde: string, d: ResumoIps, uf: string | null): Resumo | null
     onde,
     destaque: `${numero(b.ips, 1)} de 100 no Índice de Progresso Social (média dos municípios)`,
     detalhe: uf && d.brasil.ips != null ? `Brasil: ${numero(d.brasil.ips, 1)}` : "quanto maior, melhor",
+  };
+}
+
+function resumoMundo(d: ResumoMundo): Resumo | null {
+  const ind = (k: string) => d.indicadores.find((i) => i.chave === k);
+  const pop = ind("populacao");
+  const vida = ind("expectativa");
+  const br = d.brasil;
+  if (!pop || !br.populacao) return null;
+  const parte = d.mundo.populacao ? ` (${numero((100 * br.populacao[1]) / d.mundo.populacao[1], 1)}% do mundo)` : "";
+  return {
+    onde: "Brasil",
+    destaque: `${valorMundo(pop, br.populacao[1])}${parte}`,
+    detalhe:
+      vida && br.expectativa
+        ? `Expectativa de vida: ${valorMundo(vida, br.expectativa[1])}${d.mundo.expectativa ? `; mundo: ${valorMundo(vida, d.mundo.expectativa[1])}` : ""}`
+        : `Compare com ${d.paises.length} países`,
   };
 }
 
@@ -378,7 +398,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -418,6 +438,7 @@ export default async function Inicio() {
       lerFrota(),
       lerVacinacao(),
       lerIps(),
+      lerMundo(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -669,6 +690,19 @@ export default async function Inicio() {
             dataDados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             brasil: resumoFrota("Brasil", frota, null)!,
             porUf: porUf((uf) => resumoFrota(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, frota, uf)),
+          },
+        ]
+      : []),
+    ...(mundo && resumoMundo(mundo)
+      ? [
+          {
+            href: "/sociedade/brasil-no-mundo/",
+            categoria: "Sociedade",
+            titulo: "Brasil no mundo",
+            icone: "mundo" as const,
+            dataDados: `Banco Mundial, dados até ${Math.max(...Object.values(mundo.brasil).map(([a]) => a))}`,
+            brasil: resumoMundo(mundo)!,
+            porUf: {},
           },
         ]
       : []),

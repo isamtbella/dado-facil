@@ -2810,3 +2810,82 @@ def test_ips_nomes_diferentes_do_censo():
     censo = {"240100": ("2401008", "Assú", "RN"), "140060": ("1400605", "São Luiz do Anauá", "RR")}
     _resumo, detalhe, sem_par = ib.montar(ib.achar_tabela(bruto), censo)
     assert not sem_par and detalhe["RR"]["municipios"][0]["nome"] == "São Luiz do Anauá"
+
+
+def _resposta_bm(registros: list[tuple[str, str, float | None]], indicador: str = "SP.POP.TOTL") -> list:
+    """Imita a resposta da API do Banco Mundial: [metadados, registros]."""
+    meta = {"page": 1, "pages": 1, "per_page": 20000, "total": len(registros), "lastupdated": "2026-12-03"}
+    return [meta, [{"indicator": {"id": indicador, "value": "x"}, "country": {"id": iso3[:2], "value": iso3},
+                    "countryiso3code": iso3, "date": ano, "value": v, "unit": "", "obs_status": "", "decimal": 0}
+                   for iso3, ano, v in registros]]  # fmt: skip
+
+
+def test_banco_mundial_le_paises_e_series():
+    from dadofacil.coletores import banco_mundial as bm
+
+    lista = [
+        {"id": "BRA", "iso2Code": "BR", "name": "Brazil", "region": {"id": "LCN", "value": "Latin America"}},
+        {"id": "USA", "iso2Code": "US", "name": "United States", "region": {"id": "NAC", "value": "North America"}},
+        {"id": "WLD", "iso2Code": "1W", "name": "World", "region": {"id": "NA", "value": "Aggregates"}},
+        {"id": "ZZZ", "iso2Code": "ZQ", "name": "Somewhere", "region": {"id": "SAS", "value": "South Asia"}},
+    ]
+    paises = bm.ler_paises(lista)
+    assert set(paises) == {"BRA", "USA", "ZZZ"}  # agregado fica de fora
+    assert paises["USA"]["nome"] == "Estados Unidos" and paises["ZZZ"]["nome"] == "Somewhere"
+    _, itens = bm.registros(_resposta_bm([("BRA", "2024", 211.04), ("BRA", "2023", 210.1), ("BRA", "2025", None),
+                                          ("WLD", "2024", 8100.0), ("", "2024", 1.0),
+                                          ("BRA", "1999", 170.0)]))  # fmt: skip
+    s = bm.ler_serie(itens, casas=1)
+    assert s["BRA"] == [[2023, 210.1], [2024, 211.04]] and s["WLD"] == [[2024, 8100.0]] and "" not in s
+    assert bm.ler_serie(itens, casas=0)["BRA"][-1] == [2024, 211]
+    with pytest.raises(ValueError):
+        bm.registros([{"message": [{"id": "120", "key": "Invalid value"}]}])
+
+
+def test_banco_mundial_monta_sem_ranking():
+    from dadofacil.coletores import banco_mundial as bm
+
+    paises = {"BRA": {"iso2": "BR", "nome": "Brasil"}, "USA": {"iso2": "US", "nome": "Estados Unidos"},
+              "AUT": {"iso2": "AT", "nome": "Áustria"}, "XXX": {"iso2": "", "nome": "Sem dado"}}  # fmt: skip
+    series = {
+        "populacao": {"BRA": [[2023, 210], [2024, 211]], "USA": [[2024, 340]], "AUT": [[2022, 9]],
+                      "WLD": [[2024, 8100]]},  # fmt: skip
+        "expectativa": {"BRA": [[2023, 75.8]], "USA": [[2023, 78.4]], "LCN": [[2023, 75.1]]},
+    }
+    resumo, por_pais = bm.montar(paises, series, "2026-12-03")
+    assert [i["chave"] for i in resumo["indicadores"]] == ["populacao", "expectativa"]  # só os que vieram
+    assert resumo["brasil"] == {"populacao": [2024, 211], "expectativa": [2023, 75.8]}
+    assert resumo["mundo"] == {"populacao": [2024, 8100]} and resumo["america_latina"] == {"expectativa": [2023, 75.1]}
+    # ordem alfabética (Áustria antes de Estados Unidos), sem o Brasil e sem país vazio
+    assert [p["iso3"] for p in resumo["paises"]] == ["AUT", "USA"]
+    assert set(por_pais) == {"AUT", "USA", "BRA", "WLD", "LCN"}
+    assert por_pais["BRA"]["s"]["populacao"] == [[2023, 210], [2024, 211]] and por_pais["WLD"]["nome"] == "Mundo"
+    assert all("id" not in i and i["codigo"] for i in resumo["indicadores"])
+    with pytest.raises(SystemExit):
+        bm.montar(paises, {"populacao": {"USA": [[2024, 340]]}}, None)
+
+
+def test_banco_mundial_cache_por_pagina(tmp_path, monkeypatch):
+    from dadofacil.coletores import banco_mundial as bm
+
+    pedidos = []
+
+    def falso(url, **_):
+        pedidos.append(url)
+        pg = int(url.rsplit("page=", 1)[1])
+        if "ERRO" in url:
+            return json.dumps([{"message": [{"id": "120"}]}]).encode()
+        meta = {"page": pg, "pages": 2, "per_page": bm.POR_PAGINA, "total": 2, "lastupdated": "2026-12-03"}
+        return json.dumps([meta, [{"countryiso3code": "BRA", "date": str(2022 + pg), "value": pg}]]).encode()
+
+    monkeypatch.setattr(bm, "CACHE", tmp_path)
+    monkeypatch.setattr(bm, "PAUSA", 0)
+    monkeypatch.setattr(bm, "abrir_insistindo", falso)
+    _, itens = bm.baixar_tudo("https://x/ind?format=json", "IND", novo=False)
+    assert [i["date"] for i in itens] == ["2023", "2024"] and len(pedidos) == 2
+    assert all(f"per_page={bm.POR_PAGINA}" in u for u in pedidos)
+    bm.baixar_tudo("https://x/ind?format=json", "IND", novo=False)
+    assert len(pedidos) == 2  # segunda vez sai do cache
+    with pytest.raises(ValueError):
+        bm.baixar_tudo("https://x/ERRO?format=json", "ERRO", novo=False)
+    assert not list(tmp_path.glob("ERRO*"))  # resposta de erro não fica no cache

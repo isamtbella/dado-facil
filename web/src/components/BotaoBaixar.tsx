@@ -20,6 +20,7 @@ const TEMAS: Record<string, string> = {
   "bolsa familia": "Bolsa Família por município",
   vacinacao: "Vacinação: doses aplicadas por município",
   "progresso social": "Índice de Progresso Social (IPS Brasil) por município",
+  "brasil no mundo": "Brasil no mundo: indicadores do Banco Mundial",
 };
 const RECORTES: Record<string, string> = {
   estados: "Brasil e estados",
@@ -28,6 +29,7 @@ const RECORTES: Record<string, string> = {
   distribuidoras: "todas as distribuidoras",
   trechos: "trechos mais perigosos",
   "sexo e cor ou raca": "por sexo e por cor ou raça",
+  "todos os paises": "todos os países (dado mais recente)",
 };
 
 /** Link "Dados em planilha (CSV)": monta o arquivo na hora, com título, fonte e endereço no topo. */

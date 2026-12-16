@@ -33,6 +33,7 @@ import {
   lerFrota,
   lerVacinacao,
   lerIps,
+  lerMundo,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -59,7 +60,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -96,6 +97,7 @@ export default async function Sobre() {
       lerFrota(),
       lerVacinacao(),
       lerIps(),
+      lerMundo(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -232,6 +234,19 @@ export default async function Sobre() {
             dados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             modulo: "frota",
             fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(mundo
+      ? [
+          {
+            tema: "Brasil no mundo",
+            href: "/sociedade/brasil-no-mundo/",
+            fonte: "Banco Mundial, World Development Indicators (API aberta)",
+            ritmo: "algumas vezes por ano",
+            dados: mundo.atualizado ? `atualizados pelo Banco Mundial em ${dataBR(mundo.atualizado)}` : `baixados em ${dataBR(mundo.baixado_em)}`,
+            modulo: "mundo",
+            fixo: "Coleta manual",
           },
         ]
       : []),
