@@ -19,6 +19,7 @@ const TEMAS: Record<string, string> = {
   saneamento: "Água, esgoto e lixo",
   "bolsa familia": "Bolsa Família por município",
   vacinacao: "Vacinação: doses aplicadas por município",
+  "progresso social": "Índice de Progresso Social (IPS Brasil) por município",
 };
 const RECORTES: Record<string, string> = {
   estados: "Brasil e estados",

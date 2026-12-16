@@ -2730,3 +2730,55 @@ def test_vacinacao_nomes_de_2026():
     assert g("vacina varíola símia (atenuada)", "VVS") == "Mpox (varíola símia)"
     assert g("nirsevimabe 0,5ml", "NIRSEVIMABE 0,5ml") == pv.OUTRAS
     assert g("vacina adsorvida hepatite A (inativada)", "HAinf") == "Hepatite A"
+
+
+def _planilha_ips() -> pd.DataFrame:
+    from dadofacil.coletores import ips_brasil as ib
+
+    nomes_c = [c["nome"] for d in ib.ESTRUTURA for c in d["componentes"]]
+    cab = ["Código IBGE", "Município", "UF", "Índice de Progresso Social", "ÁREA km²",
+           "Necessidades Humanas Básicas", "Fundamentos do Bem-estar", "Oportunidades", *nomes_c]  # fmt: skip
+    linhas = [
+        ["1100205", "Porto Velho (RO)", "RO", "60,00", "34.090,95", "70,00", "60,00", "50,00", *["55,5"] * 12],
+        ["1100122.0", "Ji-Paraná (RO)", "RO", 62.0, 6896.6, 72.0, 64.0, 50.0, *[60.0] * 11, "-"],
+        ["5200050", "Abadia de Goiás (GO)", "GO", "60,24", "143,40", "69,00", "68,96", "42,76", *["50,00"] * 12],
+        ["9999999", "Fora do Censo", "XX", "50", "1", "50", "50", "50", *["50"] * 12],
+    ]
+    return pd.DataFrame([["IPS Brasil 2026", *[None] * (len(cab) - 1)], cab, *linhas])
+
+
+def test_ips_acha_colunas_e_converte_notas():
+    from dadofacil.coletores import ips_brasil as ib
+
+    t = ib.achar_tabela(_planilha_ips())
+    assert t is not None and list(t.columns[:5]) == ["codigo", "ips", "dim_nhb", "dim_fbe", "dim_oportunidades"]
+    assert all(c in t.columns for c in ib.COMPONENTES) and len(t) == 4
+    assert ib.nota("60,24") == 60.24 and ib.nota(62.0) == 62.0 and ib.nota("-") is None and ib.nota("1.011,65") is None
+    assert ib.codigo6("1100122.0") == "110012" and ib.codigo6("") is None
+    # também aceita os códigos de coluna do site do IPS
+    cod = pd.DataFrame([["municipality_id", "ips_overall", *ib.DIMENSOES], ["1100205", "60", "1", "2", "3"]])
+    assert list(ib.achar_tabela(cod).columns) == ["codigo", "ips", *ib.DIMENSOES]
+    # csv do site (separador ; e vírgula decimal)
+    csv_txt = "Código IBGE;Índice de Progresso Social;Necessidades Humanas Básicas;"
+    csv_txt += "Fundamentos do Bem-estar;Oportunidades\n"
+    csv_txt += "1100205;60,5;70;60;50\n"
+    t2 = ib.ler(csv_txt.encode(), "ips.csv")
+    assert ib.nota(t2.iloc[0]["ips"]) == 60.5
+
+
+def test_ips_monta_medias_sem_ranking():
+    from dadofacil.coletores import ips_brasil as ib
+
+    censo = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO"),
+             "520005": ("5200050", "Abadia de Goiás", "GO")}  # fmt: skip
+    resumo, detalhe, sem_par = ib.montar(ib.achar_tabela(_planilha_ips()), censo)
+    assert sem_par == ["999999"] and resumo["edicao"] == ib.EDICAO
+    ro = resumo["ufs"]["RO"]
+    assert ro["municipios"] == 2 and ro["ips"] == 61.0 and ro["d"] == [71.0, 62.0, 50.0]
+    assert ro["c"][0] == round((55.5 + 60) / 2, 2) and ro["c"][-1] == 55.5  # "-" fica fora da média
+    assert resumo["brasil"]["municipios"] == 3 and resumo["brasil"]["ips"] == round((60 + 62 + 60.24) / 3, 2)
+    # ordem alfabética, nunca pela nota
+    assert [m["nome"] for m in detalhe["RO"]["municipios"]] == ["Ji-Paraná", "Porto Velho"]
+    ji = detalhe["RO"]["municipios"][0]
+    assert ji["codigo"] == "1100122" and len(ji["c"]) == 12 and ji["c"][-1] is None
+    assert sum(len(c["indicadores"]) for d in resumo["estrutura"] for c in d["componentes"]) == 57

@@ -33,6 +33,7 @@ import {
   lerBolsaFamilia,
   lerFrota,
   lerVacinacao,
+  lerIps,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -67,6 +68,7 @@ import type {
   ResumoBolsaFamilia,
   ResumoFrota,
   ResumoVacinacao,
+  ResumoIps,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
@@ -206,6 +208,16 @@ function resumoVacinacao(onde: string, d: ResumoVacinacao, uf: string | null): R
     onde,
     destaque: `${numero(b.doses)} doses de vacina em 12 meses${b.por100 != null ? ` (${numero(b.por100, 1)} por 100 moradores)` : ""}`,
     detalhe: maisAplicada ? `mais aplicada: ${maisAplicada[0]}` : undefined,
+  };
+}
+
+function resumoIps(onde: string, d: ResumoIps, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (b?.ips == null) return null;
+  return {
+    onde,
+    destaque: `${numero(b.ips, 1)} de 100 no Índice de Progresso Social (média dos municípios)`,
+    detalhe: uf && d.brasil.ips != null ? `Brasil: ${numero(d.brasil.ips, 1)}` : "quanto maior, melhor",
   };
 }
 
@@ -366,7 +378,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -405,6 +417,7 @@ export default async function Inicio() {
       lerBolsaFamilia(),
       lerFrota(),
       lerVacinacao(),
+      lerIps(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -656,6 +669,19 @@ export default async function Inicio() {
             dataDados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             brasil: resumoFrota("Brasil", frota, null)!,
             porUf: porUf((uf) => resumoFrota(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, frota, uf)),
+          },
+        ]
+      : []),
+    ...(ips
+      ? [
+          {
+            href: "/sociedade/progresso-social/",
+            categoria: "Sociedade",
+            titulo: "Progresso social (IPS)",
+            icone: "ips" as const,
+            dataDados: `edição ${ips.edicao}`,
+            brasil: resumoIps("Brasil", ips, null)!,
+            porUf: porUf((uf) => resumoIps(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, ips, uf)),
           },
         ]
       : []),

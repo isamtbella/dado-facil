@@ -809,4 +809,24 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  ips: {
+    fonte: "IPS Brasil (Imazon, Fundação Avina, Amazônia 2030, Centro de Empreendedorismo da Amazônia e Social Progress Imperative): planilha com todos os municípios, em ipsbrasil.org.br; IBGE, Censo 2022 (nomes e códigos dos municípios).",
+    itens: [
+      {
+        titulo: "Notas do município",
+        texto:
+          "Vêm prontas do IPS Brasil, sem mudança: a nota geral, as 3 dimensões e os 12 componentes, de 0 a 100 (quanto maior, melhor). O IPS transforma cada um dos 57 indicadores numa escala comum, junta os indicadores de cada componente e faz a média dos componentes em cada dimensão; a nota geral é a média das 3 dimensões.",
+      },
+      {
+        titulo: "Média do estado e do Brasil",
+        texto:
+          "Média simples das notas dos municípios (cada município conta igual, qualquer que seja o tamanho). Por isso pode ser diferente da nota oficial do estado no relatório do IPS. Municípios sem nota num componente ficam fora da média daquele componente.",
+      },
+      {
+        titulo: "Acima ou abaixo da média",
+        texto:
+          "Diferença em pontos entre a nota do lugar e a média de referência: o município é comparado com a média dos municípios do seu estado; o estado, com a média dos municípios do Brasil. Diferenças menores que meio ponto aparecem como \"perto da média\". Não mostramos posição em ranking nem listas de melhores e piores.",
+      },
+    ],
+  },
 };

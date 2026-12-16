@@ -1309,6 +1309,24 @@ export type ResumoVacinacao = {
 export type VacinacaoUf = { uf: string; de: string; ate: string; municipios: LinhaVacinacao[] };
 export const lerVacinacao = () => ler<ResumoVacinacao>("vacinacao/resumo.json").catch(() => null);
 
+// ---- Índice de Progresso Social (IPS Brasil) ----
+export type ComponenteIps = { chave: string; nome: string; indicadores: string[] };
+export type DimensaoIps = { chave: string; nome: string; componentes: ComponenteIps[] };
+/** Notas de 0 a 100 (maior = melhor). d = 3 dimensões e c = 12 componentes, na ordem de ResumoIps.estrutura. */
+export type LinhaIps = { codigo?: string; nome?: string; ips: number | null; d: (number | null)[]; c: (number | null)[] };
+/** Estado e Brasil: média simples das notas dos municípios */
+export type BlocoIps = LinhaIps & { municipios: number };
+export type ResumoIps = {
+  fonte: string;
+  edicao: number;
+  estrutura: DimensaoIps[];
+  brasil: BlocoIps;
+  ufs: Record<string, BlocoIps>;
+};
+/** Municípios em ordem alfabética (nunca pela nota) */
+export type IpsUf = { uf: string; edicao: number; municipios: LinhaIps[] };
+export const lerIps = () => ler<ResumoIps>("ips/resumo.json").catch(() => null);
+
 // ---- Frota de veículos (Senatran) ----
 export type LinhaFrota = {
   codigo?: string;

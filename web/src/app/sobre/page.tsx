@@ -32,6 +32,7 @@ import {
   lerBolsaFamilia,
   lerFrota,
   lerVacinacao,
+  lerIps,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -58,7 +59,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -94,6 +95,7 @@ export default async function Sobre() {
       lerBolsaFamilia(),
       lerFrota(),
       lerVacinacao(),
+      lerIps(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -230,6 +232,19 @@ export default async function Sobre() {
             dados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             modulo: "frota",
             fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(ips
+      ? [
+          {
+            tema: "Progresso social (IPS)",
+            href: "/sociedade/progresso-social/",
+            fonte: "IPS Brasil (Imazon e parceiros), planilha de todos os municípios",
+            ritmo: "anual",
+            dados: `edição ${ips.edicao}`,
+            modulo: "ips",
+            fixo: "Anual, coleta manual",
           },
         ]
       : []),
