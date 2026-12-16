@@ -362,6 +362,29 @@ def montar(destino: Path) -> dict | None:
                 nota="Conta registros: estados com muitos municípios tendem a ter mais.",
             )
         )
+    sec = _ler(destino, "secas/resumo.json")
+    if sec and sec.get("mes"):
+
+        def pct_seca(c: dict) -> float | None:
+            total = sum(c.values())
+            return 100 * sum(c.get(k, 0) for k in ("1", "2", "3", "4")) / total if total else None
+
+        itens.append(
+            indicador(
+                "seca",
+                "Meio ambiente",
+                "Seca agora",
+                "Municípios com seca moderada ou pior",
+                "%",
+                "desc",
+                "com mais municípios em seca",
+                "/meio-ambiente/desastres/",
+                f"{sec['mes'][5:]}/{sec['mes'][:4]}",
+                {uf: pct_seca(u.get("atual", {})) for uf, u in sec.get("ufs", {}).items()},
+                casas=0,
+                nota="Índice Integrado de Seca (Cemaden), últimos 3 meses.",
+            )
+        )
 
     # ---- Sociedade
     net = _ler(destino, "internet/resumo.json")
@@ -583,6 +606,83 @@ def montar(destino: Path) -> dict | None:
                 voos["mes_ref"]["rotulo"],
                 {uf: loc["pct_no_horario"] for uf, loc in principal.items()},
                 nota="Tolerância de 15 minutos.",
+            )
+        )
+
+    # ---- Temas de dez/2026 (frota, Bolsa Família, vacinação, passagem)
+    # IPS (sem ranking, por escolha do site), Brasil no mundo (não é por estado), coleta seletiva (só por
+    # município) e LGBTQIA+ (denúncias medem também o quanto se denuncia) ficam de fora de propósito.
+    fro = _ler(destino, "frota/resumo.json")
+    if fro and fro.get("mes"):
+        itens.append(
+            indicador(
+                "frota",
+                "Transporte",
+                "Frota de veículos",
+                "Veículos registrados por mil moradores",
+                "por mil",
+                "desc",
+                "com mais veículos por morador",
+                "/transporte/frota/",
+                f"{fro['mes'][5:]}/{fro['mes'][:4]}",
+                {uf: b.get("por_mil") for uf, b in fro.get("ufs", {}).items()},
+                casas=0,
+                nota="Carros, motos, caminhões, ônibus e outros registrados na Senatran.",
+            )
+        )
+    bf = _ler(destino, "bolsa-familia/resumo.json")
+    if bf and bf.get("mes"):
+        itens.append(
+            indicador(
+                "bolsa_familia",
+                "Sociedade",
+                "Bolsa Família",
+                "Pessoas em famílias do Bolsa Família por 100 moradores",
+                "por 100",
+                "desc",
+                "com mais pessoas atendidas por morador",
+                "/sociedade/bolsa-familia/",
+                f"{bf['mes'][5:]}/{bf['mes'][:4]}",
+                {uf: b.get("por100") for uf, b in bf.get("ufs", {}).items()},
+            )
+        )
+    vac = _ler(destino, "vacinacao/resumo.json")
+    if vac and vac.get("ate"):
+        itens.append(
+            indicador(
+                "vacinacao",
+                "Saúde",
+                "Vacinação",
+                "Doses de vacina aplicadas em 12 meses por 100 moradores",
+                "por 100",
+                "desc",
+                "com mais doses aplicadas por morador",
+                "/saude/vacinacao/",
+                f"12 meses até {vac['ate'][5:7]}/{vac['ate'][:4]}",
+                {uf: b.get("por100") for uf, b in vac.get("ufs", {}).items()},
+                nota="Doses aplicadas, não cobertura vacinal: estados com mais crianças tendem a aplicar mais doses.",
+            )
+        )
+    tp = _ler(destino, "transporte-publico/resumo.json")
+    if tp and tp.get("passagem"):
+        pas = tp["passagem"]
+        itens.append(
+            indicador(
+                "passagem",
+                "Transporte",
+                "Transporte público",
+                "Alta do ônibus urbano em 12 meses",
+                "%",
+                "desc",
+                "com a maior alta da passagem",
+                "/transporte/transporte-publico/",
+                f"12 meses até {pas['fim'][4:]}/{pas['fim'][:4]}",
+                {
+                    loc["uf"]: (loc["itens"].get("onibus") or {}).get("m12")
+                    for loc in pas.get("locais", [])
+                    if loc.get("uf")
+                },
+                nota="Só as capitais e regiões metropolitanas pesquisadas pelo IPCA (IBGE).",
             )
         )
 

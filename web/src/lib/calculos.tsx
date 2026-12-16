@@ -639,6 +639,11 @@ export const CALCULOS: Record<string, Tema> = {
     fonte: "Atlas Digital de Desastres no Brasil (Ministério da Integração e do Desenvolvimento Regional), a partir do S2iD.",
     itens: [
       {
+        titulo: "Seca agora",
+        texto:
+          "Vem do Índice Integrado de Seca (IIS) do Cemaden, que junta falta de chuva, umidade do solo e situação da vegetação nos últimos 3 meses e dá uma classe a cada município: normal, seca fraca, moderada, severa, extrema ou excepcional. Contamos como \"em seca\" os municípios com seca moderada ou pior. \"Meses seguidos\" conta os meses até o mais recente com seca moderada ou pior; o índice de 6 meses aparece ao lado. Seca aqui é em relação ao normal de cada lugar, não falta de água na torneira.",
+      },
+      {
         titulo: "Últimos 10 anos",
         texto:
           "Os números em destaque contam os registros dos 10 anos mais recentes da base, pela data do desastre. O total desde o início da base aparece na planilha.",

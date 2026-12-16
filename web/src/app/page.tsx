@@ -36,6 +36,7 @@ import {
   lerIps,
   lerMundo,
   lerTransportePublico,
+  lerSecas,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -78,6 +79,7 @@ import type {
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
 import { valorMundo } from "@/lib/mundo";
 import { mesSidra, variacao } from "@/lib/transporte";
+import { emSecaModerada, mesSeca, totalMunicipios } from "@/lib/secas";
 import { rotuloListaFarmacia } from "@/lib/farmacia";
 import { dataBR, numero } from "@/lib/formato";
 import { posicaoTema } from "@/lib/temas";
@@ -399,6 +401,13 @@ function resumoDesastres(onde: string, n: NumerosDesastres & { tipo_mais_comum?:
   };
 }
 
+/** Troca o detalhe do card de desastres pela seca de agora, quando há municípios com seca moderada ou pior. */
+function comSeca(r: Resumo, atual: Record<string, number> | undefined, mes: string | undefined): Resumo {
+  const n = emSecaModerada(atual);
+  if (!atual || !mes || !n) return r;
+  return { ...r, detalhe: `seca agora (${mesSeca(mes)}): ${numero(n)} de ${numero(totalMunicipios(atual))} municípios` };
+}
+
 function resumoSaneamento(onde: string, b: BlocoSaneamento): Resumo {
   const [agua, esgoto, , lixo] = b.total ?? [null, null, null, null];
   return {
@@ -412,7 +421,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -454,6 +463,7 @@ export default async function Inicio() {
       lerIps(),
       lerMundo(),
       lerTransportePublico(),
+      lerSecas(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -923,9 +933,15 @@ export default async function Inicio() {
             titulo: "Enchentes e secas",
             icone: "desastres" as const,
             dataDados: `${desastres.anos_recentes[0]} a ${desastres.anos_recentes[1]}`,
-            brasil: resumoDesastres("Brasil", desastres.brasil),
+            brasil: comSeca(resumoDesastres("Brasil", desastres.brasil), secas?.brasil.atual, secas?.mes),
             porUf: porUf((uf) =>
-              desastres.ufs[uf] ? resumoDesastres(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, desastres.ufs[uf]) : null,
+              desastres.ufs[uf]
+                ? comSeca(
+                    resumoDesastres(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, desastres.ufs[uf]),
+                    secas?.ufs[uf]?.atual,
+                    secas?.mes,
+                  )
+                : null,
             ),
           },
         ]

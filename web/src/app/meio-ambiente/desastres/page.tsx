@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { PainelDesastres } from "@/components/desastres/PainelDesastres";
-import { lerResumoDesastres } from "@/lib/dados";
+import { PainelSeca } from "@/components/desastres/PainelSeca";
+import { lerResumoDesastres, lerSecas } from "@/lib/dados";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { CALCULOS } from "@/lib/calculos";
@@ -9,11 +10,11 @@ import { CALCULOS } from "@/lib/calculos";
 export const metadata: Metadata = {
   title: "Enchentes, secas e outros desastres na sua cidade",
   description:
-    "Quantos desastres (enchentes, enxurradas, alagamentos, secas, vendavais, deslizamentos) cada cidade registrou, quantas pessoas tiveram de sair de casa e os registros mais recentes, com dados da Defesa Civil.",
+    "Se a sua cidade está em seca agora (Cemaden) e quantos desastres (enchentes, enxurradas, alagamentos, secas, vendavais, deslizamentos) ela registrou, quantas pessoas tiveram de sair de casa e os registros mais recentes, com dados da Defesa Civil.",
 };
 
 export default async function PaginaDesastres() {
-  const resumo = await lerResumoDesastres();
+  const [resumo, secas] = await Promise.all([lerResumoDesastres(), lerSecas()]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
@@ -25,12 +26,14 @@ export default async function PaginaDesastres() {
           Enchentes, secas e outros desastres
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-suave">
-          Quantos desastres a sua cidade registrou na Defesa Civil, o que mais
-          acontece, quantas pessoas tiveram de sair de casa e quando foi o
-          último.
+          Se a sua cidade está em seca agora e quantos desastres ela registrou na
+          Defesa Civil: o que mais acontece, quantas pessoas tiveram de sair de
+          casa e quando foi o último.
         </p>
         <BotaoRelatorio />
       </header>
+
+      {secas && <PainelSeca resumo={secas} />}
 
       {resumo ? (
         <PainelDesastres resumo={resumo} />

@@ -35,6 +35,7 @@ import {
   lerIps,
   lerMundo,
   lerTransportePublico,
+  lerSecas,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -61,7 +62,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -100,6 +101,7 @@ export default async function Sobre() {
       lerIps(),
       lerMundo(),
       lerTransportePublico(),
+      lerSecas(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -479,6 +481,19 @@ export default async function Sobre() {
             dados: `até ${desastres.ano_fim}`,
             modulo: "desastres",
             fixo: "Atualizada à mão",
+          },
+        ]
+      : []),
+    ...(secas
+      ? [
+          {
+            tema: "Seca agora",
+            href: "/meio-ambiente/desastres/",
+            fonte: "Cemaden, Índice Integrado de Seca (boletim mensal)",
+            ritmo: "mensal",
+            dados: `${secas.mes.slice(5)}/${secas.mes.slice(0, 4)}`,
+            modulo: "secas",
+            fixo: "Coleta manual",
           },
         ]
       : []),

@@ -2956,3 +2956,72 @@ def test_anatel_densidade_sem_vazios_e_sem_pontos_fora():
     r = dict(s["RO"])
     assert r["2022-12"] == 19.8 and all(r[m] is None for m in ("2025-12", "2026-01", "2026-02", "2026-03"))
     assert r["2026-04"] == 29.1 and r["2026-07"] == 30.2
+
+
+def test_comparar_temas_de_dezembro(tmp_path):
+    from dadofacil import comparar
+
+    ufs = list(comparar.ESTADOS)
+
+    def grava(nome, dados):
+        (tmp_path / nome).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / nome).write_text(json.dumps(dados), encoding="utf-8")
+
+    grava("frota/resumo.json", {"mes": "2026-10", "ufs": {uf: {"por_mil": 500 + i} for i, uf in enumerate(ufs)}})
+    grava("bolsa-familia/resumo.json", {"mes": "2026-11", "ufs": {uf: {"por100": 10 + i} for i, uf in enumerate(ufs)}})
+    grava("vacinacao/resumo.json", {"ate": "2026-11-30", "ufs": {uf: {"por100": 80.0} for uf in ufs}})
+    locais = [{"id": "BR", "uf": None, "itens": {"onibus": {"m12": 5.0}}}] + [
+        {"id": str(i), "uf": uf, "itens": {"onibus": {"m12": float(i)}}} for i, uf in enumerate(ufs[:12])
+    ]
+    grava("transporte-publico/resumo.json", {"passagem": {"fim": "202611", "locais": locais}})
+    grava("ips/resumo.json", {"ufs": {uf: {"ips": 60} for uf in ufs}})
+    d = comparar.montar(tmp_path)
+    por_id = {i["id"]: i for i in d["indicadores"]}
+    assert {"frota", "bolsa_familia", "vacinacao", "passagem"} <= set(por_id) and "ips" not in por_id
+    assert por_id["frota"]["ranking"][0] == ufs[-1] and por_id["frota"]["referencia"] == "10/2026"
+    assert len(por_id["passagem"]["valores"]) == 12 and por_id["passagem"]["ranking"][0] == ufs[11]
+
+
+def test_cemaden_secas_le_planilha_e_monta():
+    from dadofacil.coletores import cemaden_secas as cs
+
+    larga = pd.DataFrame({
+        "CD_MUN": [1100205, 1100015, 1200401], "NM_MUNICIP": ["PORTO VELHO", "ALTA FLORESTA D'OESTE", "RIO BRANCO"],
+        "UF": ["RO", "RO", "AC"], "Regiao": ["Norte"] * 3,
+        "IIS3_2026_07": [6, 4, 5], "IIS6_2026_07": [6, 5, 5],
+        "IIS1_2026_08": [3, 3, 3], "IIS3_2026_08": [4, 3, None], "IIS6_2026_08": [5, 4, 6],
+        "IIS3_2026_09": [3, 4, 9], "IIS6_2026_09": [4, 4, 6],
+    })  # fmt: skip
+    mun, meses = cs.ler_planilha(larga)
+    assert meses == ["2026-07", "2026-08", "2026-09"] and list(mun["codigo"]) == ["1100205", "1100015", "1200401"]
+    assert pd.isna(mun.loc[2, "iis3_2026-09"])  # 9 não é classe válida
+    resumo, det = cs.montar(mun, meses, {"1100015": "Alta Floresta D'Oeste"})
+    assert resumo["mes"] == "2026-09" and resumo["brasil"]["atual"] == {"1": 0, "2": 0, "3": 1, "4": 1, "5": 0, "6": 0}
+    assert resumo["ufs"]["RO"]["serie"][0] == ["2026-07", {"1": 0, "2": 0, "3": 0, "4": 1, "5": 0, "6": 1}]
+    pv = next(m for m in det["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pv == {"codigo": "1100205", "nome": "Porto Velho", "iis3": [6, 4, 3], "iis6": 4, "meses_seca": 2}
+    assert det["RO"]["municipios"][0]["nome"] == "Alta Floresta D'Oeste"  # nome com acento/maiúsculas certas
+    assert next(m for m in det["RO"]["municipios"] if m["codigo"] == "1100015")["meses_seca"] == 3
+    with pytest.raises(ValueError):
+        cs.ler_planilha(pd.DataFrame({"X": [1]}))
+
+
+def test_cemaden_secas_acha_planilha_do_ultimo_boletim(monkeypatch):
+    from datetime import date as d
+
+    from dadofacil.coletores import cemaden_secas as cs
+
+    pedidos = []
+
+    def falso(url, **_):
+        pedidos.append(url)
+        if url.endswith("dezembro-2026") or url.endswith("novembro-2026"):
+            raise OSError("404")
+        if url.endswith("outubro-2026"):
+            return b'<a href="/cemaden/x/outubro-2026/IIS_Brasil_2026_09.xlsx">IIS</a>'
+        return b"PLANILHA"
+
+    monkeypatch.setattr(cs, "abrir", falso)
+    url, dados = cs.achar_planilha(d(2026, 12, 16))
+    assert url == "https://www.gov.br/cemaden/x/outubro-2026/IIS_Brasil_2026_09.xlsx" and dados == b"PLANILHA"
+    assert pedidos[0].endswith("dezembro-2026") and pedidos[-2].endswith("outubro-2026")

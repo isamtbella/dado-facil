@@ -688,6 +688,31 @@ export type DesastresUf = PeriodoDesastres & {
   municipios: MunicipioDesastres[];
 };
 /** Volta null enquanto a base do Atlas ainda não foi gerada (o coletor roda uma vez por ano, à mão). */
+// ---- Seca agora (Cemaden, Índice Integrado de Seca) ----
+/** classe ("1" = seca excepcional ... "6" = normal) -> número de municípios */
+export type ContagemSeca = Record<string, number>;
+export type BlocoSeca = { atual: ContagemSeca; serie: [string, ContagemSeca][] };
+export type ResumoSecas = {
+  fonte: string;
+  /** AAAA-MM do último mês */
+  mes: string;
+  baixado_em: string;
+  classes: Record<string, string>;
+  brasil: BlocoSeca;
+  ufs: Record<string, BlocoSeca>;
+};
+export type MunicipioSeca = {
+  codigo: string;
+  nome: string;
+  /** classe do IIS3 em cada mês de `meses` (1 a 6; null = sem dado) */
+  iis3: (number | null)[];
+  iis6: number | null;
+  /** meses seguidos, até o último, com seca moderada ou pior */
+  meses_seca: number;
+};
+export type SecasUf = { uf: string; mes: string; meses: string[]; municipios: MunicipioSeca[] };
+export const lerSecas = () => ler<ResumoSecas>("secas/resumo.json").catch(() => null);
+
 export const lerResumoDesastres = () => ler<ResumoDesastres>("desastres/resumo.json").catch(() => null);
 
 // ---- Farmácia Popular ----
