@@ -2751,7 +2751,7 @@ def test_ips_acha_colunas_e_converte_notas():
     from dadofacil.coletores import ips_brasil as ib
 
     t = ib.achar_tabela(_planilha_ips())
-    assert t is not None and list(t.columns[:5]) == ["codigo", "ips", "dim_nhb", "dim_fbe", "dim_oportunidades"]
+    assert t is not None and {"codigo", "ips", "dim_nhb", "dim_fbe", "dim_oportunidades"} <= set(t.columns)
     assert all(c in t.columns for c in ib.COMPONENTES) and len(t) == 4
     assert ib.nota("60,24") == 60.24 and ib.nota(62.0) == 62.0 and ib.nota("-") is None and ib.nota("1.011,65") is None
     assert ib.codigo6("1100122.0") == "110012" and ib.codigo6("") is None
@@ -2782,3 +2782,20 @@ def test_ips_monta_medias_sem_ranking():
     ji = detalhe["RO"]["municipios"][0]
     assert ji["codigo"] == "1100122" and len(ji["c"]) == 12 and ji["c"][-1] is None
     assert sum(len(c["indicadores"]) for d in resumo["estrutura"] for c in d["componentes"]) == 57
+
+
+def test_ips_planilha_sem_codigo_acha_pelo_nome():
+    from dadofacil.coletores import ips_brasil as ib
+
+    cab = ["Município", "UF", "Índice de Progresso Social", "Necessidades Humanas Básicas",
+           "Fundamentos do Bem-estar", "Oportunidades", "Moradia"]  # fmt: skip
+    bruto = pd.DataFrame([cab, ["Alta Floresta D'Oeste", "RO", "58.10", "70", "55", "49", "80.5"],
+                          ["Porto Velho", "RO", "60.00", "70", "60", "50", "2026-08-10 00:00:00"],
+                          ["Cidade Nova Demais", "RO", "50", "50", "50", "50", "50"]])  # fmt: skip
+    t = ib.achar_tabela(bruto)
+    assert t is not None and "codigo" not in t.columns and {"municipio", "uf", "comp_mor"} <= set(t.columns)
+    censo = {"110001": ("1100015", "Alta Floresta D Oeste", "RO"), "110020": ("1100205", "Porto Velho", "RO")}
+    resumo, detalhe, sem_par = ib.montar(t, censo)
+    assert sem_par == ["Cidade Nova Demais (RO)"]
+    ms = {m["codigo"]: m for m in detalhe["RO"]["municipios"]}
+    assert ms["1100015"]["ips"] == 58.1 and ms["1100205"]["c"][ib.COMPONENTES.index("comp_mor")] is None

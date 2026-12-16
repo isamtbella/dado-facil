@@ -100,7 +100,8 @@ COMPONENTES = [c["chave"] for d in ESTRUTURA for c in d["componentes"]]
 
 
 def normalizar(texto) -> str:
-    t = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"['’`´]", "", str(texto))  # D'Oeste e DOeste viram a mesma coisa
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9_ ]", " ", t)).strip()
 
 
@@ -112,6 +113,8 @@ def _padrao(chave: str, nome: str) -> str:
 COLUNAS: dict[str, str] = {
     "codigo": r"^(?:codigo|cod)(?: do)?(?: municipio)?(?: ibge)?(?: \d dig\w*)?$"
     r"|^(?:codigo |cod )?ibge|^municipality_id$",
+    "municipio": r"^(?:nome do )?municipio(?: nome)?$|^municipality_name$",
+    "uf": r"^(?:uf|sigla(?: da)? uf|estado|state_acronym)$",
     "ips": r"^(?:ips(?: brasil)?(?: 20\d\d)?(?: geral)?"
     r"|indice de progresso social(?: brasil)?(?: 20\d\d)?|ips_overall)$",
     **{d["chave"]: _padrao(d["chave"], d["nome"]) for d in ESTRUTURA},
@@ -120,7 +123,8 @@ COLUNAS: dict[str, str] = {
 
 
 def achar_tabela(bruto: pd.DataFrame) -> pd.DataFrame | None:
-    """Acha a linha do cabeçalho (código IBGE + IPS + as 3 dimensões) e devolve as colunas renomeadas."""
+    """Acha a linha do cabeçalho (código IBGE ou município + UF, IPS e as 3 dimensões) e devolve as colunas
+    renomeadas. A planilha de 2026 não tem código IBGE: o município é achado pelo nome dentro da UF."""
     for i in range(min(len(bruto), 30)):
         nomes = {j: normalizar(v) for j, v in bruto.iloc[i].items() if isinstance(v, str) and v.strip()}
         mapa: dict[str, object] = {}
@@ -128,7 +132,8 @@ def achar_tabela(bruto: pd.DataFrame) -> pd.DataFrame | None:
             j = next((j for j, n in nomes.items() if re.search(padrao, n) and j not in mapa.values()), None)
             if j is not None:
                 mapa[chave] = j
-        if all(c in mapa for c in ("codigo", "ips", *DIMENSOES)):
+        tem_lugar = "codigo" in mapa or ("municipio" in mapa and "uf" in mapa)
+        if tem_lugar and all(c in mapa for c in ("ips", *DIMENSOES)):
             dados = bruto.iloc[i + 1 :][list(mapa.values())].copy()
             dados.columns = list(mapa.keys())
             return dados.reset_index(drop=True)
@@ -150,7 +155,8 @@ def ler(conteudo: bytes, nome: str = "x.xlsx") -> pd.DataFrame:
             log.info("IPS: %d linhas na aba %s%s", len(tabela), aba, f"; sem colunas {faltam}" if faltam else "")
             return tabela
     raise SystemExit(
-        "Planilha do IPS sem as colunas esperadas (código IBGE, Índice de Progresso Social e as 3 dimensões). "
+        "Planilha do IPS sem as colunas esperadas (código IBGE ou município e UF, Índice de Progresso Social e "
+        "as 3 dimensões). "
         "Rode com --teste e confira as colunas."
     )
 
@@ -179,6 +185,17 @@ def codigo6(v) -> str | None:
     return t[:6] if len(t) in (6, 7) else None
 
 
+def cabecalhos(conteudo: bytes, nome: str = "x.xlsx", linhas: int = 4) -> str:
+    """Começo de cada aba, para conferir as colunas quando o leitor não acha a tabela (--teste)."""
+    if nome.lower().endswith(".csv"):
+        return "\n".join(conteudo.decode("utf-8-sig", errors="replace").splitlines()[:linhas])
+    abas = pd.read_excel(io.BytesIO(conteudo), sheet_name=None, header=None, nrows=linhas)
+    return "\n".join(
+        f"=== aba {aba} ({df.shape[1]} colunas)\n" + "\n".join(str([str(v)[:40] for v in r]) for r in df.values)
+        for aba, df in abas.items()
+    )
+
+
 def _media(valores: list[float | None]) -> float | None:
     v = [x for x in valores if x is not None]
     return round(sum(v) / len(v), 2) if v else None
@@ -188,13 +205,22 @@ def montar(tabela: pd.DataFrame, censo: dict[str, tuple[str, str, str]]) -> tupl
     """(resumo, {UF: municípios}, códigos sem par no Censo)."""
     detalhe: dict[str, dict] = {}
     sem_par: list[str] = []
+    chave = lambda nome: normalizar(nome).replace(" ", "")  # noqa: E731  ("D Oeste", "D'Oeste" e "DOeste" batem)
+    por_nome = {(uf, chave(nome)): c6 for c6, (_c7, nome, uf) in censo.items()}
     for r in tabela.to_dict("records"):
-        cod6 = codigo6(r.get("codigo"))
         ips = nota(r.get("ips"))
-        if not cod6 or ips is None:
+        if ips is None:
             continue
-        if cod6 not in censo:
-            sem_par.append(cod6)
+        if "codigo" in tabela.columns:
+            cod6 = codigo6(r.get("codigo"))
+            onde = cod6 or str(r.get("codigo"))
+        else:
+            uf_r = str(r.get("uf") or "").strip().upper()
+            nome_r = re.sub(r"\s*\([A-Z]{2}\)\s*$", "", str(r.get("municipio") or "")).strip()
+            cod6 = por_nome.get((uf_r, chave(nome_r)))
+            onde = f"{nome_r} ({uf_r})"
+        if not cod6 or cod6 not in censo:
+            sem_par.append(onde)
             continue
         cod7, nome, uf = censo[cod6]
         linha = {
@@ -254,7 +280,12 @@ if __name__ == "__main__":
         conteudo, nome = Path(args.arquivo).read_bytes(), Path(args.arquivo).name
     else:
         conteudo, nome = baixar()
-    tabela = ler(conteudo, nome)
+    try:
+        tabela = ler(conteudo, nome)
+    except SystemExit:
+        if args.teste:
+            print(cabecalhos(conteudo, nome))
+        raise
     if args.teste:
         print(f"Colunas achadas ({len(tabela.columns)}): {list(tabela.columns)}")
         print(tabela.head(3).to_string())
@@ -264,7 +295,7 @@ if __name__ == "__main__":
         raise SystemExit("Rode antes o coletor do Censo (python -m dadofacil.coletores.ibge_saneamento)")
     resumo, detalhe, sem_par = montar(tabela, censo)
     if sem_par:
-        log.warning("%d códigos da planilha sem município no Censo: %s", len(sem_par), ", ".join(sem_par[:10]))
+        log.warning("%d municípios da planilha sem par no Censo: %s", len(sem_par), "; ".join(sem_par[:30]))
     pasta = config.PUBLICADO_DIR / "ips"
     (pasta / "uf").mkdir(parents=True, exist_ok=True)
     gravar = lambda p, d: p.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")  # noqa: E731
