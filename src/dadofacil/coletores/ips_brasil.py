@@ -95,6 +95,14 @@ ESTRUTURA: list[dict] = [
             "Empregados com ensino superior", "Mulheres empregadas com ensino superior", "Nota mediana no Enem"]},
     ]},
 ]  # fmt: skip
+# Nomes que a planilha do IPS escreve diferente do Censo 2022: (UF, nome no IPS) -> nome no Censo
+NOMES_CENSO = {
+    ("RN", "Arês"): "Arez",
+    ("RN", "Açu"): "Assú",
+    ("MG", "Barão de Monte Alto"): "Barão do Monte Alto",
+    ("SE", "Gracho Cardoso"): "Graccho Cardoso",
+    ("RR", "São Luiz"): "São Luiz do Anauá",
+}
 DIMENSOES = [d["chave"] for d in ESTRUTURA]
 COMPONENTES = [c["chave"] for d in ESTRUTURA for c in d["componentes"]]
 
@@ -217,7 +225,7 @@ def montar(tabela: pd.DataFrame, censo: dict[str, tuple[str, str, str]]) -> tupl
         else:
             uf_r = str(r.get("uf") or "").strip().upper()
             nome_r = re.sub(r"\s*\([A-Z]{2}\)\s*$", "", str(r.get("municipio") or "")).strip()
-            cod6 = por_nome.get((uf_r, chave(nome_r)))
+            cod6 = por_nome.get((uf_r, chave(NOMES_CENSO.get((uf_r, nome_r), nome_r))))
             onde = f"{nome_r} ({uf_r})"
         if not cod6 or cod6 not in censo:
             sem_par.append(onde)

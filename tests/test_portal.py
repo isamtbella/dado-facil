@@ -2799,3 +2799,14 @@ def test_ips_planilha_sem_codigo_acha_pelo_nome():
     assert sem_par == ["Cidade Nova Demais (RO)"]
     ms = {m["codigo"]: m for m in detalhe["RO"]["municipios"]}
     assert ms["1100015"]["ips"] == 58.1 and ms["1100205"]["c"][ib.COMPONENTES.index("comp_mor")] is None
+
+
+def test_ips_nomes_diferentes_do_censo():
+    from dadofacil.coletores import ips_brasil as ib
+
+    cab = ["Município", "UF", "Índice de Progresso Social", "Necessidades Humanas Básicas",
+           "Fundamentos do Bem-estar", "Oportunidades"]  # fmt: skip
+    bruto = pd.DataFrame([cab, ["Açu", "RN", "55", "60", "55", "50"], ["São Luiz", "RR", "52", "58", "50", "48"]])
+    censo = {"240100": ("2401008", "Assú", "RN"), "140060": ("1400605", "São Luiz do Anauá", "RR")}
+    _resumo, detalhe, sem_par = ib.montar(ib.achar_tabela(bruto), censo)
+    assert not sem_par and detalhe["RR"]["municipios"][0]["nome"] == "São Luiz do Anauá"
