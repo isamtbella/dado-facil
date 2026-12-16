@@ -18,6 +18,7 @@ const TEMAS: Record<string, string> = {
   impostos: "ICMS e IPVA por estado",
   saneamento: "Água, esgoto e lixo",
   "bolsa familia": "Bolsa Família por município",
+  vacinacao: "Vacinação: doses aplicadas por município",
 };
 const RECORTES: Record<string, string> = {
   estados: "Brasil e estados",

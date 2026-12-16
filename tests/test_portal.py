@@ -2643,3 +2643,90 @@ def test_bolsa_familia_mes_publicado_e_contas():
     assert ro["familias"] == 49000 and ro["variacao12"] == round(100 * (49000 - 42000) / 42000, 1)
     assert resumo["brasil"]["serie"] == [["2024-10", 42000, 27_500_000.0], ["2025-10", 49000, 31_900_000.0]]
     assert [m["nome"] for m in detalhe["RO"]["municipios"]] == ["Ji-Paraná", "Porto Velho"]
+
+
+def test_vacinacao_grupos_codigos_e_idades():
+    from dadofacil.coletores import pni_vacinacao as pv
+
+    g = lambda nome, sigla="": pv.NOMES_GRUPOS[pv.grupo_da_vacina(nome, sigla)]  # noqa: E731
+    assert g("Vacina covid-19 - Pfizer") == "Covid-19"
+    assert g("Influenza Trivalente") == "Gripe (influenza)"
+    assert g("Tetra Viral (SCR + Varicela)") == "Sarampo, caxumba e rubéola"
+    assert g("Varicela") == "Catapora (varicela)"
+    assert g("Hexavalente (DTPa-VIP-Hib-HepB)") == "Difteria, tétano e coqueluche"
+    assert g("Hepatite B") == "Hepatite B" and g("Hepatite A") == "Hepatite A"
+    assert g("Imunoglobulina antitetânica") == pv.OUTRAS
+    assert pv.codigo6("110020.0") == "110020" and pv.codigo6("1100205") == "110020"
+    assert pv.codigo6("") is None and pv.codigo6("999999") is None
+    assert [pv.faixa_da_idade(x) for x in ("0", "4", "5", "19", "20", "59", "60", "x")] == [0, 0, 1, 1, 2, 2, 3, None]
+    import datetime as dt
+
+    assert pv.meses_recentes(dt.date(2026, 2, 10), 3) == [(2026, 1), (2025, 12), (2025, 11)]
+
+
+def test_vacinacao_agrega_csv_e_monta():
+    import io
+    import zipfile
+
+    from dadofacil.coletores import pni_vacinacao as pv
+
+    csv_txt = (
+        "co_documento;dt_vacina;ds_vacina;sg_vacina;nu_idade_paciente;co_municipio_paciente;st_documento\n"
+        "a;2025-01-02;Influenza Trivalente;INF;70;110020;final\n"
+        "b;2025-01-03;Vacina covid-19 - Pfizer;COV;30;1100205;final\n"
+        "c;2025-01-03;Hepatite B;HB;0;110012.0;final\n"
+        "d;2025-01-03;Hepatite B;HB;0;;final\n"
+        "e;2025-01-03;Hepatite B;HB;0;110020;entered-in-error\n"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("vacinacao_jan_2025.csv", csv_txt.encode("latin-1"))
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        arq = Path(tmp) / "m.zip"
+        arq.write_bytes(buf.getvalue())
+        cab, leitor = pv.linhas_do_zip(arq)
+        d = pv.agregar(cab, leitor)
+    assert d["linhas"] == 5 and d["sem_municipio"] == 1 and d["status_fora"] == {"entered-in-error": 1}
+    pvh = d["municipios"]["110020"]
+    assert pvh[0] == 2 and pvh[1:5] == [0, 0, 1, 1]
+
+    censo = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO")}
+    pop = {"1100205": 400, "1100122": 100}
+    resumo, detalhe, sem_par = pv.montar([d | {"mes": "2025-01"}, d | {"mes": "2025-02"}], censo, pop)
+    assert resumo["de"] == "2025-01" and resumo["ate"] == "2025-02" and resumo["meses"] == 2
+    assert resumo["brasil"]["doses"] == 6 and resumo["brasil"]["por100"] == round(100 * 6 / 500, 1)
+    assert resumo["ufs"]["RO"]["serie"] == [["2025-01", 3], ["2025-02", 3]]
+    mpvh = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert mpvh["doses"] == 4 and mpvh["por100"] == 1.0
+    assert dict(mpvh["vacinas"]) == {"Covid-19": 2, "Gripe (influenza)": 2}
+    assert [m["nome"] for m in detalhe["RO"]["municipios"]] == ["Ji-Paraná", "Porto Velho"] and not sem_par
+
+
+def test_vacinacao_siglas_e_apagados():
+    from dadofacil.coletores import pni_vacinacao as pv
+
+    g = lambda sigla: pv.NOMES_GRUPOS[pv.grupo_da_vacina("", sigla)]  # noqa: E731
+    assert g("SCR") == "Sarampo, caxumba e rubéola" and g("VORH") == "Rotavírus" and g("FA") == "Febre amarela"
+    assert g("HB") == "Hepatite B" and g("HA") == "Hepatite A" and g("VPC13") == "Pneumonia (pneumocócica)"
+    assert g("dTpa") == "Difteria, tétano e coqueluche" and g("INF3") == "Gripe (influenza)"
+    cab = ["co_municipio_paciente", "sg_imunobiologico", "nu_idade_paciente", "st_documento", "dt_deletado_rnds"]
+    linhas = [["110020", "HB", "0", "final", ""], ["110020", "HB", "0", "final", "2026-11-03"]]
+    d = pv.agregar(cab, iter(linhas))
+    assert d["municipios"]["110020"][0] == 1 and d["apagados"] == 1
+
+
+def test_vacinacao_nomes_de_2026():
+    from dadofacil.coletores import pni_vacinacao as pv
+
+    g = lambda nome, sigla: pv.NOMES_GRUPOS[pv.grupo_da_vacina(nome, sigla)]  # noqa: E731
+    penta = "vacina adsorvida difteria, tétano, pertussis, hepatite B e Haemophilus influenzae B (conjugada)"
+    assert g(penta, "Penta") == "Difteria, tétano e coqueluche"
+    assert g("vacina Haemophilus influenza B (conjugada)", "Hib") == "Hib (Haemophilus influenzae b)"
+    assert g("vacina influenza trivalente (fragmentada, inativada)", "INF3") == "Gripe (influenza)"
+    assert g("vacina herpes-zóster (recombinante)", "VHZR") == "Herpes-zóster (cobreiro)"
+    assert g("vacina varíola símia (atenuada)", "VVS") == "Mpox (varíola símia)"
+    assert g("nirsevimabe 0,5ml", "NIRSEVIMABE 0,5ml") == pv.OUTRAS
+    assert g("vacina adsorvida hepatite A (inativada)", "HAinf") == "Hepatite A"

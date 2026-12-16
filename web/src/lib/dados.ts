@@ -1283,6 +1283,32 @@ export type ResumoBolsaFamilia = {
 export type BolsaFamiliaUf = { uf: string; mes: string; municipios: LinhaBolsaFamilia[] };
 export const lerBolsaFamilia = () => ler<ResumoBolsaFamilia>("bolsa-familia/resumo.json").catch(() => null);
 
+// ---- Vacinação (Ministério da Saúde, SI-PNI) ----
+export type LinhaVacinacao = {
+  codigo?: string;
+  nome?: string;
+  /** doses aplicadas nos 12 meses, pelo município onde a pessoa mora */
+  doses: number;
+  por100: number | null;
+  /** doses por faixa de idade, na ordem de ResumoVacinacao.faixas */
+  idades: number[];
+  /** [grupo de vacina, doses], da mais aplicada para a menos ("Outras vacinas" no fim) */
+  vacinas: [string, number][];
+};
+/** Série mensal: [mês AAAA-MM, doses] */
+export type BlocoVacinacao = LinhaVacinacao & { serie: [string, number][] };
+export type ResumoVacinacao = {
+  fonte: string;
+  de: string;
+  ate: string;
+  meses: number;
+  faixas: string[];
+  brasil: BlocoVacinacao;
+  ufs: Record<string, BlocoVacinacao>;
+};
+export type VacinacaoUf = { uf: string; de: string; ate: string; municipios: LinhaVacinacao[] };
+export const lerVacinacao = () => ler<ResumoVacinacao>("vacinacao/resumo.json").catch(() => null);
+
 // ---- Frota de veículos (Senatran) ----
 export type LinhaFrota = {
   codigo?: string;

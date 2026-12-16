@@ -37,6 +37,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/sociedade/internet/", rotulo: "Internet e celular", curto: "Internet", grupo: "Sociedade" },
   { href: "/sociedade/seguranca-publica/", rotulo: "Segurança pública", curto: "Segurança", grupo: "Sociedade" },
   { href: "/meio-ambiente/temperatura/", rotulo: "Temperatura", curto: "Calor e frio", grupo: "Meio ambiente" },
+  { href: "/saude/vacinacao/", rotulo: "Vacinação", curto: "Vacinas", grupo: "Saúde" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
 ];
 

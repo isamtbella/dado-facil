@@ -784,4 +784,29 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  vacinacao: {
+    fonte: "Ministério da Saúde, SI-PNI: doses aplicadas registradas na Rede Nacional de Dados em Saúde (RNDS), um arquivo por mês no OpenDataSUS; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "Doses em 12 meses",
+        texto:
+          "Cada registro do arquivo é uma dose aplicada. Somamos as doses dos 12 meses mais recentes publicados, pelo município onde a pessoa mora (não pelo município do posto). Registros sem município de residência válido e registros que não estão com situação final ficam de fora. Estados e Brasil são a soma dos municípios.",
+      },
+      {
+        titulo: "Por 100 moradores",
+        texto:
+          "Doses dos 12 meses ÷ população do Censo 2022 × 100. Uma pessoa pode tomar várias doses no ano, então o número pode passar de 100. Não é a porcentagem de pessoas vacinadas.",
+      },
+      {
+        titulo: "Grupos de vacina e idade",
+        texto:
+          "Juntamos os nomes das vacinas do arquivo em grupos pela doença que previnem (por exemplo, todas as vacinas de gripe em \"Gripe (influenza)\"; penta, hexa, DTP, dT e dTpa em \"Difteria, tétano e coqueluche\"). Soros, imunoglobulinas e anticorpos (como o nirsevimabe) ficam em \"Outras vacinas\". A idade é a do registro, em anos completos.",
+      },
+      {
+        titulo: "Por que não é cobertura vacinal",
+        texto:
+          "A cobertura oficial conta, para cada vacina, só a dose que completa o esquema na idade certa e divide pelo público-alvo (por exemplo, nascidos vivos). Esse cálculo é do Ministério da Saúde e está nos painéis de vacinação dele.",
+      },
+    ],
+  },
 };

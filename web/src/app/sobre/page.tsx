@@ -31,6 +31,7 @@ import {
   lerInternet,
   lerBolsaFamilia,
   lerFrota,
+  lerVacinacao,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -57,7 +58,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -92,6 +93,7 @@ export default async function Sobre() {
       lerInternet(),
       lerBolsaFamilia(),
       lerFrota(),
+      lerVacinacao(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -227,6 +229,19 @@ export default async function Sobre() {
             ritmo: "mensal",
             dados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
             modulo: "frota",
+            fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(vacinacao
+      ? [
+          {
+            tema: "Vacinação",
+            href: "/saude/vacinacao/",
+            fonte: "Ministério da Saúde, SI-PNI (doses aplicadas, OpenDataSUS)",
+            ritmo: "mensal",
+            dados: `${vacinacao.de.slice(5)}/${vacinacao.de.slice(0, 4)} a ${vacinacao.ate.slice(5)}/${vacinacao.ate.slice(0, 4)}`,
+            modulo: "vacinacao",
             fixo: "Mensal, coleta manual",
           },
         ]
