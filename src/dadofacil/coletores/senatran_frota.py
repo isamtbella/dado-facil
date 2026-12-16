@@ -43,13 +43,22 @@ GRUPOS = {
     "caminhoes": ["CAMINHAO", "CAMINHAO TRATOR"],
     "onibus": ["ONIBUS", "MICRO-ONIBUS"],
 }
-# nomes da Senatran que não batem com o IBGE: (UF, nome normalizado) -> nome normalizado no IBGE
+# nomes da Senatran que não batem com o IBGE (grafia antiga ou município renomeado):
+# (UF, nome normalizado na Senatran) -> nome normalizado no IBGE. Os demais casos (acento, "D'Oeste",
+# nome cortado em 32 letras) são achados por semelhança dentro do estado.
 APELIDOS = {
     ("RN", "acu"): "assu",
     ("RN", "ares"): "arez",
+    ("RN", "boasaude"): "januariocicco",
+    ("PB", "santarem"): "jocaclaudino",
+    ("PB", "saodomingosdepombal"): "saodomingos",
+    ("GO", "bomjesus"): "bomjesusdegoias",
     ("SE", "grachocardoso"): "gracchocardoso",
     ("MG", "baraodemontealto"): "baraodomontealto",
+    ("MG", "queluzita"): "queluzito",
     ("MT", "santoantoniodoleverger"): "santoantoniodeleverger",
+    ("RJ", "parati"): "paraty",
+    ("PE", "iguaraci"): "iguaracy",
 }
 
 
@@ -129,11 +138,28 @@ def ler_combustivel(conteudo: bytes) -> pd.DataFrame:
 
 
 def _codigos(df: pd.DataFrame, cidades: dict) -> pd.Series:
+    import difflib
+
     por_nome = {(uf, _norm(nome)): cod7 for cod7, nome, uf in cidades.values()}
     for (uf, velho), novo in APELIDOS.items():
         if (uf, novo) in por_nome:
             por_nome.setdefault((uf, velho), por_nome[(uf, novo)])
-    return pd.Series([por_nome.get((u, _norm(m))) for u, m in zip(df["uf"], df["municipio"], strict=True)], df.index)
+    nomes_uf: dict[str, list[str]] = {}
+    for uf, nome in por_nome:
+        nomes_uf.setdefault(uf, []).append(nome)
+
+    def achar(uf: str, municipio: str) -> str | None:
+        n = _norm(municipio).replace("d0", "do")
+        if (uf, n) in por_nome:
+            return por_nome[(uf, n)]
+        candidatos = nomes_uf.get(uf, [])
+        cortado = [c for c in candidatos if len(n) >= 25 and c.startswith(n)]  # nome cortado pela Senatran
+        if len(cortado) == 1:
+            return por_nome[(uf, cortado[0])]
+        parecido = difflib.get_close_matches(n, candidatos, n=1, cutoff=0.88)
+        return por_nome[(uf, parecido[0])] if parecido else None
+
+    return pd.Series([achar(u, m) for u, m in zip(df["uf"], df["municipio"], strict=True)], df.index)
 
 
 def _linha(t: dict, pop: int | None) -> dict:
