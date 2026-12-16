@@ -3025,3 +3025,25 @@ def test_cemaden_secas_acha_planilha_do_ultimo_boletim(monkeypatch):
     url, dados = cs.achar_planilha(d(2026, 12, 16))
     assert url == "https://www.gov.br/cemaden/x/outubro-2026/IIS_Brasil_2026_09.xlsx" and dados == b"PLANILHA"
     assert pedidos[0].endswith("dezembro-2026") and pedidos[-2].endswith("outubro-2026")
+
+
+def test_portos_nao_guarda_pagina_no_lugar_do_zip(tmp_path, monkeypatch):
+    import io
+
+    from dadofacil.coletores import antaq_portos as ap
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    pagina = b'<!doctype html><html><head><title data-x="1">Painel Indisponivel</title></head></html>'
+    monkeypatch.setattr(ap.urllib.request, "urlopen", lambda *a, **k: Resp(pagina))
+    with pytest.raises(SystemExit, match="Painel Indisponivel"):
+        ap._baixar("https://x/2025.zip", tmp_path / "2025.zip")
+    assert not list(tmp_path.iterdir())  # nada fica no cache
+    monkeypatch.setattr(ap.urllib.request, "urlopen", lambda *a, **k: Resp(b"PK\x03\x04resto"))
+    ap._baixar("https://x/2025.zip", tmp_path / "2025.zip")
+    assert (tmp_path / "2025.zip").read_bytes().startswith(b"PK")

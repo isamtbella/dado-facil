@@ -37,7 +37,10 @@ from dadofacil.http import NAVEGADOR
 
 log = logging.getLogger(__name__)
 
-BASE = "https://web3.antaq.gov.br/ea/txt/"
+# endereço novo desde 2026 (web3.antaq.gov.br saiu do ar); o servidor só entrega os arquivos a pedidos
+# que parecem vir do navegador, a partir da página de download do painel
+BASE = "https://estatistica.antaq.gov.br/ea/txt/"
+PAGINA_DOWNLOAD = "https://estatistica.antaq.gov.br/ea/sense/download.html"
 ANO_INICIO = 2019
 TOP_PORTOS = 12
 TOP_MERCADORIAS = 8
@@ -234,10 +237,17 @@ def ler_ano(atracacao: Path, carga: Path) -> pd.DataFrame:
 
 # ---------- download ----------
 def _baixar(url: str, destino: Path) -> None:
-    pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR})
+    pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Referer": PAGINA_DOWNLOAD})
     parcial = destino.with_suffix(".parcial")
     with urllib.request.urlopen(pedido, timeout=600) as r, open(parcial, "wb") as f:
         shutil.copyfileobj(r, f, 1 << 20)
+    with open(parcial, "rb") as f:
+        inicio = f.read(512)
+    if not inicio.startswith(b"PK"):  # todo .zip começa com "PK"; senão veio uma página no lugar do arquivo
+        parcial.unlink(missing_ok=True)
+        titulo = re.search(rb"<title[^>]*>([^<]+)", inicio)
+        aviso = titulo.group(1).decode("utf-8", "ignore").strip() if titulo else "resposta que não é zip"
+        raise SystemExit(f"A ANTAQ não entregou {url.rsplit('/', 1)[-1]}: {aviso}. Tente de novo mais tarde.")
     parcial.replace(destino)
 
 
