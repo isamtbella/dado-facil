@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import math
 import re
 import struct
 import urllib.request
@@ -137,8 +138,47 @@ def resumir_acessos(linhas: Iterator[list[str]]) -> tuple[str, dict[str, dict]]:
     return ultimo, por_mes[ultimo]
 
 
+def _sem_pontos_fora(serie: dict[str, float], limite: float = 1.25, janela: int = 6) -> dict[str, float]:
+    """Tira valores fora da curva: compara cada mês com a mediana dos meses com dado até 6 meses antes e depois;
+    tira o mais distante (mais de 25% acima ou abaixo, em proporção) e repete até não sobrar nenhum.
+
+    A Anatel publicou valores errados de dez/2025 a mar/2026 (ex.: Brasil com 94 acessos por 100 habitantes,
+    Rondônia com 0,07) entre meses normais. Só olha meses próximos no calendário, para não apagar uma mudança
+    real de nível depois de um período sem dado (Rondônia: 19,7 em dez/2022 e 29 em abr/2026)."""
+    serie = {m: v for m, v in serie.items() if v > 0}
+    idx = {m: int(m[:4]) * 12 + int(m[5:7]) for m in serie}
+    while True:
+        pior, maior = None, math.log(limite)
+        for m, v in serie.items():
+            viz = sorted(serie[x] for x in serie if x != m and abs(idx[x] - idx[m]) <= janela)
+            if len(viz) < 2:
+                continue
+            med = (viz[(len(viz) - 1) // 2] + viz[len(viz) // 2]) / 2
+            if (d := abs(math.log(v / med))) > maior:
+                pior, maior = m, d
+        if pior is None:
+            return serie
+        del serie[pior]
+
+
+def _todos_os_meses(serie: dict[str, float]) -> list[list]:
+    """[[mês, valor ou None], ...] do primeiro ao último mês, com None onde não há dado (o gráfico mostra o buraco)."""
+    if not serie:
+        return []
+    a, m = map(int, min(serie).split("-"))
+    fim = max(serie)
+    saida = []
+    while (atual := f"{a}-{m:02d}") <= fim:
+        saida.append([atual, serie.get(atual)])
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+    return saida
+
+
 def resumir_densidade(linhas: Iterator[list[str]]) -> dict[str, list[list]]:
-    """{"BR" ou UF: [[mês, acessos por 100 habitantes], ...]} desde 2015."""
+    """{"BR" ou UF: [[mês, acessos por 100 habitantes ou None], ...]} desde 2015.
+
+    Densidade vazia no arquivo fica sem dado (a Anatel deixou o Brasil vazio de jan/2023 a nov/2025 e quase
+    todos os estados também), e valores fora da curva saem (ver _sem_pontos_fora)."""
     cab = next(linhas)
     i = {re.sub(r"\W", "", c.lower()): k for k, c in enumerate(cab)}
     serie: dict[str, dict[str, float]] = defaultdict(dict)
@@ -150,9 +190,11 @@ def resumir_densidade(linhas: Iterator[list[str]]) -> dict[str, list[list]]:
             continue
         if not (r[i["ano"]].isdigit() and r[i["mês"]].isdigit()) or int(r[i["ano"]]) < 2015:
             continue
+        if not r[i["densidade"]].strip():
+            continue
         lugar = "BR" if nivel == "brasil" else r[i["uf"]].strip()
         serie[lugar][f"{r[i['ano']]}-{int(r[i['mês']]):02d}"] = round(_num(r[i["densidade"]]), 1)
-    return {k: [[m, v[m]] for m in sorted(v)] for k, v in serie.items()}
+    return {k: _todos_os_meses(_sem_pontos_fora(v)) for k, v in serie.items()}
 
 
 def _linha(m: dict, pop: int | None) -> dict:

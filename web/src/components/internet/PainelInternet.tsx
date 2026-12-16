@@ -55,14 +55,16 @@ function Serie({
   onde,
 }: {
   titulo: string;
-  serie: [string, number][];
+  serie: [string, number | null][];
   onde: string;
 }) {
-  if (serie.length < 6) return null;
   const dados = serie.map(([m, v]) => ({ m, v }));
+  const comDado = dados.filter((d): d is { m: string; v: number } => d.v != null);
+  if (comDado.length < 6) return null;
   const anos = dados.filter((d) => d.m.endsWith("-01")).map((d) => d.m);
-  const ini = dados[0];
-  const fim = dados[dados.length - 1];
+  const ini = comDado[0];
+  const fim = comDado[comDado.length - 1];
+  const buraco = dados.some((d) => d.v == null);
   return (
     <div className="min-w-0">
       <h3 className="text-xl font-semibold">{titulo}</h3>
@@ -90,7 +92,7 @@ function Serie({
             />
             <Tooltip
               labelFormatter={(m) => mesLongo(String(m))}
-              formatter={(v) => [numero(Number(v), 1), "Por 100 habitantes"]}
+              formatter={(v) => [v == null ? "sem dado" : numero(Number(v), 1), "Por 100 habitantes"]}
             />
             <Line
               type="monotone"
@@ -98,11 +100,17 @@ function Serie({
               stroke={COR}
               strokeWidth={2}
               dot={false}
+              connectNulls={false}
               isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
+      {buraco && (
+        <p className="mt-2 text-sm text-suave">
+          O espaço sem linha são meses em que a Anatel não publicou o número ou publicou um valor fora da curva.
+        </p>
+      )}
     </div>
   );
 }

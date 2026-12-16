@@ -2932,3 +2932,27 @@ def test_transporte_le_planilha_tarifa_zero():
                     "tipo": "Ônibus, vans e bicicletas"}  # fmt: skip
     with pytest.raises(ValueError):
         tp.ler_tarifa_zero("a,b\n1,2\n")
+
+
+def test_anatel_densidade_sem_vazios_e_sem_pontos_fora():
+    from dadofacil.coletores import anatel_internet as an
+
+    cab = ["\ufeffAno", "Mês", "UF", "Município", "Código IBGE", "Densidade", "Nível Geográfico Densidade"]
+    br = {f"2022-{m:02d}": f"{20 + m * 0.2:.1f}".replace(".", ",") for m in range(1, 13)}  # 20,2 a 22,4
+    br |= {"2023-01": "", "2025-12": "93,99", "2026-01": "55,6", "2026-02": "41,0", "2026-03": "27,4",
+           "2026-04": "26,9", "2026-05": "27,2", "2026-06": "27,4"}  # fmt: skip
+    ro = {f"2022-{m:02d}": f"{18 + m * 0.15:.2f}".replace(".", ",") for m in range(1, 13)}  # 18,15 a 19,8
+    ro |= {"2025-12": "0,07", "2026-01": "1,98", "2026-02": "0,5", "2026-03": "2,9",
+           "2026-04": "29,1", "2026-05": "29,7", "2026-06": "30,0", "2026-07": "30,2"}  # fmt: skip
+    linhas = [cab]
+    for lugar, nivel, d in [("Brasil", "Brasil", br), ("RO", "UF", ro)]:
+        for m, v in d.items():
+            linhas.append([m[:4], str(int(m[5:])), lugar, lugar, "0", v, nivel])
+    s = an.resumir_densidade(iter(linhas))
+    b = dict(s["BR"])
+    assert b["2022-12"] == 22.4 and b["2023-01"] is None and b["2024-06"] is None  # vazio = sem dado, não 0
+    assert b["2025-12"] is None and b["2026-01"] is None and b["2026-02"] is None  # fora da curva
+    assert b["2026-03"] == 27.4 and b["2026-06"] == 27.4 and len(s["BR"]) == 54  # todos os meses, jan/22 a jun/26
+    r = dict(s["RO"])
+    assert r["2022-12"] == 19.8 and all(r[m] is None for m in ("2025-12", "2026-01", "2026-02", "2026-03"))
+    assert r["2026-04"] == 29.1 and r["2026-07"] == 30.2

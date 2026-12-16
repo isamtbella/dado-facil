@@ -1253,8 +1253,9 @@ export type LinhaInternet = {
   principais: [string, number][];
 };
 export type BlocoInternet = LinhaInternet & {
-  densidade_fixa: [string, number][];
-  densidade_movel: [string, number][];
+  /** null = mês sem dado (ou com valor errado) no arquivo da Anatel */
+  densidade_fixa: [string, number | null][];
+  densidade_movel: [string, number | null][];
   celular_por100: number | null;
 };
 export type ResumoInternet = { fonte: string; mes: string; brasil: BlocoInternet; ufs: Record<string, BlocoInternet> };
