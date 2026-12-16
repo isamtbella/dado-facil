@@ -744,4 +744,24 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  bolsaFamilia: {
+    fonte: "Ministério do Desenvolvimento e Assistência Social (MDS), MI Social / VIS DATA: folha de pagamento do Bolsa Família por município e mês; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "Famílias e pessoas",
+        texto:
+          "Famílias que receberam o benefício no mês e as pessoas que vivem nelas, como o MDS publica para cada município. Estados e Brasil são a soma dos municípios.",
+      },
+      {
+        titulo: "Valor e benefício médio",
+        texto:
+          "Valor repassado = total pago às famílias no mês. Benefício médio = valor repassado ÷ número de famílias. Uma família pode receber mais ou menos que a média, conforme o tamanho e a renda.",
+      },
+      {
+        titulo: "Por 100 moradores e 12 meses",
+        texto:
+          "Pessoas atendidas por 100 moradores, com a população do Censo 2022. A variação em 12 meses compara as famílias do mês mais recente com o mesmo mês do ano anterior.",
+      },
+    ],
+  },
 };

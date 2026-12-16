@@ -2610,3 +2610,36 @@ def test_anatel_zip_remoto_e_resumo(monkeypatch):
     assert pv["fibra"] == 60.0 and pv["rapida"] == 60.0 and pv["empresas"] == 2
     assert pv["principais"][0] == ["Net Ro", 60.0] and pv["por100"] == round(100 * 100 / 460000, 1)
     assert resumo["brasil"]["acessos"] == 1100 and resumo["brasil"]["celular_por100"] == 103.2
+
+
+def test_bolsa_familia_mes_publicado_e_contas():
+    import datetime as dt
+
+    from dadofacil.coletores import mds_bolsa_familia as bf
+
+    assert bf._meses(dt.date(2026, 2, 10), 3) == ["202512", "202601", "202602"]
+    censo = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO")}
+    pop = {"1100205": 460000, "1100122": 124000}
+    F, P, V = bf.FAMILIAS, bf.PESSOAS, bf.VALOR
+
+    def doc(cod, mes, f, p, v):
+        return {"codigo_ibge": cod, "anomes_s": mes, F: f, P: p, V: v}
+
+    docs = [
+        doc("110020", "202510", 40000, 120000, 26_000_000.0),
+        doc("110012", "202510", 9000, 25000, 5_900_000.0),
+        doc("110020", "202410", 32000, 100000, 21_000_000.0),
+        doc("110012", "202410", 10000, 30000, 6_500_000.0),
+        doc("110020", "202511", 0, 0, 0),  # mês ainda não publicado: a API devolve zero
+        doc("110012", "202511", 0, 0, 0),
+        doc("999999", "202510", 1, 1, 1.0),  # código sem par no Censo
+    ]
+    resumo, detalhe, sem_par = bf.montar(docs, censo, pop)
+    assert resumo["mes"] == "2025-10" and sem_par == ["999999"]
+    pv = next(m for m in detalhe["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pv["familias"] == 40000 and pv["medio"] == 650.0 and pv["variacao12"] == 25.0
+    assert pv["por100"] == round(100 * 120000 / 460000, 1)
+    ro = resumo["ufs"]["RO"]
+    assert ro["familias"] == 49000 and ro["variacao12"] == round(100 * (49000 - 42000) / 42000, 1)
+    assert resumo["brasil"]["serie"] == [["2024-10", 42000, 27_500_000.0], ["2025-10", 49000, 31_900_000.0]]
+    assert [m["nome"] for m in detalhe["RO"]["municipios"]] == ["Ji-Paraná", "Porto Velho"]

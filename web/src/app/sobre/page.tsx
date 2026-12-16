@@ -29,6 +29,7 @@ import {
   lerEntorno,
   lerSolar,
   lerInternet,
+  lerBolsaFamilia,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -55,7 +56,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -88,6 +89,7 @@ export default async function Sobre() {
       lerEntorno(),
       lerSolar(),
       lerInternet(),
+      lerBolsaFamilia(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -210,6 +212,19 @@ export default async function Sobre() {
             ritmo: "mensal",
             dados: `${internet.mes.slice(5)}/${internet.mes.slice(0, 4)}`,
             modulo: "internet",
+            fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(bolsaFamilia
+      ? [
+          {
+            tema: "Bolsa Família",
+            href: "/sociedade/bolsa-familia/",
+            fonte: "MDS, MI Social / VIS DATA (folha de pagamento por município)",
+            ritmo: "mensal",
+            dados: `${bolsaFamilia.mes.slice(5)}/${bolsaFamilia.mes.slice(0, 4)}`,
+            modulo: "bolsaFamilia",
             fixo: "Mensal, coleta manual",
           },
         ]

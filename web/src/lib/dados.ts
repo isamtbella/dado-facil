@@ -1260,3 +1260,25 @@ export type BlocoInternet = LinhaInternet & {
 export type ResumoInternet = { fonte: string; mes: string; brasil: BlocoInternet; ufs: Record<string, BlocoInternet> };
 export type InternetUf = { uf: string; mes: string; municipios: LinhaInternet[] };
 export const lerInternet = () => ler<ResumoInternet>("internet/resumo.json").catch(() => null);
+
+// ---- Bolsa Família (MDS, MI Social) ----
+export type LinhaBolsaFamilia = {
+  codigo?: string;
+  nome?: string;
+  familias: number;
+  pessoas: number;
+  valor: number;
+  medio: number | null;
+  por100: number | null;
+  variacao12: number | null;
+};
+/** Série mensal: [mês AAAA-MM, famílias, valor repassado em R$] */
+export type BlocoBolsaFamilia = LinhaBolsaFamilia & { serie: [string, number, number][] };
+export type ResumoBolsaFamilia = {
+  fonte: string;
+  mes: string;
+  brasil: BlocoBolsaFamilia;
+  ufs: Record<string, BlocoBolsaFamilia>;
+};
+export type BolsaFamiliaUf = { uf: string; mes: string; municipios: LinhaBolsaFamilia[] };
+export const lerBolsaFamilia = () => ler<ResumoBolsaFamilia>("bolsa-familia/resumo.json").catch(() => null);

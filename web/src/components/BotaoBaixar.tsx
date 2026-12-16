@@ -17,6 +17,7 @@ const TEMAS: Record<string, string> = {
   rodovias: "Acidentes nas rodovias federais",
   impostos: "ICMS e IPVA por estado",
   saneamento: "Água, esgoto e lixo",
+  "bolsa familia": "Bolsa Família por município",
 };
 const RECORTES: Record<string, string> = {
   estados: "Brasil e estados",
