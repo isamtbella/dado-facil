@@ -1282,3 +1282,24 @@ export type ResumoBolsaFamilia = {
 };
 export type BolsaFamiliaUf = { uf: string; mes: string; municipios: LinhaBolsaFamilia[] };
 export const lerBolsaFamilia = () => ler<ResumoBolsaFamilia>("bolsa-familia/resumo.json").catch(() => null);
+
+// ---- Frota de veículos (Senatran) ----
+export type LinhaFrota = {
+  codigo?: string;
+  nome?: string;
+  total: number;
+  automoveis: number;
+  motos: number;
+  caminhonetes: number;
+  caminhoes: number;
+  onibus: number;
+  eletricos: number | null;
+  por_mil: number | null;
+  carros_por_mil: number | null;
+  ha_um_ano: number | null;
+  /** [ano, veículos em dezembro] */
+  anual: [number, number][];
+};
+export type ResumoFrota = { fonte: string; mes: string; brasil: LinhaFrota; ufs: Record<string, LinhaFrota> };
+export type FrotaUf = { uf: string; mes: string; municipios: LinhaFrota[] };
+export const lerFrota = () => ler<ResumoFrota>("frota/resumo.json").catch(() => null);

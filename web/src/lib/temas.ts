@@ -26,6 +26,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/sociedade/pessoas-com-deficiencia/", rotulo: "Pessoas com deficiência", grupo: "Sociedade" },
   { href: "/sociedade/lgbtqia/", rotulo: "Pessoas LGBTQIA+", curto: "LGBTQIA+", grupo: "Sociedade" },
   { href: "/sociedade/prisoes/", rotulo: "Pessoas privadas de liberdade", curto: "Privadas de liberdade", grupo: "Sociedade" },
+  { href: "/transporte/frota/", rotulo: "Frota de veículos", curto: "Frota", grupo: "Transporte" },
   { href: "/transporte/portos-e-rios/", rotulo: "Portos e rios", grupo: "Transporte" },
   { href: "/saude/postos-de-saude/", rotulo: "Unidades de saúde", curto: "Postos e UPAs", grupo: "Saúde" },
   { href: "/meio-ambiente/queimadas/", rotulo: "Queimadas e fumaça", curto: "Queimadas", grupo: "Meio ambiente" },

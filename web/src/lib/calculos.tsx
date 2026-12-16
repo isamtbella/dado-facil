@@ -764,4 +764,24 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  frota: {
+    fonte: "Ministério dos Transportes, Senatran: frota de veículos registrada no Renavam, por município, tipo e combustível; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "O que é contado",
+        texto:
+          "Veículos registrados no Detran no mês mais recente publicado. A frota é a registrada: pode incluir veículo que não roda mais, e cada um conta no município do dono, não onde circula.",
+      },
+      {
+        titulo: "Tipos",
+        texto:
+          "Motos = motocicleta, motoneta e ciclomotor. Caminhonetes = caminhonete, camioneta e utilitário. Caminhões = caminhão e caminhão trator. Ônibus = ônibus e micro-ônibus. Elétricos e híbridos = combustível com elétrico ou híbrido no nome (inclui híbridos a gasolina e etanol).",
+      },
+      {
+        titulo: "Por mil moradores e crescimento",
+        texto:
+          "Veículos e carros por mil moradores, com a população do Censo 2022. A comparação com um ano antes usa o mesmo mês do ano anterior; o gráfico usa a frota de dezembro de cada ano.",
+      },
+    ],
+  },
 };

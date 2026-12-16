@@ -31,6 +31,7 @@ import {
   lerSolar,
   lerInternet,
   lerBolsaFamilia,
+  lerFrota,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -63,6 +64,7 @@ import type {
   ResumoSolar,
   ResumoInternet,
   ResumoBolsaFamilia,
+  ResumoFrota,
   ResumoEducacao,
 } from "@/lib/dados";
 import { ICMS_CONFERIDO, ICMS_GERAL, IPVA } from "@/lib/impostos";
@@ -191,6 +193,16 @@ function resumoBolsaFamilia(onde: string, d: ResumoBolsaFamilia, uf: string | nu
     onde,
     destaque: `${numero(b.familias)} famílias no Bolsa Família${b.por100 != null ? ` (${numero(b.por100, 1)} pessoas por 100 moradores)` : ""}`,
     detalhe: `benefício médio: R$ ${numero(b.medio ?? 0, 2)}`,
+  };
+}
+
+function resumoFrota(onde: string, d: ResumoFrota, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  if (!b?.total) return null;
+  return {
+    onde,
+    destaque: `${numero(b.total)} veículos registrados${b.por_mil != null ? ` (${numero(b.por_mil)} por mil moradores)` : ""}`,
+    detalhe: `${numero(b.automoveis)} carros e ${numero(b.motos)} motos`,
   };
 }
 
@@ -341,7 +353,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -378,6 +390,7 @@ export default async function Inicio() {
       lerSolar(),
       lerInternet(),
       lerBolsaFamilia(),
+      lerFrota(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -616,6 +629,19 @@ export default async function Inicio() {
             dataDados: `${internet.mes.slice(5)}/${internet.mes.slice(0, 4)}`,
             brasil: resumoInternet("Brasil", internet, null)!,
             porUf: porUf((uf) => resumoInternet(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, internet, uf)),
+          },
+        ]
+      : []),
+    ...(frota
+      ? [
+          {
+            href: "/transporte/frota/",
+            categoria: "Transporte",
+            titulo: "Frota de veículos",
+            icone: "frota" as const,
+            dataDados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
+            brasil: resumoFrota("Brasil", frota, null)!,
+            porUf: porUf((uf) => resumoFrota(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, frota, uf)),
           },
         ]
       : []),

@@ -30,6 +30,7 @@ import {
   lerSolar,
   lerInternet,
   lerBolsaFamilia,
+  lerFrota,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -56,7 +57,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -90,6 +91,7 @@ export default async function Sobre() {
       lerSolar(),
       lerInternet(),
       lerBolsaFamilia(),
+      lerFrota(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -212,6 +214,19 @@ export default async function Sobre() {
             ritmo: "mensal",
             dados: `${internet.mes.slice(5)}/${internet.mes.slice(0, 4)}`,
             modulo: "internet",
+            fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(frota
+      ? [
+          {
+            tema: "Frota de veículos",
+            href: "/transporte/frota/",
+            fonte: "Senatran (frota registrada no Renavam por município, tipo e combustível)",
+            ritmo: "mensal",
+            dados: `${frota.mes.slice(5)}/${frota.mes.slice(0, 4)}`,
+            modulo: "frota",
             fixo: "Mensal, coleta manual",
           },
         ]
