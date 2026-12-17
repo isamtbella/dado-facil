@@ -37,7 +37,7 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
           <p>
             O site é gratuito.{" "}
             <Link href="/sobre/#apoie" className="font-semibold text-marca-700 hover:underline">
-              Apoie com Pix
+              Apoie com Pix, uma vez ou todo mês
             </Link>
             .
           </p>

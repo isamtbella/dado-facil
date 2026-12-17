@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Heart } from "lucide-react";
+import { Check, Copy, Heart, Repeat } from "lucide-react";
 import { PIX_CHAVE, PIX_NOME } from "@/lib/apoio";
 
 /** Caixa "Apoie o Dado Fácil" com a chave Pix para copiar. Some quando não há chave configurada. */
@@ -39,6 +39,18 @@ export function ApoiePix() {
         </button>
       </div>
       {PIX_NOME && <p className="mt-2 text-sm text-suave">Recebedor: {PIX_NOME}</p>}
+      <div className="mt-4 border-t border-borda pt-4">
+        <h3 className="inline-flex items-center gap-2 text-lg font-semibold">
+          <Repeat size={18} className="text-marca-700" aria-hidden="true" />
+          Quer apoiar todo mês?
+        </h3>
+        <p className="mt-1 text-base text-suave">
+          Dá para agendar um Pix recorrente no app do seu banco, com a mesma chave: na área Pix, escolha transferir,
+          cole a chave, informe o valor e, em vez de pagar agora, escolha <strong>agendar</strong> e marque a
+          repetição <strong>mensal</strong>. O nome da opção muda um pouco de banco para banco. Você pode mudar ou
+          cancelar quando quiser, no próprio app, sem falar com ninguém.
+        </p>
+      </div>
       <p className="sr-only" aria-live="polite">
         {copiado ? "Chave Pix copiada" : ""}
       </p>
