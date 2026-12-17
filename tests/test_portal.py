@@ -1977,6 +1977,14 @@ def test_desmatamento_compara_ano_de_monitoramento_e_municipios():
     assert abs(cuiaba["ultimo"] - sum(cuiaba["biomas"].values())) < 0.2
 
 
+def test_desmatamento_tira_o_estado_do_nome_do_municipio():
+    from dadofacil.desmatamento import nome_municipio
+
+    assert nome_municipio("Canto do Buriti_Piauí") == "Canto do Buriti"
+    assert nome_municipio("Corumbá_Mato Grosso do Sul") == "Corumbá"
+    assert nome_municipio("Porto Velho") == "Porto Velho"
+
+
 def test_comparar_estados_usa_proporcoes_e_ordena(tmp_path):
     import json as _json
 

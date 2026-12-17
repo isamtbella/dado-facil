@@ -20,6 +20,11 @@ NOMES_BIOMA = {
 }
 
 
+def nome_municipio(nome) -> str:
+    """O INPE escreve parte dos municípios como "Canto do Buriti_Piauí" (nome_estado): fica só o nome."""
+    return str(nome).split("_", 1)[0].strip() if nome is not None else ""
+
+
 def _r(v) -> float | None:
     return None if v is None or pd.isna(v) else round(float(v), 1)
 
@@ -103,7 +108,7 @@ def exportar_de(taxas: pd.DataFrame, inc: pd.DataFrame, avisos: pd.DataFrame, ho
             anterior = float(serie.get(ano_uf - 1, 0.0))
             linhas.append({
                 "codigo": str(codigo),
-                "nome": nomes.get(codigo, str(codigo)),
+                "nome": nome_municipio(nomes.get(codigo, str(codigo))),
                 "ultimo": _r(ultimo),
                 "anterior": _r(anterior),
                 "biomas": {b: _r(v) for (c, b), v in por_bioma.items() if c == codigo},
