@@ -330,12 +330,14 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
   }
   const comb = Object.entries(d.combustiveis?.cidades ?? {}).find(([n]) => semAcento(n) === semAcento(nome))?.[1];
   const gasolina = comb?.produtos?.gasolina;
+  // mês da pesquisa da ANP: o último ponto da série da própria cidade ("2026-11" -> "nov/2026")
+  const mesGasolina = (comb as { serie?: Record<string, [string, number][]> } | undefined)?.serie?.gasolina?.at(-1)?.[0];
   if (gasolina) {
     add("dinheiro", {
       id: "combustiveis",
       tema: "Combustíveis",
       href: "/combustiveis/precos/",
-      titulo: "Preço médio da gasolina",
+      titulo: mesGasolina ? `Preço médio da gasolina (${mes(mesGasolina)})` : "Preço médio da gasolina",
       valor: `R$ ${numero(gasolina.preco, 2)}`,
       detalhe: [
         comb!.produtos.etanol ? `etanol a R$ ${numero(comb!.produtos.etanol.preco, 2)}` : null,
