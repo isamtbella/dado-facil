@@ -70,13 +70,20 @@ function Cartao({
 // Referência histórica do Ministério da Saúde (Portaria GM/MS 1.101/2002, hoje revogada):
 // 2,5 a 3 leitos de internação por mil moradores. A regra atual (Parâmetros SUS) calcula a
 // necessidade de cada lugar pelas internações esperadas, por isso aqui é só uma régua de comparação.
+// UTI: 4% a 10% dos leitos, ou 1 a 3 por 10 mil moradores (mesma portaria; ainda usada pela AMIB).
 const REF_MIN = 2.5;
 const REF_MAX = 3;
+const REF_UTI_MIN = 1;
+const REF_UTI_MAX = 3;
 
-function frenteReferencia(porMil: number | null | undefined): string {
-  if (porMil == null) return "";
-  if (porMil < REF_MIN) return "abaixo da referência";
-  if (porMil > REF_MAX) return "acima da referência";
+function frenteReferencia(
+  valor: number | null | undefined,
+  min = REF_MIN,
+  max = REF_MAX,
+): string {
+  if (valor == null) return "";
+  if (valor < min) return "abaixo da referência";
+  if (valor > max) return "acima da referência";
   return "dentro da referência";
 }
 
@@ -129,6 +136,12 @@ function Resumo({
             {!ehBrasil && (
               <p className="text-suave">
                 Brasil: {numero(br.uti_por_10mil, 2)} por 10 mil
+              </p>
+            )}
+            {b.uti_por_10mil != null && (
+              <p className="text-suave">
+                Referência: 1 a 3 por 10 mil (
+                {frenteReferencia(b.uti_por_10mil, REF_UTI_MIN, REF_UTI_MAX)})
               </p>
             )}
           </>

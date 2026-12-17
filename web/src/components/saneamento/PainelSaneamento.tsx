@@ -18,6 +18,20 @@ const ESGOTO = 1;
 const ESGOTO_ADEQUADO = 2;
 const LIXO = 3;
 
+// Marco Legal do Saneamento (Lei 14.026/2020): até 31/12/2033, 99% com água potável e 90% com coleta e
+// tratamento de esgoto. O Censo mostra a ligação à rede, não o tratamento: por isso o aviso no esgoto.
+const METAS_2033: Partial<Record<number, { meta: number; nota?: string }>> = {
+  [AGUA]: { meta: 99 },
+  [ESGOTO]: { meta: 90, nota: "a meta conta coleta e tratamento; o Censo mostra só a ligação à rede" },
+};
+
+function textoMeta(valor: number | null | undefined, meta: number): string {
+  if (valor == null) return "";
+  if (valor >= meta) return "já alcança a meta";
+  const falta = (meta - valor).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return `faltam ${falta} pontos`;
+}
+
 const TEMAS = [
   {
     i: AGUA,
@@ -243,6 +257,15 @@ export function PainelSaneamento({ resumo }: { resumo: ResumoSaneamento }) {
                 </h3>
                 <p className="mt-3 text-4xl font-bold tabular-nums">{pct(b.total?.[t.i])}</p>
                 <p className="mt-1 text-base text-suave">{t.frase}.</p>
+                {METAS_2033[t.i] && (
+                  <p className="mt-2 text-base">
+                    Meta da lei para 2033: <strong>{METAS_2033[t.i]!.meta}%</strong> (
+                    {textoMeta(b.total?.[t.i], METAS_2033[t.i]!.meta)})
+                    {METAS_2033[t.i]!.nota && (
+                      <span className="block text-sm text-suave">{METAS_2033[t.i]!.nota}.</span>
+                    )}
+                  </p>
+                )}
                 {t.i === ESGOTO && (
                   <p className="mt-2 text-base">
                     Contando também a fossa séptica: <strong>{pct(b.total?.[ESGOTO_ADEQUADO])}</strong>
