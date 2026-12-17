@@ -19,10 +19,10 @@ function Lista({ rotulo, itens, sobe, mostrarUf }: { rotulo: string; itens: Item
         <ol className="mt-2 space-y-1.5">
           {itens.map((i) => (
             <li key={i.caminho} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-borda pb-1.5">
-              <Link href={i.caminho} className="font-semibold text-marca-700 hover:underline">
+              <a href={i.caminho} className="font-semibold text-marca-700 hover:underline">
                 {i.nome}
                 {mostrarUf && <span className="font-normal text-suave"> ({i.uf})</span>}
-              </Link>
+              </a>
               <span className="text-left text-base tabular-nums">{i.texto}</span>
             </li>
           ))}

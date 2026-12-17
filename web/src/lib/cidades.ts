@@ -156,6 +156,18 @@ export async function listarCidades(): Promise<CidadeIndice[]> {
   return todas.sort((a, b) => a.uf.localeCompare(b.uf) || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
+/**
+ * Cidades com página pronta no build: as de 20 mil moradores ou mais e as capitais (cerca de 1.700, onde
+ * mora a maior parte da população). As 5.570 juntas faziam cada deploy passar de 1 GB; as outras abrem no
+ * mesmo endereço pela página /cidade/ver/, montada no navegador a partir do dados.json da cidade.
+ */
+export const MORADORES_PAGINA_PRONTA = 20_000;
+
+export async function listarCidadesProntas(): Promise<CidadeIndice[]> {
+  const capitais = new Set(Object.values(CAPITAIS));
+  return (await listarCidades()).filter((c) => (c.pop ?? 0) >= MORADORES_PAGINA_PRONTA || capitais.has(c.codigo));
+}
+
 export async function acharCidade(uf: string, slug: string): Promise<CidadeIndice | null> {
   const d = await lerUf(uf.toUpperCase());
   const m = (d.arquivos.saneamento?.municipios ?? []).find((x) => slugCidade(String(x.nome)) === slug);

@@ -141,9 +141,9 @@ export function CompararCidades() {
             {nomes.map((p, i) =>
               p ? (
                 <div key={i} className="min-w-0">
-                  <Link href={p.caminho} className="text-lg font-bold text-marca-700 hover:underline sm:text-xl">
+                  <a href={p.caminho} className="text-lg font-bold text-marca-700 hover:underline sm:text-xl">
                     {p.nome} <span className="font-semibold text-suave">({p.uf})</span>
-                  </Link>
+                  </a>
                   {p.pop != null && <p className="text-sm text-suave">{numero(p.pop)} moradores</p>}
                 </div>
               ) : (

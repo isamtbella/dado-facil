@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { lerUf } from "@/lib/estado";
 
@@ -42,7 +41,6 @@ export function BuscaCidade({
   aoEscolher?: (caminho: string) => void;
 }) {
   const id = useId();
-  const router = useRouter();
   const [lista, setLista] = useState<Item[] | null>(null);
   const [texto, setTexto] = useState(inicial);
   const [aberta, setAberta] = useState(false);
@@ -88,7 +86,8 @@ export function BuscaCidade({
     setAberta(false);
     setTexto(it[0]);
     if (aoEscolher) aoEscolher(it[2]);
-    else router.push(it[2]);
+    // carregamento completo: nem toda cidade tem página pronta (as menores abrem por /cidade/ver/)
+    else window.location.assign(it[2]);
   };
 
   const preparar = () => {

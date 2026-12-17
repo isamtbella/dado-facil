@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BuscaCidade } from "@/components/cidade/BuscaCidade";
 import { caminhoCidade, listarCidades } from "@/lib/cidades";
 import { CAPITAIS, ESTADOS } from "@/lib/estados";
@@ -39,12 +38,12 @@ export default async function PaginaCidades() {
                 <ul className="mt-1 space-y-0.5">
                   {lista.map((c) => (
                     <li key={c.codigo}>
-                      <Link
+                      <a
                         href={caminhoCidade(c.uf, c.nome)}
                         className="text-base text-marca-700 hover:underline"
                       >
                         {c.nome}
-                      </Link>
+                      </a>
                       {CAPITAIS[uf] === c.codigo && <span className="text-sm text-suave"> · capital</span>}
                     </li>
                   ))}
