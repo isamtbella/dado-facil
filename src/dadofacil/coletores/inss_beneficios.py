@@ -110,7 +110,11 @@ def posicoes(cabecalho: list[str]) -> dict[str, int]:
         "mun_pag": _acha(cabecalho, "mun", "pag") or _acha(cabecalho, "mun", " uo ") or _acha(cabecalho, "mun", " ol "),
         "uf": _acha(cabecalho, " uf ", sem=("mun",)),
         "especie": _acha(cabecalho, "especie"),
-        "valor": _acha(cabecalho, "valor", "liq") or _acha(cabecalho, "vl", "liq") or _acha(cabecalho, "valor"),
+        # o arquivo de 2026 chama o valor pago de "credito"
+        "valor": _acha(cabecalho, "valor", "liq")
+        or _acha(cabecalho, "vl", "liq")
+        or _acha(cabecalho, "valor")
+        or _acha(cabecalho, "credito"),
     }
     if pos["mun_res"] is None and pos["mun_pag"] is None:
         pos["mun_pag"] = _acha(cabecalho, "municipio")
@@ -139,25 +143,32 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
     pos = posicoes(cabecalho)
     base = "residencia" if "mun_res" in pos else "pagamento"
     imu = pos.get("mun_res", pos.get("mun_pag"))
-    iuf, ies, iva = pos.get("uf"), pos["especie"], pos.get("valor")
+    iuf, iva = pos.get("uf"), pos.get("valor")
+    # o arquivo pode trazer duas colunas "especie" (código e nome): junta as duas
+    ies_todas = [i for i, c in enumerate(cabecalho) if "especie" in _limpo(c)] or [pos["especie"]]
+    ies = max(ies_todas)
     ng = len(NOMES_GRUPOS)
     por_mun: dict[str, list[float]] = {}
     especies = Counter()
-    sem_mun = lidas = sem_valor = 0
+    sem_mun = lidas = sem_valor = curtas = 0
+    exemplos: list[list[str]] = []
     soma_valor = 0.0
     cache_g: dict[str, int] = {}
     for lidas, lin in enumerate(leitor, 1):
         if limite and lidas > limite:
             lidas -= 1
             break
+        if len(exemplos) < 3:
+            exemplos.append(lin)
         if len(lin) <= max(imu, ies):
+            curtas += 1
             continue
         uf = lin[iuf] if iuf is not None and iuf < len(lin) else ""
         cod = chave_municipio(lin[imu], uf, por_nome)
         if cod is None:
             sem_mun += 1
             continue
-        esp = lin[ies].strip()
+        esp = " - ".join(dict.fromkeys(lin[i].strip() for i in ies_todas if lin[i].strip()))
         g = cache_g.get(esp)
         if g is None:
             g = cache_g[esp] = grupo_da_especie(esp)
@@ -182,6 +193,8 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
         "linhas": lidas,
         "sem_municipio": sem_mun,
         "sem_valor": sem_valor,
+        "linhas_curtas": curtas,  # linhas com menos colunas que o cabeçalho (ignoradas)
+        "exemplos": exemplos,
         "valor_total": round(soma_valor, 2),
         "especies": [[e, NOMES_GRUPOS[cache_g[e]], q] for e, q in especies.most_common(60)],
         "municipios": {k: [round(x, 2) for x in v] for k, v in por_mun.items()},
@@ -300,6 +313,10 @@ def teste(arquivo: Path | None, censo, n: int = 300_000) -> None:
     d = agregar(cab, leitor, _por_nome(censo), limite=n)
     print(f"{d['linhas']} linhas lidas; contagem por município de {d['base']}")
     print(f"Sem município reconhecido: {d['sem_municipio']}; sem valor: {d['sem_valor']}")
+    print(f"Linhas com menos colunas que o cabeçalho (ignoradas): {d['linhas_curtas']}")
+    print("Primeiras linhas como o coletor leu:")
+    for x in d["exemplos"]:
+        print(f"  ({len(x)} colunas) {x}")
     print(f"Valor somado: {d['valor_total']:,.2f}")
     print("Espécies mais comuns (no arquivo -> grupo no site):")
     for e, g, q in d["especies"][:40]:

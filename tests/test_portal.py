@@ -3107,3 +3107,22 @@ def test_inss_agrega_por_municipio_de_residencia_e_especie():
     }  # fmt: skip
     assert inss.valor("R$ 1.234,56") == 1234.56 and inss.valor("1234.56") == 1234.56
     assert inss.grupo_da_especie("87") == inss.NOMES_GRUPOS.index("BPC para pessoa com deficiência")
+
+
+def test_inss_formato_2026_credito_e_duas_colunas_especie():
+    import csv as _csv
+    import io as _io
+
+    from dadofacil.coletores import inss_beneficios as inss
+
+    texto = (
+        "despacho;sexo;clientela;tipo_beneficio;uf;meio_pagamento;banco;municipio_pagamento;"
+        "municipio_residencia;credito;ramo_atividade;dt_inicio_validade;especie;especie\n"
+        "x;F;Urbana;Previdenciário;RO;Conta;001;110020;110020;1518,00;Comerciário;01/10/2026;"
+        "41;Aposentadoria por Idade\n"
+    )
+    leitor = _csv.reader(_io.StringIO(texto), delimiter=";")
+    cab = [c.lower() for c in next(leitor)]
+    d = inss.agregar(cab, leitor, {})
+    assert d["linhas_curtas"] == 0 and d["valor_total"] == 1518.0
+    assert d["especies"][0][0] == "41 - Aposentadoria por Idade" and d["especies"][0][1] == "Aposentadoria por idade"
