@@ -86,7 +86,10 @@ def ler_cinemas(mapa: dict, faltando: set) -> pd.DataFrame:
     df = pd.read_csv(_arquivo("salas-de-exibicao*.csv"), sep=";", dtype=str, encoding="utf-8")
     df = df[(df["SITUACAO_SALA"].str.strip() == "EM FUNCIONAMENTO") & (df["COMPLEXO_ITINERANTE"].str.strip() != "SIM")]
     df = df.assign(
-        codigo=[_codigo(mapa, u.strip(), n, faltando) for u, n in zip(df["UF_COMPLEXO"], df["MUNICIPIO_COMPLEXO"])],
+        codigo=[
+            _codigo(mapa, u.strip(), n, faltando)
+            for u, n in zip(df["UF_COMPLEXO"], df["MUNICIPIO_COMPLEXO"], strict=True)
+        ],
         assentos=pd.to_numeric(df["ASSENTOS_SALA"], errors="coerce").fillna(0),
     )
     df = df[df["codigo"].notna()]
@@ -175,8 +178,10 @@ if __name__ == "__main__":
     for uf, d in detalhe.items():
         gravar(pasta / "uf" / f"{uf}.json", d)
     br, ro = resumo["brasil"], resumo["ufs"].get("RO", {})
-    print(f"Brasil: {br['salas']} salas de cinema em {br['com_cinema']} municípios ({br['pop_com_cinema_pct']}% dos moradores)")
-    print(f"Rondônia: {ro.get('salas')} salas em {ro.get('com_cinema')} municípios; equipamentos: {ro.get('equipamentos_pct')}")
+    print(f"Brasil: {br['salas']} salas de cinema em {br['com_cinema']} municípios", end=" ")
+    print(f"({br['pop_com_cinema_pct']}% dos moradores)")
+    print(f"Rondônia: {ro.get('salas')} salas em {ro.get('com_cinema')} municípios", end="; ")
+    print(f"equipamentos: {ro.get('equipamentos_pct')}")
     for cod in ("1100205", "1100122"):
         m = next((x for x in detalhe.get("RO", {}).get("municipios", []) if x["codigo"] == cod), None)
         print(m)
