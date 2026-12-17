@@ -69,6 +69,7 @@ InfoDengue, IBGE e Open-Meteo (APIs) + INPE, ANAC, ONS, ANEEL, ANP e PRF (CSV) +
 - **Site** (`web/`): Next.js com exportação estática, Tailwind, Recharts e ícones Lucide.
 - **Contato**: a página `/contato` traz um formulário do [Tally](https://tally.so) para problemas e sugestões; as respostas ficam no Tally, e o contato de quem escreve é opcional.
 - **Automação**: toda terça o GitHub Actions coleta, testa e faz o commit dos dados, e a Vercel publica sozinha.
+- **Vigia dos dados**: toda quarta, o workflow `vigia.yml` confere se cada tema está com o dado mais recente que já deveria ter saído (`python -m dadofacil.vigia`, sem internet). Se algum atrasou, abre a issue "Dados atrasados" com o comando para atualizar; quando tudo volta ao normal, fecha a issue. Os prazos de cada tema ficam em `TEMAS`, em `src/dadofacil/vigia.py`.
 
 ## Rodar localmente
 

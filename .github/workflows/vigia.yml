@@ -1,0 +1,62 @@
+name: Vigia dos dados
+
+# Toda quarta, depois da atualização de terça: confere se cada tema está com o dado mais recente que
+# já deveria ter saído (src/dadofacil/vigia.py, sem internet: lê só web/public/dados).
+# Algum atrasado -> abre a issue "Dados atrasados" (ou atualiza a que já está aberta).
+# Tudo em dia -> fecha a issue. Também roda à mão em Actions > Vigia dos dados > Run workflow.
+on:
+  schedule:
+    - cron: "23 13 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigia-dados
+  cancel-in-progress: true
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROTULO: vigia-dados
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Conferir as datas de cada tema
+        id: conferir
+        run: |
+          set +e
+          PYTHONPATH=src python -m dadofacil.vigia --saida vigia.md
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+          cat vigia.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir, atualizar ou fechar a issue
+        run: |
+          aberta=$(gh issue list --label "$ROTULO" --state open --json number --jq '.[0].number // empty')
+          if [ "${{ steps.conferir.outputs.codigo }}" = "1" ]; then
+            if [ -n "$aberta" ]; then
+              # comentário só quando a lista muda (cada comentário manda um e-mail)
+              antes=$(gh issue view "$aberta" --json body --jq .body | tail -n +2)
+              if [ "$antes" != "$(tail -n +2 vigia.md)" ]; then
+                gh issue edit "$aberta" --body-file vigia.md
+                gh issue comment "$aberta" --body "A lista mudou. $(sed -n 3p vigia.md)"
+              fi
+            else
+              gh label create "$ROTULO" --color B60205 --description "Aberta pelo vigia dos dados" --force
+              gh issue create --title "Dados atrasados" --label "$ROTULO" --body-file vigia.md
+            fi
+          elif [ "${{ steps.conferir.outputs.codigo }}" = "0" ]; then
+            if [ -n "$aberta" ]; then
+              gh issue close "$aberta" --comment "Tudo em dia de novo. $(sed -n 1p vigia.md)"
+            fi
+          else
+            echo "O vigia falhou (código ${{ steps.conferir.outputs.codigo }})." && exit 1
+          fi

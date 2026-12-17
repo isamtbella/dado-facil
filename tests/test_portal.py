@@ -3055,3 +3055,25 @@ def test_portos_nao_guarda_pagina_no_lugar_do_zip(tmp_path, monkeypatch):
     monkeypatch.setattr(ap.urllib.request, "urlopen", lambda *a, **k: Resp(b"PK\x03\x04resto"))
     ap._baixar("https://x/2025.zip", tmp_path / "2025.zip")
     assert (tmp_path / "2025.zip").read_bytes().startswith(b"PK")
+
+
+def test_vigia_acusa_tema_atrasado_e_arquivo_faltando(tmp_path):
+    import json as _json
+
+    from dadofacil import vigia
+
+    def escrever(nome, dados):
+        (tmp_path / nome).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / nome).write_text(_json.dumps(dados), encoding="utf-8")
+
+    escrever("vacinacao/resumo.json", {"de": "2025-12", "ate": "2026-11"})
+    escrever("gastos/resumo.json", {"exercicio": 2025})
+    por_nome = {r.tema.nome: r for r in vigia.conferir(date(2027, 1, 10), tmp_path)}
+    # novembro sai por volta de 15/jan: em 10/jan ainda está no prazo; em 20/jan, atrasado
+    assert por_nome["Vacinação"].atraso <= 0
+    assert {r.tema.nome: r for r in vigia.conferir(date(2027, 1, 20), tmp_path)}["Vacinação"].atraso > 0
+    # contas de 2025 saem em 2026; as de 2026 só em maio de 2027
+    assert por_nome["Dinheiro público"].atraso <= 0
+    assert por_nome["Bolsa Família"].erro  # arquivo não existe
+    texto, atrasado = vigia.relatorio(list(por_nome.values()), date(2027, 1, 10))
+    assert atrasado and "Bolsa Família" in texto and "Vacinação" not in texto
