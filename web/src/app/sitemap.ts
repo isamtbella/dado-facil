@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { MetadataRoute } from "next";
 import { TEMAS } from "@/lib/temas";
 import { caminhoCidade, listarCidades } from "@/lib/cidades";
@@ -30,7 +32,17 @@ const OUTRAS = [
 
 /** Mapa do site para o Google: todos os temas, o Laboratório, as páginas fixas e a página de cada cidade. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const agora = new Date();
+  // data da última atualização dos dados (não a do build): o Google confia mais num lastmod que só muda
+  // quando o conteúdo muda de verdade
+  let agora = new Date();
+  try {
+    const meta = JSON.parse(
+      await readFile(path.join(process.cwd(), "public", "dados", "metadados.json"), "utf-8"),
+    ) as { atualizado_em?: string };
+    if (meta.atualizado_em) agora = new Date(`${meta.atualizado_em}T12:00:00Z`);
+  } catch {
+    // sem metadados: fica a data do build
+  }
   const cidades = (await listarCidades()).map((c) => caminhoCidade(c.uf, c.nome));
   return [...OUTRAS, ...TEMAS.map((t) => t.href), ...cidades].map((caminho) => ({
     url: `${SITE}${caminho}`,
