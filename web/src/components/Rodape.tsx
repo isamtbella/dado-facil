@@ -23,6 +23,16 @@ export function Rodape({ atualizadoEm }: { atualizadoEm?: string }) {
           </Link>
           : experimentos com modelos estatísticos a partir dos dados abertos.
         </p>
+        <p>
+          <Link href="/cidade/" className="font-semibold text-marca-700 hover:underline">
+            Sua cidade
+          </Link>
+          : tudo o que o site tem sobre cada município. E veja{" "}
+          <Link href="/o-que-mudou/" className="font-semibold text-marca-700 hover:underline">
+            o que mudou
+          </Link>{" "}
+          na última atualização.
+        </p>
         {PIX_CHAVE && (
           <p>
             O site é gratuito.{" "}

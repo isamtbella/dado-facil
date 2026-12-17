@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { EXPERIMENTOS, ehNovo, recentes } from "@/lib/laboratorio";
-import { ArrowRight, FlaskConical } from "lucide-react";
+import { ArrowRight, FlaskConical, TrendingUp } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { type CardTema, CardsTemas, type Resumo } from "@/components/CardsTemas";
 import { SeletorEstado } from "@/components/SeletorEstado";
+import { BuscaCidade } from "@/components/cidade/BuscaCidade";
 import {
   lerResumoAlimentos,
   lerDolarInflacao,
@@ -1099,7 +1100,8 @@ export default async function Inicio() {
           O Dado Fácil reúne informações públicas, organiza por tema e explica o que cada número significa.
           Tudo é atualizado automaticamente.
         </p>
-        <div className="mt-5">
+        <div className="mt-5 space-y-3">
+          <BuscaCidade />
           <SeletorEstado />
         </div>
       </section>
@@ -1117,6 +1119,18 @@ export default async function Inicio() {
         <span className="text-lg font-semibold text-marca-800">Laboratório</span>
         <span className="text-left text-base text-suave">
           {EXPERIMENTOS.length} experimentos com modelos estatísticos, com a conta e o teste à mostra: {nomesLab}.
+        </span>
+        <ArrowRight size={20} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
+
+      <Link
+        href="/o-que-mudou/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-borda bg-white p-5 no-underline hover:border-marca-600"
+      >
+        <TrendingUp size={24} className="text-marca-700" aria-hidden="true" />
+        <span className="text-lg font-semibold text-marca-800">O que mudou</span>
+        <span className="text-left text-base text-suave">
+          As cidades onde a seca, o Bolsa Família, os homicídios, a frota e o desmatamento mais mudaram.
         </span>
         <ArrowRight size={20} className="ml-auto text-marca-700" aria-hidden="true" />
       </Link>

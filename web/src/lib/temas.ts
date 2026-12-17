@@ -70,6 +70,8 @@ export function nomePagina(caminho: string): string {
     { href: "/laboratorio/atraso-de-voos/", rotulo: "Laboratório: atraso de voos" },
     { href: "/laboratorio/", rotulo: "Laboratório" },
     { href: "/comparar/", rotulo: "Compare estados" },
+    { href: "/cidade/", rotulo: "Sua cidade" },
+    { href: "/o-que-mudou/", rotulo: "O que mudou este mês" },
     { href: "/pergunte/", rotulo: "Pergunte ao Dado Fácil" },
     { href: "/sobre/", rotulo: "Sobre" },
   ];

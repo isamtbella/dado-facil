@@ -248,3 +248,10 @@ select {
     fill: rgb(148 163 184 / 0.12);
   }
 }
+
+/* Modo incorporar (/incorporar/, dentro de um iframe em outro site): só o quadro, sem menu e sem rodapé */
+body:has(.modo-incorporar) > header,
+body:has(.modo-incorporar) > footer,
+body:has(.modo-incorporar) > a[href="#conteudo"] {
+  display: none;
+}

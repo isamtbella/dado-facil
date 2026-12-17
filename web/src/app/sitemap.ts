@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { TEMAS } from "@/lib/temas";
+import { caminhoCidade, listarCidades } from "@/lib/cidades";
 
 export const dynamic = "force-static";
 
@@ -19,18 +20,26 @@ const OUTRAS = [
   "/laboratorio/cidades/",
   "/laboratorio/acidentes/",
   "/comparar/",
+  "/cidade/",
+  "/o-que-mudou/",
   "/pergunte/",
   "/sobre/",
   "/contato/",
 ];
 
-/** Mapa do site para o Google: todos os temas, o Laboratório e as páginas fixas. */
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Mapa do site para o Google: todos os temas, o Laboratório, as páginas fixas e a página de cada cidade. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const agora = new Date();
-  return [...OUTRAS, ...TEMAS.map((t) => t.href)].map((caminho) => ({
+  const cidades = (await listarCidades()).map((c) => caminhoCidade(c.uf, c.nome));
+  return [...OUTRAS, ...TEMAS.map((t) => t.href), ...cidades].map((caminho) => ({
     url: `${SITE}${caminho}`,
     lastModified: agora,
     changeFrequency: "weekly",
-    priority: caminho === "/" ? 1 : caminho.startsWith("/laboratorio") || caminho === "/contato/" ? 0.5 : 0.8,
+    priority:
+      caminho === "/"
+        ? 1
+        : caminho.startsWith("/laboratorio") || caminho === "/contato/" || /^\/cidade\/.+/.test(caminho)
+          ? 0.5
+          : 0.8,
   }));
 }
