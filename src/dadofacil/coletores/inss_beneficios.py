@@ -51,10 +51,10 @@ GRUPOS: list[tuple[str, set[int], list[str]]] = [
     ("Aposentadoria por tempo de contribuição", {42, 43, 44, 45, 49, 57, 72, 82},
      ["tempo de contribuicao", "tempo de servico"]),
     ("Aposentadoria especial", {46}, ["aposentadoria especial"]),
-    ("Aposentadoria por incapacidade (invalidez)", {4, 6, 32, 33, 34, 51, 83, 92},
+    ("Aposentadoria por incapacidade (invalidez)", {4, 5, 6, 11, 32, 33, 34, 51, 83, 92},
      ["invalidez", "incapacidade permanente"]),
-    ("Pensão por morte", {1, 3, 21, 23, 27, 28, 29, 55, 84, 93}, ["pensao por morte", "pensao"]),
-    ("Auxílios (doença, acidente, reclusão)", {13, 25, 31, 36, 39, 91, 94, 95}, ["auxilio"]),
+    ("Pensão por morte", {1, 2, 3, 21, 22, 23, 27, 28, 29, 55, 84, 93}, ["pensao por morte", "pensao"]),
+    ("Auxílios (doença, acidente, reclusão)", {13, 18, 25, 31, 36, 39, 91, 94, 95}, ["auxilio"]),
     ("BPC para pessoa idosa", {88}, ["amparo social ao idoso", "bpc idoso", "loas idoso"]),
     ("BPC para pessoa com deficiência", {87}, ["pessoa portadora de deficiencia", "pessoa com deficiencia"]),
 ]  # fmt: skip
@@ -72,8 +72,8 @@ def grupo_da_especie(v: str) -> int:
         for i, (_, cods, _) in enumerate(GRUPOS):
             if cod in cods:
                 return i
-        if not re.search(r"[a-zA-Z]", str(v)):
-            return len(GRUPOS)
+        # código fora da lista (pensões especiais por lei, renda mensal vitalícia...) fica em "Outros"
+        return len(GRUPOS)
     texto = _limpo(v)
     for i, (_, _, palavras) in enumerate(GRUPOS):
         if any(f" {p} " in texto or p in texto for p in palavras):
@@ -160,18 +160,36 @@ def linhas_do_zip(caminho: Path):
     return cabecalho, csv.reader(texto, delimiter=sep)
 
 
+# grafias do INSS que não batem com o Censo nem tirando acentos e sinais: (UF, nome do INSS) -> nome no Censo
+APELIDOS = {("RN", "acu"): "assu"}
+
+
+def chave_nome(nome: str) -> str:
+    """'Sant'Ana do Livramento' e 'SANTANA DO LIVRAMENTO' -> 'santanadolivramento'."""
+    return re.sub(r"[^a-z0-9]", "", _limpo(nome))
+
+
+def _busca(uf: str, nome: str, por_nome: dict[tuple[str, str], str]) -> str | None:
+    k = chave_nome(nome)
+    k = APELIDOS.get((uf, k), k)
+    # a UF do INSS às vezes é a da superintendência (Luziânia aparece como DF): vale o nome, se for único no país
+    return por_nome.get((uf, k)) or por_nome.get(("*", k))
+
+
 def chave_municipio(v: str, uf: str, por_nome: dict[tuple[str, str], str]) -> str | None:
     """Código de 6 dígitos a partir de um código IBGE (6 ou 7 dígitos), de "21541-SP-TATUI" ou de nome + UF."""
     texto = str(v or "").strip()
     m = re.match(r"^\d+\s*-\s*([A-Za-z]{2})\s*-\s*(.+)$", texto)  # código do INSS - UF - nome
     if m:
-        return por_nome.get((m.group(1).upper(), _limpo(m.group(2))))
+        if "invalid" in _limpo(m.group(2)):
+            return None
+        return _busca(m.group(1).upper(), m.group(2), por_nome)
     cod = codigo6(texto)
     if cod:
         return cod
     if re.search(r"[A-Za-z]", texto):
-        nome = _limpo(re.sub(r"\s*[-/]\s*[A-Z]{2}\s*$", "", str(v)))  # "PORTO VELHO - RO" -> "porto velho"
-        return por_nome.get((str(uf or "").strip().upper(), nome))
+        nome = re.sub(r"\s*[-/]\s*[A-Z]{2}\s*$", "", texto)  # "PORTO VELHO - RO" -> "PORTO VELHO"
+        return _busca(str(uf or "").strip().upper(), nome, por_nome)
     return None
 
 
@@ -180,6 +198,9 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
     pos = posicoes(cabecalho)
     base = "residencia" if "mun_res" in pos else "pagamento"
     imu = pos.get("mun_res", pos.get("mun_pag"))
+    # residência inválida ou desconhecida: usa o município de pagamento (contado à parte)
+    ipg = pos.get("mun_pag") if "mun_res" in pos else None
+    pelo_pagamento = 0
     iuf, iva = pos.get("uf"), pos.get("valor")
     # o arquivo pode trazer duas colunas "especie" (código e nome): junta as duas
     ies_todas = [i for i, c in enumerate(cabecalho) if "especie" in _limpo(c)] or [pos["especie"]]
@@ -203,6 +224,10 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
             continue
         uf = lin[iuf] if iuf is not None and iuf < len(lin) else ""
         cod = chave_municipio(lin[imu], uf, por_nome)
+        if cod is None and ipg is not None and ipg < len(lin):
+            cod = chave_municipio(lin[ipg], uf, por_nome)
+            if cod is not None:
+                pelo_pagamento += 1
         if cod is None:
             sem_mun += 1
             nao_achados[lin[imu].strip()] += 1
@@ -233,6 +258,7 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
         "sem_municipio": sem_mun,
         "sem_valor": sem_valor,
         "linhas_curtas": curtas,  # linhas com menos colunas que o cabeçalho (ignoradas)
+        "pelo_pagamento": pelo_pagamento,  # residência inválida: contado pelo município de pagamento
         "exemplos": exemplos,
         "municipios_nao_achados": nao_achados.most_common(30),
         "valor_total": round(soma_valor, 2),
@@ -332,7 +358,13 @@ def montar(
 
 
 def _por_nome(censo: dict[str, tuple[str, str, str]]) -> dict[tuple[str, str], str]:
-    return {(uf, _limpo(nome)): cod6 for cod6, (_c7, nome, uf) in censo.items()}
+    """(UF, nome compacto) -> código; e ("*", nome) para os nomes que só existem num estado."""
+    saida = {(uf, chave_nome(nome)): cod6 for cod6, (_c7, nome, uf) in censo.items()}
+    vezes = Counter(chave_nome(nome) for _c7, nome, _uf in censo.values())
+    for cod6, (_c7, nome, _uf) in censo.items():
+        if vezes[chave_nome(nome)] == 1:
+            saida[("*", chave_nome(nome))] = cod6
+    return saida
 
 
 def teste(arquivo: Path | None, censo, n: int = 300_000) -> None:
@@ -354,6 +386,7 @@ def teste(arquivo: Path | None, censo, n: int = 300_000) -> None:
     print(f"{d['linhas']} linhas lidas; contagem por município de {d['base']}")
     print(f"Sem município reconhecido: {d['sem_municipio']}; sem valor: {d['sem_valor']}")
     print(f"Linhas com menos colunas que o cabeçalho (ignoradas): {d['linhas_curtas']}")
+    print(f"Residência inválida, contados pelo município de pagamento: {d['pelo_pagamento']}")
     if d["municipios_nao_achados"]:
         print("Municípios não achados no Censo (mais comuns):")
         for nome, q in d["municipios_nao_achados"][:20]:

@@ -3096,14 +3096,16 @@ def test_inss_agrega_por_municipio_de_residencia_e_especie():
     cab = [c.lower() for c in next(leitor)]
     censo = {"110020": ("1100205", "Porto Velho", "RO")}
     d = {"mes": "2026-10"} | inss.agregar(cab, leitor, inss._por_nome(censo))
-    assert d["base"] == "residencia" and d["sem_municipio"] == 1  # linha sem município de residência fica de fora
+    # a linha sem município de residência entra pelo município de pagamento
+    assert d["base"] == "residencia" and d["sem_municipio"] == 0 and d["pelo_pagamento"] == 1
     pv = d["municipios"]["110020"]
-    assert pv[0] == 3 and abs(pv[1] - 6036.5) < 0.01
+    assert pv[0] == 4 and abs(pv[1] - 7554.5) < 0.01
     resumo, detalhe, sem_par = inss.montar(d, censo, {"1100205": 100})
     m = detalhe["RO"]["municipios"][0]
-    assert m["aposentadorias"] == 1 and m["bpc"] == 1 and m["por100"] == 3.0
+    assert m["aposentadorias"] == 2 and m["bpc"] == 1 and m["por100"] == 4.0
     assert {g[0] for g in m["grupos"]} == {
-        "Aposentadoria por tempo de contribuição", "BPC para pessoa idosa", "Pensão por morte"
+        "Aposentadoria por tempo de contribuição", "Aposentadoria por idade",
+        "BPC para pessoa idosa", "Pensão por morte",
     }  # fmt: skip
     assert inss.valor("R$ 1.234,56") == 1234.56 and inss.valor("1234.56") == 1234.56
     assert inss.grupo_da_especie("87") == inss.NOMES_GRUPOS.index("BPC para pessoa com deficiência")
@@ -3149,3 +3151,20 @@ def test_inss_le_arquivo_real_cabecalho_com_virgula_linhas_com_ponto_e_virgula(t
     d = inss.agregar(cab, leitor, inss._por_nome(censo))
     assert d["linhas_curtas"] == 0 and d["sem_municipio"] == 0 and d["valor_total"] == 3139.0
     assert set(d["municipios"]) == {"110020", "110012"}  # conta pela residência, não pelo pagamento
+
+
+def test_inss_acha_municipio_pelo_nome_mesmo_com_uf_ou_grafia_diferente():
+    from dadofacil.coletores import inss_beneficios as inss
+
+    censo = {
+        "430543": ("4305439", "Sant'Ana do Livramento", "RS"),
+        "520143": ("5212501", "Luziânia", "GO"),
+        "240100": ("2401008", "Assú", "RN"),
+        "355030": ("3550308", "São Paulo", "SP"),
+    }
+    pn = inss._por_nome(censo)
+    assert inss.chave_municipio("19172-RS-SANTANA DO LIVRAMENTO", "", pn) == "430543"
+    assert inss.chave_municipio("8123-DF-LUZIANIA", "", pn) == "520143"  # UF da superintendência, não da cidade
+    assert inss.chave_municipio("18002-RN-ACU", "", pn) == "240100"
+    assert inss.chave_municipio("99998-SP-INVÁLIDO", "", pn) is None
+    assert inss.grupo_da_especie("096 - PENSAO ESPECIAL HANSENIASE") == inss.NOMES_GRUPOS.index(inss.OUTROS)
