@@ -63,7 +63,9 @@ export default async function PaginaLeitos() {
               como meta oficial. A OMS costuma ser citada com 3 a 5 por mil.
               Para UTI, a mesma portaria previa 1 a 3 leitos por 10 mil
               moradores, régua ainda usada pela Associação de Medicina
-              Intensiva Brasileira (AMIB).
+              Intensiva Brasileira (AMIB). No cartão Do SUS, a mesma régua é
+              aplicada só aos leitos do SUS, que é o que atende quem não tem
+              plano de saúde.
             </li>
             <li>
               Muita gente se interna em outra cidade: hospitais maiores costumam

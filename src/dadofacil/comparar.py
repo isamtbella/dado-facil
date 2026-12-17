@@ -131,10 +131,14 @@ def montar(destino: Path) -> dict | None:
             "leitos": {"min": 2.5, "max": 3, "texto": "Referência do Ministério da Saúde: 2,5 a 3 por mil"},
             "uti": {"min": 1, "max": 3, "texto": "Referência: 1 a 3 por 10 mil (AMIB)"},
         }
+        reguas["leitos_sus"], reguas["uti_sus"] = reguas["leitos"], reguas["uti"]
         for id_, rotulo, unidade, campo, posicao in (
             ("leitos", "Leitos de internação por mil moradores", "por mil", "por_mil", "com mais leitos"),
             ("uti", "Leitos de UTI por 10 mil moradores", "por 10 mil", "uti_por_10mil", "com mais leitos de UTI"),
-        ):
+            ("leitos_sus", "Leitos do SUS por mil moradores", "por mil", "sus_por_mil", "com mais leitos do SUS"),
+            ("uti_sus", "Leitos de UTI do SUS por 10 mil moradores", "por 10 mil", "uti_sus_por_10mil",
+             "com mais UTI do SUS"),
+        ):  # fmt: skip
             itens.append(
                 indicador(
                     id_,
@@ -148,7 +152,11 @@ def montar(destino: Path) -> dict | None:
                     quando,
                     {uf: b.get(campo) for uf, b in lei.get("ufs", {}).items()},
                     casas=2,
-                    nota="Leitos que existem no cadastro (públicos e particulares), não os ocupados.",
+                    nota=(
+                        "Só os leitos que atendem pelo SUS, comparados com toda a população."
+                        if id_.endswith("_sus")
+                        else "Leitos que existem no cadastro (públicos e particulares), não os ocupados."
+                    ),
                     regua=reguas[id_],
                 )
             )

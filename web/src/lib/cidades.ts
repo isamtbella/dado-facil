@@ -294,6 +294,13 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         pop && num(lei.uti) != null
           ? `UTI: ${numero((10000 * num(lei.uti)!) / pop, 1)} por 10 mil (${frenteFaixa((10000 * num(lei.uti)!) / pop, REF_UTI_POR_10MIL)} de 1 a 3)`
           : null,
+        pop && num(lei.leitos_sus) != null
+          ? `só do SUS: ${numero((1000 * num(lei.leitos_sus)!) / pop, 1)} por mil (${frenteFaixa((1000 * num(lei.leitos_sus)!) / pop, REF_LEITOS_POR_MIL)})${
+              num(lei.uti_sus) != null
+                ? ` e ${numero((10000 * num(lei.uti_sus)!) / pop, 1)} de UTI por 10 mil (${frenteFaixa((10000 * num(lei.uti_sus)!) / pop, REF_UTI_POR_10MIL)})`
+                : ""
+            }`
+          : null,
       ]
         .filter(Boolean)
         .join("; "),

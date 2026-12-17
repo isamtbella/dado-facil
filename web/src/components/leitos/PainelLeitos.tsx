@@ -158,9 +158,20 @@ function Resumo({
             </p>
             {b.sus_por_mil != null && (
               <p className="text-suave">
-                {numero(b.sus_por_mil, 2)} leitos do SUS por mil moradores
+                {numero(b.sus_por_mil, 2)} leitos do SUS por mil moradores (
+                {frenteReferencia(b.sus_por_mil)})
               </p>
             )}
+            {b.uti_sus_por_10mil != null && (
+              <p className="text-suave">
+                {numero(b.uti_sus_por_10mil, 2)} de UTI do SUS por 10 mil (
+                {frenteReferencia(b.uti_sus_por_10mil, REF_UTI_MIN, REF_UTI_MAX)})
+              </p>
+            )}
+            <p className="mt-1 text-sm text-suave">
+              Comparado com toda a população: a maioria das pessoas depende só do
+              SUS.
+            </p>
           </>
         }
       />
