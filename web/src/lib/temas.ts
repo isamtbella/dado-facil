@@ -9,6 +9,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/alimentacao/precos/", rotulo: "Alimentos", grupo: "Dinheiro e trabalho" },
   { href: "/combustiveis/precos/", rotulo: "Combustíveis", grupo: "Dinheiro e trabalho" },
   { href: "/energia/reservatorios/", rotulo: "Conta de luz", grupo: "Dinheiro e trabalho" },
+  { href: "/sociedade/cultura-e-lazer/", rotulo: "Cultura e lazer", curto: "Cultura", grupo: "Sociedade" },
   { href: "/custo-de-vida/", rotulo: "Custo de vida", grupo: "Dinheiro e trabalho" },
   { href: "/meio-ambiente/desmatamento/", rotulo: "Desmatamento", grupo: "Meio ambiente" },
   { href: "/sociedade/dinheiro-publico/", rotulo: "Dinheiro público", grupo: "Sociedade" },

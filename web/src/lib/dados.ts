@@ -1299,6 +1299,35 @@ export type MunicipioSolar = {
 export type SolarUf = { uf: string; ref: string; municipios: MunicipioSolar[] };
 export const lerSolar = () => ler<ResumoSolar>("solar/resumo.json").catch(() => null);
 
+// ---- Cultura e lazer: cinemas (ANCINE) e equipamentos (IBGE, MUNIC 2021) ----
+export type BlocoCultura = {
+  municipios: number;
+  salas: number;
+  complexos: number;
+  assentos: number;
+  salas_por_100mil: number | null;
+  com_cinema: number;
+  pop_com_cinema_pct: number | null;
+  equipamentos_pct: Record<string, number | null>;
+};
+export type ResumoCultura = {
+  fonte: string;
+  equipamentos: Record<string, string>;
+  brasil: BlocoCultura;
+  ufs: Record<string, BlocoCultura>;
+};
+export type MunicipioCultura = {
+  codigo: string;
+  nome: string;
+  salas: number;
+  complexos: number;
+  assentos: number;
+  salas_por_100mil: number | null;
+  tem: string[] | null; // equipamentos que a prefeitura declarou ter (null = não respondeu)
+};
+export type CulturaUf = { uf: string; municipios: MunicipioCultura[] };
+export const lerCultura = () => ler<ResumoCultura>("cultura/resumo.json").catch(() => null);
+
 // ---- Internet e celular (Anatel) ----
 export type LinhaInternet = {
   codigo?: string;

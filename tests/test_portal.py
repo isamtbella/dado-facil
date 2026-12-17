@@ -3329,3 +3329,21 @@ def test_fpm_siconfi_periodos_e_total_de_12_meses(tmp_path, monkeypatch):
     resumo, arquivos = fpm.montar({"1100205": {"nome": "Porto Velho", "uf": "RO", "fpm_12m": 12000.0,
                                                "ate": "2026-10"}})  # fmt: skip
     assert arquivos["RO"]["municipios"][0]["fpm_mes"] == 1000 and resumo["ate"] == "2026-10"
+
+
+def test_cultura_soma_cinemas_e_equipamentos():
+    from dadofacil.coletores import cultura
+
+    assert cultura.chave("Alta Floresta D'Oeste") == cultura.chave("ALTA FLORESTA DOESTE")
+    mapa = {("RO", "PORTOVELHO"): ("1100205", "Porto Velho"), ("RO", "CABIXI"): ("1100031", "Cabixi")}
+    cinemas = pd.DataFrame({"salas": [11], "complexos": [3], "assentos": [2083]}, index=pd.Index(["1100205"]))
+    munic = pd.DataFrame(
+        {k: [True, None] if k == "museu" else [False, None] for k in cultura.EQUIPAMENTOS},
+        index=pd.Index(["1100205", "1100031"]),
+    )
+    resumo, detalhe = cultura.montar(mapa, cinemas, munic, {"1100205": 460000, "1100031": 5000})
+    ro = resumo["ufs"]["RO"]
+    assert ro["salas"] == 11 and ro["com_cinema"] == 1 and ro["pop_com_cinema_pct"] == 98.9
+    assert ro["equipamentos_pct"]["museu"] == 100.0  # Cabixi não respondeu: fica fora da conta
+    pv, cab = detalhe["RO"]["municipios"][1], detalhe["RO"]["municipios"][0]
+    assert pv["tem"] == ["museu"] and pv["salas_por_100mil"] == 2.4 and cab["tem"] is None and cab["salas"] == 0

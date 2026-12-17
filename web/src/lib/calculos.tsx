@@ -346,6 +346,27 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  cultura: {
+    fonte:
+      "ANCINE, Salas de exibição e complexos (dados abertos); IBGE, Pesquisa de Informações Básicas Municipais (MUNIC) 2021, bloco Cultura; IBGE, Censo 2022.",
+    itens: [
+      {
+        titulo: "Cinemas",
+        texto:
+          "Salas de cinema registradas na ANCINE que estão em funcionamento, sem as itinerantes. Um complexo é o endereço que reúne as salas (um shopping com 5 salas conta 1 complexo e 5 salas). Por 100 mil moradores e 'moradores em cidade com cinema' usam a população do Censo 2022.",
+      },
+      {
+        titulo: "Museus, teatros, bibliotecas e outros",
+        texto:
+          "O que cada prefeitura declarou existir no município na MUNIC 2021, do IBGE: sim ou não, sem a quantidade. Conta qualquer equipamento no município, público ou particular. Algumas prefeituras não responderam.",
+      },
+      {
+        titulo: "Por que não há lista de bibliotecas",
+        texto:
+          "O cadastro nacional de bibliotecas públicas (SNBP) depende de cada biblioteca se registrar e está incompleto em vários estados. Por isso usamos a resposta da prefeitura à MUNIC.",
+      },
+    ],
+  },
   solar: {
     fonte: "ANEEL, Relação de empreendimentos de micro e minigeração distribuída (dados abertos, atualizada todo dia); IBGE, Censo 2022.",
     itens: [

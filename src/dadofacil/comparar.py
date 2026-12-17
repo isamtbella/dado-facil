@@ -462,6 +462,29 @@ def montar(destino: Path) -> dict | None:
                 nota="Micro e minigeração distribuída registrada nas distribuidoras.",
             )
         )
+    cul = _ler(destino, "cultura/resumo.json")
+    if cul:
+        for id_, rotulo, unidade, campo, casas, posicao in (
+            ("cinema", "Salas de cinema por 100 mil moradores", "por 100 mil", "salas_por_100mil", 1,
+             "com mais salas de cinema por morador"),
+            ("cinema_pop", "Moradores que vivem numa cidade com cinema", "%", "pop_com_cinema_pct", 0,
+             "com mais moradores em cidade com cinema"),
+        ):  # fmt: skip
+            itens.append(
+                indicador(
+                    id_,
+                    "Sociedade",
+                    "Cultura e lazer",
+                    rotulo,
+                    unidade,
+                    "desc",
+                    posicao,
+                    "/sociedade/cultura-e-lazer/",
+                    "salas em funcionamento na ANCINE",
+                    {uf: b.get(campo) for uf, b in cul.get("ufs", {}).items()},
+                    casas=casas,
+                )
+            )
     ent = _ler(destino, "entorno/resumo.json")
     if ent:
         for id_, rotulo, campo, posicao in (

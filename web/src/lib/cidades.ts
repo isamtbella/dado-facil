@@ -103,6 +103,7 @@ function ler<T>(arquivo: string): Promise<T | null> {
 
 const TEMAS_UF = [
   "saneamento",
+  "cultura",
   "vacinacao",
   "bolsa-familia",
   "desastres",
@@ -556,6 +557,38 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
       ]
         .filter(Boolean)
         .join("; "),
+    });
+  }
+  // cinemas (ANCINE) e equipamentos culturais declarados pela prefeitura (MUNIC 2021)
+  const cul = L("cultura");
+  if (cul) {
+    const salas = num(cul.salas) ?? 0;
+    const nomes: Record<string, string> = {
+      biblioteca: "biblioteca pública",
+      museu: "museu",
+      teatro: "teatro",
+      centro_cultural: "centro cultural",
+      estadio: "estádio ou ginásio",
+    };
+    const tem = Array.isArray(cul.tem) ? (cul.tem as string[]).filter((k) => nomes[k]).map((k) => nomes[k]) : null;
+    add("sociedade", {
+      id: "cinema",
+      tema: "Cultura e lazer",
+      href: "/sociedade/cultura-e-lazer/",
+      titulo: "Salas de cinema",
+      valor: salas ? numero(salas) : "Nenhuma",
+      detalhe: [
+        salas
+          ? `${numero(num(cul.complexos))} ${num(cul.complexos) === 1 ? "cinema" : "cinemas"}, ${numero(num(cul.assentos))} lugares${num(cul.salas_por_100mil) != null ? `; ${numero(num(cul.salas_por_100mil), 1)} salas por 100 mil moradores` : ""}`
+          : "Nenhuma sala em funcionamento registrada na ANCINE",
+        tem == null
+          ? null
+          : tem.length
+            ? `Tem: ${tem.join(", ")} (IBGE, 2021)`
+            : "A prefeitura não declarou museu, teatro, biblioteca nem centro cultural (IBGE, 2021)",
+      ]
+        .filter(Boolean)
+        .join("\n"),
     });
   }
   // cultura e esporte e lazer: funções 13 e 27 das contas anuais da prefeitura (tema Dinheiro público)
