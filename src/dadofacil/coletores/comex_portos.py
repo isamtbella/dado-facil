@@ -6,7 +6,7 @@ outra coisa, e a página diz isso:
 - só comércio exterior: NÃO inclui cabotagem (costa do Brasil) nem o transporte pelos rios dentro do país;
 - a alfândega (URF) é onde a mercadoria passou pela Receita, e a via é a de saída ou entrada no país. A soja
   de Rondônia que desce o Madeira de barcaça e sai por Itacoatiara (AM) ou Santarém (PA) aparece como
-  exportação de Rondônia, via marítima, na alfândega do Amazonas ou do Pará;
+  exportação de Rondônia, via marítima, nas alfândegas do Porto de Manaus (que atende Itacoatiara) e de Santarém;
 - o estado é o que produziu a mercadoria exportada ou o que recebeu a importada (campo SG_UF_NCM);
 - valores em dólar (FOB) e em quilos líquidos, não em toneladas movimentadas como na ANTAQ.
 
@@ -106,6 +106,16 @@ def tabela_codigos(lista: list[dict], digitos: int) -> dict[str, str]:
         if cod:
             saida[cod.zfill(digitos)] = re.sub(rf"^\d{{{digitos}}}\s*-\s*", "", nome or cod).strip()
     return saida
+
+
+MINUSCULAS = {"de", "do", "da", "dos", "das", "e"}
+
+
+def nome_alfandega(nome: str) -> str:
+    """Nome legível da alfândega: tira ALF/IRF do começo e deixa só as iniciais maiúsculas (ex.: Porto de Manaus)."""
+    n = re.sub(r"^(ALF|IRF|DRF)\s*-?\s+", "", str(nome).strip(), flags=re.I).strip() or str(nome)
+    palavras = n.lower().split()
+    return " ".join(p if i and p in MINUSCULAS else p[:1].upper() + p[1:] for i, p in enumerate(palavras))
 
 
 def _codigo(linha: dict, palavra: str, digitos: int, nomes: dict[str, str]) -> str | None:
@@ -249,8 +259,8 @@ def bloco(df: pd.DataFrame, meses: list[str], urfs: dict[str, str]) -> dict:
         tot = soma(d)
         kg_flu = d[d["via"] != "01"]["kg"].sum()
         kg = d["kg"].sum()
-        alf.append({"urf": urf, "nome": urfs.get(urf, urf), **{f"{f}_usd": tot[f]["usd"] for f in FLUXOS},
-                    **{f"{f}_t": tot[f]["t"] for f in FLUXOS},
+        alf.append({"urf": urf, "nome": nome_alfandega(urfs.get(urf, urf)),
+                    **{f"{f}_usd": tot[f]["usd"] for f in FLUXOS}, **{f"{f}_t": tot[f]["t"] for f in FLUXOS},
                     "fluvial_pct": round(100 * kg_flu / kg, 1) if kg else None})  # fmt: skip
     alf = [a for a in alf if a["exp_t"] or a["imp_t"] or a["exp_usd"] or a["imp_usd"]]
     alf.sort(key=lambda a: _norm(a["nome"]))  # ordem alfabética, nunca pelo valor
@@ -354,6 +364,6 @@ if __name__ == "__main__":
     if "RO" in por_uf:
         ro = por_uf["RO"]
         print(f"  Rondônia pela água: exportou {ro['agua']['exp']['t']:,} t; alfândegas de saída:")
-        for a in ro["alfandegas"]:
+        for a in [a for a in ro["alfandegas"] if a["exp_t"]]:
             print(f"    {a['nome']}: {a['exp_t']:,} t exportadas, {a['fluvial_pct']}% via fluvial")
     print(f"Gravado em {config.PUBLICADO_DIR / 'comex'}")

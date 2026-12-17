@@ -2951,7 +2951,9 @@ def test_comex_le_consulta_e_monta_sem_ranking(monkeypatch):
     assert resumo["ate"] == "2025-12" and set(por_uf) == {"RO", "MT"}
     ro = por_uf["RO"]
     assert ro["agua"]["exp"]["t"] == 36000 and ro["por_via"]["fluvial"]["exp"]["t"] == 12000
-    assert [a["nome"] for a in ro["alfandegas"]] == ["ALF - ITACOATIARA", "IRF - PORTO VELHO"]  # alfabética
+    assert [a["nome"] for a in ro["alfandegas"]] == ["Itacoatiara", "Porto Velho"]  # alfabética
+    assert cx.nome_alfandega("PORTO DE SAO FRANCISCO DO SUL") == "Porto de Sao Francisco do Sul"
+    assert cx.nome_alfandega("IRF SAO LUIS") == "Sao Luis" and cx.nome_alfandega("ALF - BELÉM") == "Belém"
     assert ro["alfandegas"][1]["fluvial_pct"] == 100.0 and ro["serie"][0] == ["2025-01", 2000, 1000, 2000, 1000]
     assert por_uf["MT"]["alfandegas"] == [] and por_uf["MT"]["por_via"]["outras"]["exp"]["usd"] == 60
     assert resumo["brasil"]["agua"]["exp"]["t"] == 36012  # "não declarada" entra só no Brasil

@@ -76,7 +76,8 @@ export default async function PaginaPortos() {
               No comércio com outros países, a <strong>via</strong> é a de saída
               ou entrada no Brasil. A soja de Rondônia que desce o Rio Madeira
               de barcaça e sai do país por Itacoatiara (AM) ou Santarém (PA)
-              conta como via marítima, na alfândega desses portos.
+              conta como via marítima, nas alfândegas do Porto de Manaus (que
+              atende Itacoatiara) e de Santarém.
             </li>
             <li>
               Só entra a carga. O transporte de passageiros em barcos e balsas

@@ -266,7 +266,9 @@ function Detalhe({
                       {dolares(a[`${fluxo}_usd`])}
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">
-                      {toneladas(a[`${fluxo}_t`])}
+                      {a[`${fluxo}_t`]
+                        ? toneladas(a[`${fluxo}_t`])
+                        : "menos de 1 t"}
                     </td>
                     <td className="py-2 text-right tabular-nums">
                       {a.fluvial_pct == null
