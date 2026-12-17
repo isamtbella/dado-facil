@@ -3205,3 +3205,12 @@ def test_portos_tenta_os_dois_enderecos_e_usa_zip_guardado(tmp_path, monkeypatch
     assert len(tentativas) == len(ap.BASES) == 2
     (tmp_path / "2025.zip").write_bytes(b"PK\x03\x04")  # baixado pelo navegador
     ap._obter(2025, tmp_path / "2025.zip")  # não levanta: segue com o guardado
+
+
+def test_nomes_publicados_sem_cpf():
+    from dadofacil.privacidade import sem_cpf
+
+    assert sem_cpf("Helio de Souza Junior - Cpf 037.031.976-17") == "Helio de Souza Junior"
+    assert sem_cpf("Saulo da Silva Macedo Cpf-593.138.206-25 - ME") == "Saulo da Silva Macedo - ME"
+    assert sem_cpf("Posto Bom Lugar Ltda") == "Posto Bom Lugar Ltda"
+    assert sem_cpf(None) is None

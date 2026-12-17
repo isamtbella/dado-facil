@@ -33,6 +33,7 @@ from dadofacil.modelos import (
     queimadas_previsao,
     rio_previsao,
 )
+from dadofacil.privacidade import sem_cpf
 
 
 def _json(caminho: Path, dados) -> None:
@@ -691,7 +692,7 @@ def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
     ).fetchall():
         postos.setdefault((uf, municipio), {}).setdefault(produto, []).append(
             {
-                "revenda": nome_proprio(revenda),
+                "revenda": sem_cpf(nome_proprio(revenda)),
                 "bandeira": nome_proprio(bandeira),
                 "endereco": nome_proprio(endereco),
                 "bairro": nome_proprio(bairro),
@@ -708,7 +709,7 @@ def _combustiveis(con: duckdb.DuckDBPyConnection) -> dict:
     ).fetchall():
         acima.setdefault((uf, municipio), {}).setdefault(produto, []).append(
             {
-                "revenda": nome_proprio(revenda),
+                "revenda": sem_cpf(nome_proprio(revenda)),
                 "bandeira": nome_proprio(bandeira),
                 "endereco": nome_proprio(endereco),
                 "bairro": nome_proprio(bairro),

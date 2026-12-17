@@ -29,6 +29,7 @@ import pandas as pd
 
 from dadofacil import config
 from dadofacil.http import NAVEGADOR
+from dadofacil.privacidade import sem_cpf
 from dadofacil.texto import corrigir
 
 log = logging.getLogger(__name__)
@@ -170,7 +171,7 @@ def montar(
         if chave in vistos:
             continue
         vistos.add(chave)
-        razao = titulo(r.get("razao"))
+        razao = sem_cpf(titulo(r.get("razao")))
         nome = titulo(r.get("nome")) if isinstance(r.get("nome"), str) and r.get("nome").strip() else razao
         bairro = titulo(r.get("bairro"))
         cep = re.sub(r"\D", "", str(r.get("cep") or ""))
@@ -183,6 +184,7 @@ def montar(
             endereco = _endereco_receita(rf) or endereco
             bairro = titulo(rf.get("bairro")) or bairro
             cep = re.sub(r"\D", "", rf.get("cep", "")) or cep
+        nome = sem_cpf(nome)
         farmacia = {
             "nome": nome,
             "endereco": endereco,
