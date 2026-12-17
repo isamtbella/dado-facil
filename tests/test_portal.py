@@ -3235,3 +3235,33 @@ def test_nomes_publicados_sem_cpf():
     assert sem_cpf("Saulo da Silva Macedo Cpf-593.138.206-25 - ME") == "Saulo da Silva Macedo - ME"
     assert sem_cpf("Posto Bom Lugar Ltda") == "Posto Bom Lugar Ltda"
     assert sem_cpf(None) is None
+
+
+def test_sace_le_boletins_do_madeira_e_do_amazonas():
+    from dadofacil.coletores import sgb_sace as sace
+
+    madeira = """BOLETIM DE MONITORAMENTO HIDROLÓGICO DA BACIA DO RIO MADEIRA
+22 de abril de 2026
+Figura 7. Projeção de vazão e nível do Rio Madeira em PORTO VELHO PARA O PERÍODO DE JUNHO A OUTUBRO DE 2025
+PORTO VELHO MADEIRA PORTO VELHO 1502 82 1442
+GUAJARÁ-MIRIM MAMORÉ GUAJARÁ-MIRIM 1037 11 1067
+JIRAU JUSANTE BENI MADEIRA NOVA MAMORÉ 1715 -67 #
+MORADA NOVA JUS. ABUNÃ PORTO VELHO 1537 56 1328
+Estabilizar o nível
+Aumentar o nível lentamente
+Diminuir o nível lentamente
+Estabilizar o nível"""
+    est = sace.resumo_madeira(madeira)
+    assert [e["nivel_cm"] for e in est] == [1502, 1037, 1715, 1537]
+    assert est[0] == {"estacao": "Porto Velho", "nivel_cm": 1502, "var7_cm": 82, "mediana_cm": 1442,
+                      "tendencia": "Estabilizar o nível"}  # fmt: skip
+    assert est[2]["var7_cm"] == -67 and est[2]["mediana_cm"] is None
+    assert sace.data_boletim(madeira) == "2026-04-22"
+    amazonas = """Manaus, 30 de junho de 2026.Este é o Boletim
+Em Porto Velho, o nível atual do rio Madeira, é de 459 cm.
+Bacia do rio Madeira: O processo de vazante nas estações monitoradas da bacia apresenta descidas
+esperadas para a época. Em Porto Velho, a redução foi de 6 cm ao longo da semana.
+Bacia do rio Branco: subida."""
+    r = sace.montar(None, amazonas)
+    assert r["amazonas"]["data"] == "2026-06-30" and r["amazonas"]["porto_velho_cm"] == 459
+    assert r["amazonas"]["texto_madeira"].endswith("6 cm ao longo da semana.") and "madeira" not in r
