@@ -1664,6 +1664,19 @@ def test_ana_escolhe_estacao_da_capital_com_historico_mais_longo():
     assert escolhidas == ["15400000", "15318000", "15250001"]  # uma por cidade
 
 
+def test_ana_inclui_estacao_extra_do_estado():
+    from dadofacil.coletores import ana_rios
+
+    def est(codigo, cidade, area, telemetrica="1"):
+        return {"codigoestacao": codigo, "Municipio_Nome": cidade, "Area_Drenagem": area,
+                "Tipo_Estacao": "Fluviometrica", "Tipo_Estacao_Telemetrica": telemetrica, "Operando": "1"}  # fmt: skip
+
+    inventario = [est(str(i), f"CIDADE {i}", str(1000000 - i)) for i in range(5)]
+    inventario.append(est("15560000", "JI-PARANÁ", "32800", telemetrica="0"))
+    escolhidas = [e["codigoestacao"] for e in ana_rios.escolher_estacoes(inventario, "RO")]
+    assert len(escolhidas) == 5 and escolhidas[-1] == "15560000"  # rio Machado entra além das 4
+
+
 def test_rios_estacao_nova_sem_anos_para_o_normal():
     from dadofacil import rios
 

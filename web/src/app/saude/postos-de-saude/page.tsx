@@ -70,6 +70,12 @@ export default async function PaginaUbs() {
               Entram os postos de saúde, as Unidades Básicas de Saúde e as unidades fluviais, que atendem comunidades
               ribeirinhas. O cadastro pode ter unidades que mudaram de endereço ou horário: confirme antes de ir.
             </p>
+            <p>
+              <strong>Quantos postos uma cidade precisa?</strong> Não existe regra federal de &quot;postos por
+              morador&quot;. A Política Nacional de Atenção Básica (2017) conta por equipe: cada equipe de Saúde da
+              Família cuida de 2.000 a 3.500 pessoas, com até 4 equipes por posto. Na regra anterior (2011), a
+              referência era um posto com Saúde da Família para até 12 mil moradores.
+            </p>
           </div>
           <a
             href="https://cnes.datasus.gov.br/"

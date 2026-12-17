@@ -56,6 +56,13 @@ export default async function PaginaLeitos() {
               de planos de saúde.
             </li>
             <li>
+              <strong>Referência:</strong> o Ministério da Saúde usava como
+              régua 2,5 a 3 leitos de internação por mil moradores (Portaria
+              1.101/2002). Hoje a regra calcula a necessidade de cada lugar pelas
+              internações esperadas, então a régua serve para comparar, não
+              como meta oficial. A OMS costuma ser citada com 3 a 5 por mil.
+            </li>
+            <li>
               Muita gente se interna em outra cidade: hospitais maiores costumam
               ficar nas cidades-polo e atendem a região.
             </li>

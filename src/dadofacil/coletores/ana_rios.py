@@ -62,6 +62,9 @@ MAX_ANOS_ANTIGOS = 4  # anos antigos baixados por estação a cada execução (o
 MAX_MESES_TELEMETRIA = 12  # meses de telemetria antiga por estação a cada execução
 MIN_DIAS_CONVENCIONAL = 365  # nos 3 últimos anos fechados; abaixo disso a estação é "só automática"
 POR_UF = 4
+# Estações que entram sempre, além das escolhidas automaticamente (pedidos de leitores).
+# RO: rio Machado (Ji-Paraná) em Ji-Paraná, segunda maior cidade do estado.
+EXTRAS = {"RO": (15560000,)}
 COLUNAS_ESTACOES = ["codigo", "uf", "estacao", "rio", "municipio", "capital", "area", "latitude", "longitude", "ordem"]
 COLUNAS_NIVEIS = ["codigo", "data", "cota", "fonte"]
 
@@ -286,6 +289,15 @@ def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> 
         escolhidas.append(e)
         if len(escolhidas) >= maximo:
             break
+    # extras: entram mesmo acima do máximo e mesmo sem telemetria (o histórico vem da série de cotas)
+    ja = {str(e.get("codigoestacao")) for e in escolhidas}
+    for codigo in EXTRAS.get(uf, ()):
+        if str(codigo) in ja:
+            continue
+        for e in inventario:
+            if str(e.get("codigoestacao")) == str(codigo) and str(e.get("Operando")) == "1":
+                escolhidas.append(e)
+                break
     return escolhidas
 
 

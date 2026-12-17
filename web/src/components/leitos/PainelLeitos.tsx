@@ -67,6 +67,19 @@ function Cartao({
   );
 }
 
+// Referência histórica do Ministério da Saúde (Portaria GM/MS 1.101/2002, hoje revogada):
+// 2,5 a 3 leitos de internação por mil moradores. A regra atual (Parâmetros SUS) calcula a
+// necessidade de cada lugar pelas internações esperadas, por isso aqui é só uma régua de comparação.
+const REF_MIN = 2.5;
+const REF_MAX = 3;
+
+function frenteReferencia(porMil: number | null | undefined): string {
+  if (porMil == null) return "";
+  if (porMil < REF_MIN) return "abaixo da referência";
+  if (porMil > REF_MAX) return "acima da referência";
+  return "dentro da referência";
+}
+
 function Resumo({
   b,
   br,
@@ -92,6 +105,12 @@ function Resumo({
             {!ehBrasil && (
               <p className="text-suave">
                 Brasil: {numero(br.por_mil, 2)} por mil
+              </p>
+            )}
+            {b.por_mil != null && (
+              <p className="text-suave">
+                Referência do Ministério da Saúde: 2,5 a 3 por mil (
+                {frenteReferencia(b.por_mil)})
               </p>
             )}
           </>
