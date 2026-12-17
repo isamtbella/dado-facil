@@ -1499,3 +1499,24 @@ export type ResumoInss = {
 };
 export type InssUf = { uf: string; mes: string; municipios: LinhaInss[] };
 export const lerInss = () => ler<ResumoInss>("inss/resumo.json").catch(() => null);
+
+// ---- Cultura e lazer (Ancine e SNBP) ----
+export type SomasCultura = {
+  municipios: number;
+  com_cinema: number;
+  salas: number;
+  lugares: number;
+  com_biblioteca_publica: number;
+  bib_publicas: number;
+  bib_comunitarias: number;
+  com_biblioteca_munic: number;
+};
+export type ResumoCultura = {
+  fonte: string;
+  arquivos_em: { ancine: string; snbp: string };
+  baixado_em: string;
+  brasil: SomasCultura;
+  equipamentos: Record<string, string>;
+  ufs: Record<string, SomasCultura>;
+};
+export const lerCultura = () => ler<ResumoCultura>("cultura/resumo.json").catch(() => null);

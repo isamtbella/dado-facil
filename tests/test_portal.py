@@ -3274,3 +3274,43 @@ def test_nomes_publicados_sem_cpf():
     assert sem_cpf("Saulo da Silva Macedo Cpf-593.138.206-25 - ME") == "Saulo da Silva Macedo - ME"
     assert sem_cpf("Posto Bom Lugar Ltda") == "Posto Bom Lugar Ltda"
     assert sem_cpf(None) is None
+
+
+def test_cultura_cinemas_e_bibliotecas_pelo_nome():
+    from dadofacil.coletores import cultura_lazer as cl
+
+    cidades = {"RJ": {"campos dos goytacazes": ("3301009", "Campos dos Goytacazes")},
+               "SP": {"valentim gentil": ("3556008", "Valentim Gentil")},
+               "RO": {"porto velho": ("1100205", "Porto Velho"),
+                      "alta floresta doeste": ("1100015", "Alta Floresta D'Oeste")}}  # fmt: skip
+    salas = pd.DataFrame({
+        "SITUACAO_SALA": ["EM FUNCIONAMENTO", "EM FUNCIONAMENTO", "FECHADO", "EM FUNCIONAMENTO", "EM FUNCIONAMENTO"],
+        "MUNICIPIO_COMPLEXO": ["CAMPOS DOS GOITACAZES", "CAMPOS DOS GOYTACAZES", "PORTO VELHO", "PORTO VELHO", "XYZ"],
+        "UF_COMPLEXO": ["RJ", "RJ", "RO", "RO", "RO"],
+        "REGISTRO_COMPLEXO": ["1", "1", "2", "3", "4"],
+        "ASSENTOS_SALA": ["100", "50", "80", "200", "10"],
+        "ASSENTOS_CADEIRANTES": ["2", "", "", "4", ""],
+    })  # fmt: skip
+    cine, sem = cl.cinemas(salas, cidades)
+    assert cine["3301009"] == {"salas": 2, "cinemas": 1, "lugares": 150, "salas_cadeirante": 1}  # duas grafias somam
+    assert cine["1100205"]["salas"] == 1 and sem == [("RO", "XYZ")]  # a fechada fica de fora
+    bib, sem_b = cl.bibliotecas(pd.DataFrame({
+        "UF": ["RONDÔNIA", "RONDÔNIA", "SÃO PAULO"], "NOME MUNICIPIO": ["PORTO VELHO", "ALTA FLORESTA D'OESTE",
+        "VALENTIM GENTIL SP"], "VINCULO": ["MUNICIPAL", "COMUNITÁRIA", "MUNICIPAL"]}), cidades)  # fmt: skip
+    assert bib == {"1100205": {"bib_publicas": 1, "bib_comunitarias": 0},
+                   "1100015": {"bib_publicas": 0, "bib_comunitarias": 1},
+                   "3556008": {"bib_publicas": 1, "bib_comunitarias": 0}} and sem_b == []  # fmt: skip
+    resumo, arquivos = cl.montar(cine, bib, cidades, {"ancine": "2026-12-17", "snbp": "2026-12-17"})
+    assert resumo["brasil"]["municipios"] == 4 and resumo["brasil"]["salas"] == 3
+    af = next(m for m in arquivos["RO"]["municipios"] if m["codigo"] == "1100015")
+    assert af["salas"] == 0 and af["bib_comunitarias"] == 1  # todo município entra, com zero
+    col = {c: "Não" for c in cl.EQUIPAMENTOS} | {"Mcul3901": "Sim", "Mcul3902": "Sim"}
+    m = cl.munic(pd.DataFrame([
+        {"CodMun": "1100205", **col, "Mcul10": "Em elaboração", "Mcul19": "Sim", "Mcul33": "Não", "Mcul42": "Sim"},
+        {"CodMun": "1100015", **{c: "-" for c in cl.EQUIPAMENTOS}, "Mcul10": "Recusa", "Mcul19": "Recusa",
+         "Mcul33": "Recusa", "Mcul42": "Recusa"}]))  # fmt: skip
+    assert m["1100205"] == {"equipamentos": ["bib", "museu"], "plano": "em elaboração", "conselho": True,
+                            "fundo": False, "aldir_blanc": True}  # fmt: skip
+    assert m["1100015"]["equipamentos"] is None and m["1100015"]["conselho"] is None  # não respondeu
+    resumo, _ = cl.montar(cine, bib, cidades, {}, m)
+    assert resumo["brasil"]["com_biblioteca_munic"] == 1 and resumo["equipamentos"]["bib"] == "biblioteca pública"

@@ -86,6 +86,7 @@ const TEMAS_UF = [
   "saneamento",
   "vacinacao",
   "bolsa-familia",
+  "cultura",
   "desastres",
   "desmatamento",
   "educacao",
@@ -322,6 +323,60 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         .filter(Boolean)
         .join("; "),
     });
+  }
+  const cul = L("cultura");
+  if (cul) {
+    const salas = num(cul.salas) ?? 0;
+    add("sociedade", {
+      id: "cultura-cinema",
+      tema: "Cultura e lazer",
+      href: "/sociedade/cultura-e-lazer/",
+      titulo: "Salas de cinema em funcionamento (Ancine)",
+      valor: salas ? numero(salas) : "Nenhuma",
+      detalhe: salas
+        ? `${numero(num(cul.cinemas))} ${num(cul.cinemas) === 1 ? "cinema" : "cinemas"}, ${numero(num(cul.lugares))} lugares`
+        : "nenhuma sala de cinema em funcionamento registrada na Ancine",
+    });
+    const pub = num(cul.bib_publicas) ?? 0;
+    const com = num(cul.bib_comunitarias) ?? 0;
+    add("sociedade", {
+      id: "cultura-bibliotecas",
+      tema: "Cultura e lazer",
+      href: "/sociedade/cultura-e-lazer/",
+      titulo: "Bibliotecas no cadastro nacional (SNBP 2025-2026)",
+      valor: pub + com ? numero(pub + com) : "Nenhuma",
+      detalhe:
+        (pub + com
+          ? `${numero(pub)} ${pub === 1 ? "pública" : "públicas"} e ${numero(com)} ${com === 1 ? "comunitária" : "comunitárias"}; `
+          : "nenhuma biblioteca da cidade no cadastro; ") +
+        "o cadastro é novo e depende de cada biblioteca se inscrever",
+    });
+    const mu = cul.munic as
+      | { equipamentos: string[] | null; plano: string | boolean | null; conselho: boolean | null; fundo: boolean | null; aldir_blanc: boolean | null }
+      | undefined;
+    const nomes = (d.arquivos.cultura?.equipamentos ?? {}) as Record<string, string>;
+    if (mu?.equipamentos) {
+      const sn = (v: boolean | null, sim: string, nao: string) => (v === true ? sim : v === false ? nao : null);
+      const gestao = [
+        mu.plano === "em elaboração" ? "plano de cultura em elaboração" : sn(mu.plano as boolean | null, "tem plano de cultura", "sem plano de cultura"),
+        sn(mu.conselho, "tem conselho de cultura", "sem conselho de cultura"),
+        sn(mu.fundo, "tem fundo de cultura", "sem fundo de cultura"),
+        sn(mu.aldir_blanc, "distribuiu recursos da Lei Aldir Blanc", "não distribuiu recursos da Lei Aldir Blanc"),
+      ].filter(Boolean);
+      add("sociedade", {
+        id: "cultura-munic",
+        tema: "Cultura e lazer",
+        href: "/sociedade/cultura-e-lazer/",
+        titulo: "Equipamentos de cultura e esporte (prefeitura, MUNIC 2021)",
+        valor: `${numero(mu.equipamentos.length)} de ${numero(Object.keys(nomes).length)}`,
+        detalhe: [
+          mu.equipamentos.length ? `tem ${mu.equipamentos.map((k) => nomes[k] ?? k).join(", ")}` : "nenhum dos equipamentos pesquisados",
+          gestao.length ? `Em 2021, a prefeitura informou: ${gestao.join("; ")}` : null,
+        ]
+          .filter(Boolean)
+          .join(". "),
+      });
+    }
   }
   const gas = L("gastos");
   if (gas && num(gas.total) && num(gas.pop)) {
