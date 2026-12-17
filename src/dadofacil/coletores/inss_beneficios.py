@@ -19,17 +19,20 @@ R$ 81 bilhões no Brasil. O coletor mostra o total para comparar.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
+import io
 import json
 import logging
 import re
 import sys
 import urllib.parse
+import zipfile
 from collections import Counter
 from pathlib import Path
 
 from dadofacil import config
-from dadofacil.coletores.pni_vacinacao import _existe, _limpo, baixar, codigo6, linhas_do_zip, meses_recentes
+from dadofacil.coletores.pni_vacinacao import _existe, _limpo, baixar, codigo6, meses_recentes
 
 log = logging.getLogger(__name__)
 
@@ -127,12 +130,46 @@ def posicoes(cabecalho: list[str]) -> dict[str, int]:
     return achadas
 
 
+def linhas_do_zip(caminho: Path):
+    """(cabeçalho, iterador de linhas) do maior .csv do .zip.
+
+    No arquivo do INSS o cabeçalho vem separado por vírgula e as linhas por ponto e vírgula (com vírgula
+    decimal no valor), então o separador de cada parte é descoberto separadamente.
+    """
+    if zipfile.is_zipfile(caminho):
+        zf = zipfile.ZipFile(caminho)
+        membro = max((i for i in zf.infolist() if not i.is_dir()), key=lambda i: i.file_size)
+        bruto = zf.open(membro)
+    else:
+        bruto = open(caminho, "rb")
+    buf = io.BufferedReader(bruto, buffer_size=8 << 20)
+    inicio = buf.peek(1 << 20)[: 1 << 20]
+    try:
+        inicio.decode("utf-8")
+        cod = "utf-8-sig"
+    except UnicodeDecodeError as e:
+        cod = "utf-8-sig" if e.start > len(inicio) - 4 else "latin-1"
+    texto = io.TextIOWrapper(buf, encoding=cod, errors="replace", newline="")
+    primeira = texto.readline()
+    sep_cab = max([";", ",", "\t", "|"], key=primeira.count)
+    cabecalho = [c.strip().strip('"').lower() for c in next(csv.reader([primeira], delimiter=sep_cab))]
+    amostra = inicio.decode(cod, errors="replace").splitlines()[1:6]
+    # nas linhas, a vírgula pode ser decimal: só vale como separador se não houver outro
+    contagem = {s: sum(x.count(s) for x in amostra) for s in [";", "\t", "|"]}
+    sep = max(contagem, key=contagem.get) if any(contagem.values()) else ","
+    return cabecalho, csv.reader(texto, delimiter=sep)
+
+
 def chave_municipio(v: str, uf: str, por_nome: dict[tuple[str, str], str]) -> str | None:
-    """Código de 6 dígitos a partir de um código (6 ou 7 dígitos) ou de nome + UF."""
-    cod = codigo6(v)
+    """Código de 6 dígitos a partir de um código IBGE (6 ou 7 dígitos), de "21541-SP-TATUI" ou de nome + UF."""
+    texto = str(v or "").strip()
+    m = re.match(r"^\d+\s*-\s*([A-Za-z]{2})\s*-\s*(.+)$", texto)  # código do INSS - UF - nome
+    if m:
+        return por_nome.get((m.group(1).upper(), _limpo(m.group(2))))
+    cod = codigo6(texto)
     if cod:
         return cod
-    if re.search(r"[A-Za-z]", str(v or "")):
+    if re.search(r"[A-Za-z]", texto):
         nome = _limpo(re.sub(r"\s*[-/]\s*[A-Z]{2}\s*$", "", str(v)))  # "PORTO VELHO - RO" -> "porto velho"
         return por_nome.get((str(uf or "").strip().upper(), nome))
     return None
@@ -152,6 +189,7 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
     especies = Counter()
     sem_mun = lidas = sem_valor = curtas = 0
     exemplos: list[list[str]] = []
+    nao_achados = Counter()
     soma_valor = 0.0
     cache_g: dict[str, int] = {}
     for lidas, lin in enumerate(leitor, 1):
@@ -167,6 +205,7 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
         cod = chave_municipio(lin[imu], uf, por_nome)
         if cod is None:
             sem_mun += 1
+            nao_achados[lin[imu].strip()] += 1
             continue
         esp = " - ".join(dict.fromkeys(lin[i].strip() for i in ies_todas if lin[i].strip()))
         g = cache_g.get(esp)
@@ -195,6 +234,7 @@ def agregar(cabecalho: list[str], leitor, por_nome: dict[tuple[str, str], str], 
         "sem_valor": sem_valor,
         "linhas_curtas": curtas,  # linhas com menos colunas que o cabeçalho (ignoradas)
         "exemplos": exemplos,
+        "municipios_nao_achados": nao_achados.most_common(30),
         "valor_total": round(soma_valor, 2),
         "especies": [[e, NOMES_GRUPOS[cache_g[e]], q] for e, q in especies.most_common(60)],
         "municipios": {k: [round(x, 2) for x in v] for k, v in por_mun.items()},
@@ -314,6 +354,10 @@ def teste(arquivo: Path | None, censo, n: int = 300_000) -> None:
     print(f"{d['linhas']} linhas lidas; contagem por município de {d['base']}")
     print(f"Sem município reconhecido: {d['sem_municipio']}; sem valor: {d['sem_valor']}")
     print(f"Linhas com menos colunas que o cabeçalho (ignoradas): {d['linhas_curtas']}")
+    if d["municipios_nao_achados"]:
+        print("Municípios não achados no Censo (mais comuns):")
+        for nome, q in d["municipios_nao_achados"][:20]:
+            print(f"  {q:>8}  {nome}")
     print("Primeiras linhas como o coletor leu:")
     for x in d["exemplos"]:
         print(f"  ({len(x)} colunas) {x}")

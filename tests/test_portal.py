@@ -3126,3 +3126,26 @@ def test_inss_formato_2026_credito_e_duas_colunas_especie():
     d = inss.agregar(cab, leitor, {})
     assert d["linhas_curtas"] == 0 and d["valor_total"] == 1518.0
     assert d["especies"][0][0] == "41 - Aposentadoria por Idade" and d["especies"][0][1] == "Aposentadoria por idade"
+
+
+def test_inss_le_arquivo_real_cabecalho_com_virgula_linhas_com_ponto_e_virgula(tmp_path):
+    import zipfile as _zip
+
+    from dadofacil.coletores import inss_beneficios as inss
+
+    linhas = [
+        "despacho,sexo,clientela,tipo_beneficio,uf,meio_pagamento,banco,municipio_pagamento,"
+        "municipio_residencia,credito,ramo_atividade,dt_inicio_validade,especie,especie",
+        "CONCESSAO NORMAL;MASCULINO;URBANA;NORMAL;RONDONIA;CCF - CONTA-CORRENTE;104-CAIXA;"
+        "11111-RO-PORTO VELHO;11111-RO-PORTO VELHO;1.621,00;COMERCIARIO;27/10/2026;021;PENSAO POR MORTE      ",
+        "CONCESSAO NORMAL;FEMININO;RURAL;NORMAL;RONDONIA;CCF - CONTA-CORRENTE;104-CAIXA;"
+        "11111-RO-PORTO VELHO;22222-RO-JI-PARANA;1.518,00;RURAL;27/10/2026;041;APOSENTADORIA POR IDADE",
+    ]
+    zp = tmp_path / "EMITIDOS_202610.zip"
+    with _zip.ZipFile(zp, "w") as z:
+        z.writestr("emitidos.csv", "\n".join(linhas).encode("latin-1"))
+    cab, leitor = inss.linhas_do_zip(zp)
+    censo = {"110020": ("1100205", "Porto Velho", "RO"), "110012": ("1100122", "Ji-Paraná", "RO")}
+    d = inss.agregar(cab, leitor, inss._por_nome(censo))
+    assert d["linhas_curtas"] == 0 and d["sem_municipio"] == 0 and d["valor_total"] == 3139.0
+    assert set(d["municipios"]) == {"110020", "110012"}  # conta pela residência, não pelo pagamento
