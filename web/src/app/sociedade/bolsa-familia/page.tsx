@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
@@ -40,7 +41,11 @@ export default async function PaginaBolsaFamilia() {
           <h2 className="text-2xl font-semibold">Para quem recebe ou quer saber se pode receber</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
             <li>
-              A entrada é pelo Cadastro Único, feito no CRAS ou no posto de cadastro da prefeitura.
+              A entrada é pelo Cadastro Único, feito no{" "}
+              <Link href="/sociedade/assistencia-social/" className="font-semibold text-marca-700 hover:underline">
+                CRAS
+              </Link>{" "}
+              ou no posto de cadastro da prefeitura.
               Mantenha o cadastro atualizado sempre que mudar renda, endereço ou quem mora na casa.
             </li>
             <li>

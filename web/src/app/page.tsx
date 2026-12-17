@@ -38,6 +38,7 @@ import {
   lerMundo,
   lerTransportePublico,
   lerSecas,
+  lerResumoSuas,
   lerModeloBandeira,
   lerModeloCalor,
   lerModeloDengue,
@@ -422,7 +423,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -465,6 +466,7 @@ export default async function Inicio() {
       lerMundo(),
       lerTransportePublico(),
       lerSecas(),
+      lerResumoSuas(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -781,6 +783,32 @@ export default async function Inicio() {
             dataDados: `${bolsaFamilia.mes.slice(5)}/${bolsaFamilia.mes.slice(0, 4)}`,
             brasil: resumoBolsaFamilia("Brasil", bolsaFamilia, null)!,
             porUf: porUf((uf) => resumoBolsaFamilia(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, bolsaFamilia, uf)),
+          },
+        ]
+      : []),
+    ...(suas
+      ? [
+          {
+            href: "/sociedade/assistencia-social/",
+            categoria: "Sociedade",
+            titulo: "Assistência social",
+            icone: "suas" as const,
+            dataDados: `Censo SUAS ${suas.ano}`,
+            brasil: {
+              onde: "Brasil",
+              destaque: `${numero(suas.brasil.cras)} CRAS e ${numero(suas.brasil.creas)} CREAS`,
+              detalhe: "endereço, telefone e o que cada um faz",
+            },
+            porUf: porUf((uf) => {
+              const e = suas.ufs[uf];
+              return e
+                ? {
+                    onde: ESTADOS.find(([s]) => s === uf)?.[1] ?? uf,
+                    destaque: `${numero(e.cras)} CRAS e ${numero(e.creas)} CREAS`,
+                    detalhe: `${numero(e.por_100mil?.cras ?? 0, 1)} CRAS por 100 mil moradores (Brasil: ${numero(suas.brasil.por_100mil?.cras ?? 0, 1)})`,
+                  }
+                : null;
+            }),
           },
         ]
       : []),

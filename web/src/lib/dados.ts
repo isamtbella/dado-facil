@@ -1530,3 +1530,62 @@ export type ResumoInss = {
 };
 export type InssUf = { uf: string; mes: string; municipios: LinhaInss[] };
 export const lerInss = () => ler<ResumoInss>("inss/resumo.json").catch(() => null);
+
+// ---- Assistência social: CRAS, CREAS e Centros POP (Censo SUAS / CadSUAS) ----
+export type TipoSuas = "cras" | "creas" | "centro_pop";
+export type UnidadeSuas = {
+  nome: string;
+  tipo: TipoSuas;
+  endereco: string;
+  bairro: string;
+  referencia: string | null; // ponto de referência
+  cep: string | null;
+  telefone: string | null;
+  email: string | null;
+  horario: string | null; // "5 dias por semana, 8 horas por dia"
+  lat: number | null;
+  lon: number | null;
+  // CRAS
+  cadunico?: boolean; // encaminha para o Cadastro Único
+  beneficios?: string[]; // benefícios eventuais que diz conceder ou entregar
+  familias?: number | null; // capacidade: famílias referenciadas
+  // CREAS
+  regional?: boolean;
+  medidas_socioeducativas?: boolean;
+  // Centro POP
+  refeicao?: boolean;
+  banho?: boolean;
+};
+/** Referência de quantidade para o porte da cidade (CRAS: Res. CIT 4/2005; CREAS: Res. CIT 9/2011). */
+export type RefSuas = { cras: number; creas: number };
+export type MunicipioSuas = {
+  codigo: string;
+  nome: string;
+  pop: number | null;
+  contagem: Partial<Record<TipoSuas, number>>;
+  por_100mil?: Partial<Record<TipoSuas, number>>;
+  porte?: string;
+  ref?: RefSuas;
+};
+export type SuasUf = { uf: string; ano: number; baixado_em: string; municipios: MunicipioSuas[] };
+export type CidadeSuas = {
+  codigo: string;
+  nome: string;
+  uf: string;
+  ano: number;
+  pop?: number | null;
+  porte?: string;
+  ref?: RefSuas;
+  unidades: UnidadeSuas[];
+};
+export type BlocoSuas = Record<TipoSuas, number> & {
+  pop: number | null;
+  por_100mil: Record<TipoSuas, number> | null;
+  municipios: number;
+  municipios_com: Record<TipoSuas, number>;
+  cras_no_minimo_pct: number | null; // % das cidades com o mínimo de CRAS para o porte
+  creas_acima_20mil_pct: number | null; // % das cidades com mais de 20 mil moradores que têm CREAS
+};
+export type ResumoSuas = { fonte: string; ano: number; baixado_em: string; brasil: BlocoSuas; ufs: Record<string, BlocoSuas> };
+/** Volta null enquanto o Censo SUAS ainda não foi baixado (o coletor roda à mão, uma vez por ano). */
+export const lerResumoSuas = () => ler<ResumoSuas>("suas/resumo.json").catch(() => null);

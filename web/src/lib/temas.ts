@@ -36,6 +36,7 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/meio-ambiente/ruas-e-calcadas/", rotulo: "Ruas e calçadas", curto: "Ruas e árvores", grupo: "Meio ambiente" },
   { href: "/saneamento/", rotulo: "Saneamento", grupo: "Meio ambiente" },
   { href: "/sociedade/bolsa-familia/", rotulo: "Bolsa Família", grupo: "Sociedade" },
+  { href: "/sociedade/assistencia-social/", rotulo: "Assistência social (CRAS)", curto: "CRAS e CREAS", grupo: "Sociedade" },
   { href: "/sociedade/aposentadorias/", rotulo: "Aposentadorias e INSS", curto: "Aposentadorias", grupo: "Sociedade" },
   { href: "/sociedade/internet/", rotulo: "Internet e celular", curto: "Internet", grupo: "Sociedade" },
   { href: "/sociedade/seguranca-publica/", rotulo: "Segurança pública", curto: "Segurança", grupo: "Sociedade" },

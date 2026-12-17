@@ -122,6 +122,7 @@ const TEMAS_UF = [
   "secas",
   "seguranca",
   "solar",
+  "suas",
   "ubs",
 ] as const;
 type TemaUf = (typeof TEMAS_UF)[number];
@@ -559,6 +560,37 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         .join("; "),
     });
   }
+  // assistência social: CRAS, CREAS e Centro POP (Censo SUAS), com a referência para o porte da cidade
+  const sua = L("suas");
+  if (sua) {
+    const k = (sua.contagem ?? {}) as Record<string, number>;
+    const ref = sua.ref as { cras: number; creas: number } | undefined;
+    const cras = k.cras ?? 0;
+    const p100 = (sua.por_100mil ?? {}) as Record<string, number>;
+    const ufP100 = d.arquivos.suas?.por_100mil as Record<string, number> | undefined;
+    add("sociedade", {
+      id: "suas",
+      tema: "Assistência social (CRAS)",
+      href: "/sociedade/assistencia-social/",
+      titulo: "CRAS (Centros de Referência de Assistência Social)",
+      valor: numero(cras),
+      detalhe: [
+        `${numero(k.creas ?? 0)} CREAS e ${numero(k.centro_pop ?? 0)} ${k.centro_pop === 1 ? "Centro POP" : "Centros POP"}`,
+        cras && p100.cras != null
+          ? `${numero(p100.cras, 1)} CRAS por 100 mil moradores${ufP100?.cras != null ? ` (estado: ${numero(ufP100.cras, 1)})` : ""}`
+          : null,
+        ref && sua.porte
+          ? `Referência para cidade de ${String(sua.porte)}: ${numero(ref.cras)} CRAS (${cras >= ref.cras ? "dentro" : "abaixo"})${
+              ref.creas ? ` e ${numero(ref.creas)} CREAS (${(k.creas ?? 0) >= ref.creas ? "dentro" : "abaixo"})` : ""
+            }`
+          : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      curto: `${numero(cras)} CRAS de assistência social`,
+    });
+  }
+
   // cinemas (ANCINE) e equipamentos culturais declarados pela prefeitura (MUNIC 2021)
   const cul = L("cultura");
   if (cul) {

@@ -165,6 +165,14 @@ TEMAS: list[Tema] = [
         "Dinheiro público", "gastos/resumo.json", _anual("exercicio", (5, 15), 1), 30, _cmd("siconfi_gastos", "gastos")
     ),
     Tema("Progresso social (IPS)", "ips/resumo.json", _anual("edicao", (6, 15), 0), 30, _cmd("ips_brasil", "ips")),
+    # Censo SUAS do ano V sai no GitHub do MDS ao longo do ano V + 1 (o de 2024 saiu em 2025-2026)
+    Tema(
+        "Assistência social (Censo SUAS)",
+        "suas/resumo.json",
+        _anual("ano", (12, 31), 1),
+        90,
+        _cmd("censo_suas", "suas"),
+    ),
     Tema(
         "Escolas (Censo Escolar)",
         "educacao/resumo.json",

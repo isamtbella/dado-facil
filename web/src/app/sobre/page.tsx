@@ -36,6 +36,7 @@ import {
   lerMundo,
   lerTransportePublico,
   lerSecas,
+  lerResumoSuas,
   lerResumoSaneamento,
   lerSituacao,
   lerTarifas,
@@ -62,7 +63,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -102,6 +103,7 @@ export default async function Sobre() {
       lerMundo(),
       lerTransportePublico(),
       lerSecas(),
+      lerResumoSuas(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -303,6 +305,19 @@ export default async function Sobre() {
             dados: `${bolsaFamilia.mes.slice(5)}/${bolsaFamilia.mes.slice(0, 4)}`,
             modulo: "bolsaFamilia",
             fixo: "Mensal, coleta manual",
+          },
+        ]
+      : []),
+    ...(suas
+      ? [
+          {
+            tema: "Assistência social (CRAS, CREAS, Centro POP)",
+            href: "/sociedade/assistencia-social/",
+            fonte: "MDS, Censo SUAS (Dados Gerais; endereços do CadSUAS)",
+            ritmo: "anual",
+            dados: `Censo ${suas.ano}, baixado em ${dataBR(suas.baixado_em)}`,
+            modulo: "suas",
+            fixo: "Anual, coleta manual",
           },
         ]
       : []),

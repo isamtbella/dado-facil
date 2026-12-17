@@ -462,6 +462,38 @@ def montar(destino: Path) -> dict | None:
                 nota="Micro e minigeração distribuída registrada nas distribuidoras.",
             )
         )
+    sua = _ler(destino, "suas/resumo.json")
+    if sua:
+        p100 = lambda t: {uf: (b.get("por_100mil") or {}).get(t) for uf, b in sua.get("ufs", {}).items()}  # noqa: E731
+        for id_, rotulo, unidade, valores, casas, posicao, nota in (
+            ("cras", "CRAS por 100 mil moradores", "por 100 mil", p100("cras"), 1,
+             "com mais CRAS por morador", "Centros de Referência de Assistência Social, a porta de entrada do SUAS."),
+            ("creas", "CREAS por 100 mil moradores", "por 100 mil", p100("creas"), 2,
+             "com mais CREAS por morador", "Atendem famílias e pessoas com direitos violados."),
+            ("cras_minimo", "Cidades com o número mínimo de CRAS para o porte", "%",
+             {uf: b.get("cras_no_minimo_pct") for uf, b in sua.get("ufs", {}).items()}, 0,
+             "com mais cidades no mínimo de CRAS",
+             "Referência da Resolução CIT 4/2005: 1 CRAS até 50 mil moradores, 2 até 100 mil, 4 até 900 mil, 8 acima."),
+            ("creas_20mil", "Cidades com mais de 20 mil moradores que têm CREAS", "%",
+             {uf: b.get("creas_acima_20mil_pct") for uf, b in sua.get("ufs", {}).items()}, 0,
+             "com mais cidades médias e grandes com CREAS", "Referência da Resolução CIT 9/2011."),
+        ):  # fmt: skip
+            itens.append(
+                indicador(
+                    id_,
+                    "Sociedade",
+                    "Assistência social",
+                    rotulo,
+                    unidade,
+                    "desc",
+                    posicao,
+                    "/sociedade/assistencia-social/",
+                    f"Censo SUAS {sua.get('ano')}",
+                    valores,
+                    casas=casas,
+                    nota=nota,
+                )
+            )
     cul = _ler(destino, "cultura/resumo.json")
     if cul:
         for id_, rotulo, unidade, campo, casas, posicao in (

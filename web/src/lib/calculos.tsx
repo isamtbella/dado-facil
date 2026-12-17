@@ -739,6 +739,32 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  suas: {
+    fonte:
+      "Censo SUAS, do Ministério do Desenvolvimento e Assistência Social (MDS/SAGICAD), arquivos de Dados Gerais de CRAS, CREAS e Centro POP publicados no GitHub do MDS (Sagicad-MDS). A identificação das unidades vem do CadSUAS. População: Censo 2022 do IBGE.",
+    itens: [
+      {
+        titulo: "Quais unidades entram",
+        texto:
+          "Todas as que responderam ao Censo SUAS do ano: na prática, quase todas as que funcionam. CREAS regionais mantidos pelo estado entram na cidade onde ficam. Abrigos, centros-dia e outras unidades da assistência social ficam de fora.",
+      },
+      {
+        titulo: "Por 100 mil moradores",
+        texto:
+          "Número de unidades dividido pela população do Censo 2022, vezes 100 mil. Cidades pequenas têm números altos com um só CRAS: por isso a lista de cidades do estado mostra só as com mais de 20 mil moradores.",
+      },
+      {
+        titulo: "Referência para o porte",
+        texto:
+          "CRAS: mínimo de 1 até 50 mil moradores, 2 de 50 a 100 mil, 4 de 100 a 900 mil e 8 acima de 900 mil (NOB-SUAS, Resolução CIT 4/2005). CREAS: 1 nas cidades com mais de 20 mil moradores e 1 a cada 200 mil nas de mais de 100 mil (Resolução CIT 9/2011). Abaixo da referência não quer dizer ilegal: são parâmetros de planejamento.",
+      },
+      {
+        titulo: "Endereço e mapa",
+        texto:
+          "Nome, endereço, telefone, e-mail e horário como a unidade informou. No arquivo do MDS a latitude e a longitude vêm sem a vírgula decimal; o Dado Fácil põe a vírgula onde o ponto cai perto das unidades de saúde da mesma cidade (CNES). Sem como conferir, o mapa busca pelo endereço.",
+      },
+    ],
+  },
   ubs: {
     fonte:
       "Relação dos estabelecimentos do CNES (Cadastro Nacional de Estabelecimentos de Saúde), publicada no OpenDataSUS.",

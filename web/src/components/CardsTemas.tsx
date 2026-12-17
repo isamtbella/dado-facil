@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Briefcase, BusFront, BedDouble, Bug, Car, CircleDollarSign, CloudRain, Droplets, CarFront, Flame, Fuel, Gauge, Globe, HandCoins, GraduationCap, House, Pill, Plane, Receipt, Shield, Ship, ShoppingBasket, Stethoscope, Thermometer, TreeDeciduous, Sun, Syringe, Wifi, Accessibility, Coins, Landmark, Trees, Wallet, Waves, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, BusFront, BedDouble, Bug, Car, CircleDollarSign, CloudRain, Droplets, CarFront, Flame, Fuel, Gauge, Globe, HandCoins, HandHeart, GraduationCap, House, Pill, Plane, Receipt, Shield, Ship, ShoppingBasket, Stethoscope, Thermometer, TreeDeciduous, Sun, Syringe, Wifi, Accessibility, Coins, Landmark, Trees, Wallet, Waves, Zap } from "lucide-react";
 import { useUfPreferida } from "@/lib/estado";
 import { GRUPOS, grupoTema } from "@/lib/temas";
 
@@ -25,6 +25,7 @@ export type CardTema = {
     | "saneamento"
     | "farmacia"
     | "ubs"
+    | "suas"
     | "economia"
     | "desastres"
     | "rios"
@@ -82,6 +83,7 @@ const ICONES = {
   solar: Sun,
   internet: Wifi,
   bolsaFamilia: HandCoins,
+  suas: HandHeart,
   frota: CarFront,
   vacinacao: Syringe,
   ips: Gauge,
