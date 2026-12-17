@@ -488,6 +488,30 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         .join("; "),
     });
   }
+  // cultura e esporte e lazer: funções 13 e 27 das contas anuais da prefeitura (tema Dinheiro público)
+  if (gas && num(gas.pop)) {
+    const porHab = (l: Linha, f: string) => {
+      const p = num(l.pop);
+      return p ? (((l.funcoes ?? {}) as Record<string, number>)[f] ?? 0) / p : null;
+    };
+    const cultura = porHab(gas, "13")!;
+    const esporte = porHab(gas, "27")!;
+    add("sociedade", {
+      id: "cultura",
+      tema: "Dinheiro público",
+      href: "/sociedade/dinheiro-publico/",
+      titulo: `Gasto da prefeitura com cultura por morador em ${d.arquivos.gastos!.exercicio}`,
+      valor: reais(cultura),
+      detalhe: [
+        cultura === 0 ? "A prefeitura não declarou gasto com cultura no ano" : null,
+        `com esporte e lazer: ${reais(esporte)} por morador`,
+        cultura > 0 ? textoPosicao(posicao(d.linhas.gastos, cultura, (l) => porHab(l, "13")), "gasto", uf, false) : null,
+      ]
+        .filter(Boolean)
+        .join("; ")
+        .replace(/^./, (c) => c.toUpperCase()),
+    });
+  }
   const pcd = L("pcd");
   if (pcd && num(pcd.pct) != null) {
     add("sociedade", {
