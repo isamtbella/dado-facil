@@ -3276,24 +3276,24 @@ def test_nomes_publicados_sem_cpf():
     assert sem_cpf(None) is None
 
 
-def test_fpm_codigos_linhas_e_media_de_12_meses():
+def test_fpm_siconfi_periodos_e_total_de_12_meses(tmp_path, monkeypatch):
+    from datetime import date as _d
+
     from dadofacil.coletores import tesouro_fpm as fpm
 
-    estados = fpm.codigos_estados([{"codigo": 22, "nome": "Rondônia"}, {"codigo": 25, "nome": "São Paulo"}])
-    assert estados == {"RO": "22", "SP": "25"}
-    tipos = fpm.codigos_fpm([{"codigo": 1, "nome": "FPM"}, {"codigo": 2, "nome": "FPE"},
-                             {"codigo": 3, "nome": "FPM 1% (julho)"}, {"codigo": 4, "nome": "AJUSTE FPM"}])  # fmt: skip
-    assert tipos == ["1", "3"]
-    linhas = []
-    for a, m in [(2025, m) for m in range(11, 13)] + [(2026, m) for m in range(1, 12)]:
-        bruto = [{"co_ibge": "1100205", "municipio": "Porto Velho", "mes": m, "ano": a, "valor": "1000.0"},
-                 {"CO_IBGE": 1100015.0, "MUNICIPIO": "Alta Floresta D'Oeste", "MES": f"{m:02d}",
-                  "VALOR": 120}]  # fmt: skip
-        linhas += fpm.ler_linhas(bruto, a)
-    assert linhas[1] == ("1100015", "Alta Floresta D'Oeste", "2025-11", 120.0)
-    # mês pedido sem o campo mês na linha
-    assert fpm.ler_linhas([{"co_ibge": "1100205", "valor": 5}], 2026, 3) == [("1100205", "", "2026-03", 5.0)]
-    resumo, arquivos = fpm.montar({"RO": linhas})
-    assert (resumo["de"], resumo["ate"]) == ("2025-12", "2026-11")  # os 12 meses mais recentes
-    pvh = next(m for m in arquivos["RO"]["municipios"] if m["codigo"] == "1100205")
-    assert pvh == {"codigo": "1100205", "nome": "Porto Velho", "fpm_12m": 12000, "fpm_mes": 1000}
+    assert fpm.periodos(_d(2026, 12, 17)) == [(2026, 5), (2026, 4), (2026, 3)]
+    assert fpm.periodos(_d(2027, 2, 10)) == [(2026, 6), (2026, 5), (2026, 4)]
+    assert fpm.periodos(_d(2027, 4, 1)) == [(2027, 1), (2026, 6), (2026, 5)]
+    itens = [
+        {"coluna": "<MR>", "conta": "Cota-Parte do FPM", "valor": 900},
+        {"coluna": "TOTAL (ÚLTIMOS 12 MESES)", "conta": "Cota-Parte do FPM", "valor": 12000},
+        {"coluna": "TOTAL (ÚLTIMOS 12 MESES)", "conta": "Cota-Parte do FPM - 1% julho", "valor": 500},
+        {"coluna": "TOTAL (ÚLTIMOS 12 MESES)", "conta": "Cota-Parte do FPE", "valor": 99999},
+    ]
+    assert fpm.fpm_12_meses(itens) == 12000 and fpm.fpm_12_meses([]) is None
+    # a prefeitura que não entregou o 5º bimestre usa o 4º
+    monkeypatch.setattr(fpm, "consultar", lambda ente, ano, b: itens if b == 4 else [])
+    assert fpm.do_municipio(1100205, _d(2026, 12, 17)) == (12000, "2026-08")
+    resumo, arquivos = fpm.montar({"1100205": {"nome": "Porto Velho", "uf": "RO", "fpm_12m": 12000.0,
+                                               "ate": "2026-10"}})  # fmt: skip
+    assert arquivos["RO"]["municipios"][0]["fpm_mes"] == 1000 and resumo["ate"] == "2026-10"
