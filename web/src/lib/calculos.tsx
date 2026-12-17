@@ -232,7 +232,7 @@ export const CALCULOS: Record<string, Tema> = {
       {
         titulo: "Quais estações",
         texto:
-          "Em cada estado, até 4 estações de rio que medem sozinhas e estão funcionando: primeiro a da capital (a de histórico mais longo, se houver mais de uma), depois as dos rios com maior área de drenagem, uma por cidade.",
+          "Em cada estado, até 6 estações de rio que medem sozinhas e estão funcionando: primeiro a da capital (a de histórico mais longo, se houver mais de uma), depois as das cidades com mais moradores (Censo 2022), uma por cidade; numa mesma cidade, a do rio com maior área de drenagem. Algumas estações pedidas por leitores entram sempre, como a do rio Machado em Ji-Paraná (RO).",
       },
       {
         titulo: "Nível de hoje",

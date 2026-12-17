@@ -1,7 +1,8 @@
 """Nível dos rios: HidroWebService da ANA (Agência Nacional de Águas e Saneamento Básico).
 
-Para cada estado, escolhemos até 4 estações de rio com envio automático (telemétricas) em funcionamento:
-as da capital primeiro, depois as dos maiores rios. De cada uma vêm:
+Para cada estado, escolhemos até 6 estações de rio com envio automático (telemétricas) em funcionamento:
+a da capital primeiro, depois as das cidades com mais moradores (Censo 2022), uma por cidade; sem a
+população, as dos maiores rios. De cada uma vêm:
 - o nível dos últimos 30 dias, medido a cada 15 minutos (série telemétrica "adotada"), virando média do dia;
 - o histórico diário dos últimos 10 anos (série de cotas), para saber o que é normal em cada época do ano.
   A API entrega no máximo 366 dias por pedido; os anos fechados ficam em data/cache/rios e não são baixados
@@ -61,9 +62,9 @@ ANO_INICIO = 1990  # para recordes e grandes cheias e secas, o histórico vai at
 MAX_ANOS_ANTIGOS = 4  # anos antigos baixados por estação a cada execução (os fechados ficam em cache)
 MAX_MESES_TELEMETRIA = 12  # meses de telemetria antiga por estação a cada execução
 MIN_DIAS_CONVENCIONAL = 365  # nos 3 últimos anos fechados; abaixo disso a estação é "só automática"
-POR_UF = 4
+POR_UF = 6
 # Estações que entram sempre, além das escolhidas automaticamente (pedidos de leitores).
-# RO: rio Machado (Ji-Paraná) em Ji-Paraná, segunda maior cidade do estado.
+# RO: rio Machado (Ji-Paraná) em Ji-Paraná; entra mesmo que a estação não seja automática.
 EXTRAS = {"RO": (15560000,)}
 COLUNAS_ESTACOES = ["codigo", "uf", "estacao", "rio", "municipio", "capital", "area", "latitude", "longitude", "ordem"]
 COLUNAS_NIVEIS = ["codigo", "data", "cota", "fonte"]
@@ -261,9 +262,26 @@ def inicio_estacao(e: dict, campos: tuple[str, ...] | None = None) -> str:
     return min(datas) if datas else "9999"
 
 
-def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> list[dict]:
-    """Estações de rio com envio automático (telemétricas) em funcionamento: as da capital primeiro,
-    depois as de rios maiores (maior área de drenagem), sem repetir cidade."""
+def _chave_cidade(nome) -> str:
+    """Nome da cidade sem acento, espaço, hífen nem apóstrofo (a ANA e o IBGE escrevem diferente)."""
+    return "".join(c for c in _sem_acento(nome) if c.isalnum())
+
+
+def populacao_cidades(uf: str) -> dict[str, int]:
+    """Moradores por cidade do estado (Censo 2022), do arquivo já publicado de saneamento."""
+    arq = config.PUBLICADO_DIR / "saneamento" / "uf" / f"{uf}.json"
+    if not arq.exists():
+        return {}
+    municipios = json.loads(arq.read_text(encoding="utf-8")).get("municipios", [])
+    return {_chave_cidade(m["nome"]): int(m["pop"]) for m in municipios if m.get("pop")}
+
+
+def escolher_estacoes(
+    inventario: list[dict], uf: str, maximo: int = POR_UF, populacao: dict[str, int] | None = None
+) -> list[dict]:
+    """Estações de rio com envio automático (telemétricas) em funcionamento: a da capital primeiro,
+    depois as das cidades com mais moradores, sem repetir cidade. Empate ou sem população: maior rio."""
+    populacao = populacao or {}
     candidatas = [
         e for e in inventario
         if str(e.get("Tipo_Estacao", "")).lower().startswith("fluvio")
@@ -272,11 +290,13 @@ def escolher_estacoes(inventario: list[dict], uf: str, maximo: int = POR_UF) -> 
     capital = CAPITAIS.get(uf, "")
     inicio = inicio_estacao
 
-    # na capital, a estação com histórico mais longo (é a de referência da cidade); fora dela, os maiores rios
+    # na capital, a estação com histórico mais longo (é a de referência da cidade); fora dela, as cidades
+    # maiores e, dentro da mesma cidade, o maior rio
     candidatas.sort(
         key=lambda e: (
             _sem_acento(e.get("Municipio_Nome")) != capital,
             inicio(e) if _sem_acento(e.get("Municipio_Nome")) == capital else "",
+            -populacao.get(_chave_cidade(e.get("Municipio_Nome")), 0),
             -_numero(e.get("Area_Drenagem")),
         )
     )
@@ -442,7 +462,7 @@ def _estacoes_da_uf(cliente: ClienteANA, uf: str, pasta: Path) -> tuple[list[dic
     """Estações escolhidas do estado; se o inventário falhar, usa a última escolha guardada."""
     cache = pasta / f"estacoes_{uf}.json"
     try:
-        escolhidas = escolher_estacoes(cliente.inventario(uf), uf)
+        escolhidas = escolher_estacoes(cliente.inventario(uf), uf, populacao=populacao_cidades(uf))
     except ErroANA as e:
         if not isinstance(e, ANAForaDoAr):
             log.warning("ANA: inventário de %s falhou: %s", uf, e)

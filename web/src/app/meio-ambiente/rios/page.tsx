@@ -87,9 +87,9 @@ export default async function PaginaRios() {
               15 minutos, e mandam os dados pela internet.
             </p>
             <p>
-              Em cada estado aparecem até 4 estações: a da capital primeiro e
-              depois as dos maiores rios. O normal vem dos últimos 10 anos de
-              medição da mesma estação.
+              Em cada estado aparecem até 6 estações: a da capital primeiro e
+              depois as das cidades com mais moradores, uma por cidade. O normal
+              vem dos últimos 10 anos de medição da mesma estação.
             </p>
           </div>
           <a

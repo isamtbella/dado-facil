@@ -1664,6 +1664,25 @@ def test_ana_escolhe_estacao_da_capital_com_historico_mais_longo():
     assert escolhidas == ["15400000", "15318000", "15250001"]  # uma por cidade
 
 
+def test_ana_prioriza_cidades_com_mais_moradores():
+    from dadofacil.coletores import ana_rios
+
+    def est(codigo, cidade, area):
+        return {"codigoestacao": codigo, "Municipio_Nome": cidade, "Area_Drenagem": area,
+                "Tipo_Estacao": "Fluviometrica", "Tipo_Estacao_Telemetrica": "1", "Operando": "1"}  # fmt: skip
+
+    inventario = [
+        est("15400000", "PORTO VELHO", "988997"),
+        est("15318000", "NOVA MAMORÉ", "834000"),
+        est("15560001", "JI-PARANÁ", "32800"),
+        est("9", "ALTA FLORESTA DOESTE", "1000"),
+    ]
+    pop = {"PORTOVELHO": 460000, "JIPARANA": 124000, "NOVAMAMORE": 25000, "ALTAFLORESTADOESTE": 21000}
+    escolhidas = [e["codigoestacao"] for e in ana_rios.escolher_estacoes(inventario, "RO", 3, pop)]
+    assert escolhidas == ["15400000", "15560001", "15318000"]  # capital, depois a maior cidade
+    assert ana_rios._chave_cidade("Alta Floresta D'Oeste") == "ALTAFLORESTADOESTE"
+
+
 def test_ana_inclui_estacao_extra_do_estado():
     from dadofacil.coletores import ana_rios
 
@@ -1673,8 +1692,8 @@ def test_ana_inclui_estacao_extra_do_estado():
 
     inventario = [est(str(i), f"CIDADE {i}", str(1000000 - i)) for i in range(5)]
     inventario.append(est("15560000", "JI-PARANÁ", "32800", telemetrica="0"))
-    escolhidas = [e["codigoestacao"] for e in ana_rios.escolher_estacoes(inventario, "RO")]
-    assert len(escolhidas) == 5 and escolhidas[-1] == "15560000"  # rio Machado entra além das 4
+    escolhidas = [e["codigoestacao"] for e in ana_rios.escolher_estacoes(inventario, "RO", 4)]
+    assert len(escolhidas) == 5 and escolhidas[-1] == "15560000"  # rio Machado entra além do máximo
 
 
 def test_rios_estacao_nova_sem_anos_para_o_normal():
