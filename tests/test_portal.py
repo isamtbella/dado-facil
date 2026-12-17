@@ -2899,6 +2899,27 @@ def test_banco_mundial_cache_por_pagina(tmp_path, monkeypatch):
     assert not list(tmp_path.glob("ERRO*"))  # resposta de erro não fica no cache
 
 
+def test_banco_mundial_pede_em_grupos(tmp_path, monkeypatch):
+    from dadofacil.coletores import banco_mundial as bm
+
+    pedidos = []
+
+    def falso(url, **_):
+        pedidos.append(url)
+        grupo = url.split("/country/", 1)[1].split("/", 1)[0].split(";")
+        meta = {"page": 1, "pages": 1, "per_page": bm.POR_PAGINA, "total": len(grupo), "lastupdated": "2026-12-03"}
+        return json.dumps([meta, [{"countryiso3code": c, "date": "2023", "value": 70} for c in grupo]]).encode()
+
+    monkeypatch.setattr(bm, "CACHE", tmp_path)
+    monkeypatch.setattr(bm, "PAUSA", 0)
+    monkeypatch.setattr(bm, "GRUPO", 2)
+    monkeypatch.setattr(bm, "abrir_insistindo", falso)
+    _, itens = bm.baixar_por_grupos("SP.DYN.LE00.IN", ["ARG", "BRA", "CHL", "WLD", "LCN"], novo=False)
+    assert len(pedidos) == 3 and "/country/ARG;BRA/indicator/SP.DYN.LE00.IN" in pedidos[0]
+    assert bm.tem_brasil(itens) and len(itens) == 5
+    assert not bm.tem_brasil([{"countryiso3code": "ARG"}])
+
+
 def test_transporte_passagem_acumula_meses():
     from dadofacil.coletores import transporte_publico as tp
 

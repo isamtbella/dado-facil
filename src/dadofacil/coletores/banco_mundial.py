@@ -168,6 +168,26 @@ def baixar_tudo(url: str, nome: str, novo: bool) -> tuple[dict, list[dict]]:
     return meta, itens
 
 
+GRUPO = 60  # países por pedido quando a lista "all" vem cortada
+
+
+def baixar_por_grupos(id_ind: str, codigos: list[str], novo: bool) -> tuple[dict, list[dict]]:
+    """Mesmo indicador pedido em grupos de países (country/BRA;ARG;.../indicator/...). Serve quando a resposta
+    de country/all vem cortada: a API às vezes informa menos páginas do que tem (ex.: SP.DYN.LE00.IN em dez/2026,
+    4 páginas em vez de ~17), e aí o Brasil e boa parte dos países não vêm."""
+    metas, itens = [], []
+    for n, i in enumerate(range(0, len(codigos), GRUPO), start=1):
+        grupo = ";".join(codigos[i : i + GRUPO])
+        meta, parte = baixar_tudo(f"{API}/country/{grupo}/indicator/{id_ind}?format=json", f"{id_ind}_g{n}", novo)
+        metas.append(meta)
+        itens += parte
+    return (metas[0] if metas else {}), itens
+
+
+def tem_brasil(itens: list[dict]) -> bool:
+    return any(str(r.get("countryiso3code") or "").upper() == "BRA" for r in itens)
+
+
 def montar(paises: dict[str, dict], series: dict[str, dict[str, list]], atualizado: str | None):
     """(resumo, {ISO3: série}) a partir dos países e de {chave do indicador: {ISO3: [[ano, valor]]}}."""
     indicadores = [i for i in INDICADORES if series.get(i["chave"])]
@@ -235,9 +255,17 @@ if __name__ == "__main__":
         except Exception as e:  # um indicador fora do ar não derruba os outros
             log.warning("%s (%s): %s; fica de fora", ind["nome"], ind["id"], e)
             continue
-        # resposta incompleta (a API às vezes informa menos páginas do que tem): sem nenhuma linha do Brasil, o
-        # cache desse indicador é apagado e ele fica de fora até a próxima execução baixar tudo de novo
-        if not any(str(r.get("countryiso3code") or "").upper() == "BRA" for r in itens):
+        # resposta incompleta (a API às vezes informa menos páginas do que tem): pede de novo em grupos de países;
+        # se nem assim vier o Brasil, o cache desse indicador é apagado e ele fica de fora até a próxima execução
+        if not tem_brasil(itens):
+            log.info("%s (%s): resposta de 'all' sem o Brasil (%s registros); pedindo em grupos de %s países",
+                     ind["nome"], ind["id"], len(itens), GRUPO)  # fmt: skip
+            try:
+                meta, itens = baixar_por_grupos(ind["id"], sorted(paises) + list(AGREGADOS), args.novo)
+            except Exception as e:
+                log.warning("%s (%s) em grupos: %s", ind["nome"], ind["id"], e)
+                itens = []
+        if not tem_brasil(itens):
             for velho in CACHE.glob(f"{ind['id']}_*.json"):
                 velho.unlink()
             log.warning(
