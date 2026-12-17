@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Code, Copy, Download, Share2, X } from "lucide-react";
+import { ArrowLeftRight, Check, Code, Copy, Download, Share2, X } from "lucide-react";
 import type { PerfilCidade } from "@/lib/cidades";
 
 /** Só o que os botões usam (o resto da página já está no HTML; não precisa ir duas vezes). */
@@ -61,6 +61,13 @@ export function AcoesCidade({ perfil }: { perfil: PerfilAcoes }) {
         <Share2 size={20} aria-hidden="true" />
         Cartão para compartilhar
       </button>
+      <a
+        href={`/comparar/cidades/?a=${perfil.caminho.split("/").filter(Boolean).slice(1).join("/")}`}
+        className={`${secundario} no-underline`}
+      >
+        <ArrowLeftRight size={20} aria-hidden="true" />
+        Comparar com outra cidade
+      </a>
       <button type="button" onClick={() => incorporar.current?.showModal()} className={secundario}>
         <Code size={20} aria-hidden="true" />
         Incorporar no seu site

@@ -20,6 +20,7 @@ const OUTRAS = [
   "/laboratorio/cidades/",
   "/laboratorio/acidentes/",
   "/comparar/",
+  "/comparar/cidades/",
   "/cidade/",
   "/o-que-mudou/",
   "/pergunte/",

@@ -26,12 +26,25 @@ const carregar = () => {
   return promessa;
 };
 
-/** Campo "Sua cidade": acha qualquer um dos 5.570 municípios pelo nome e abre a página dele. */
-export function BuscaCidade({ titulo = "Sua cidade", compacta = false }: { titulo?: string; compacta?: boolean }) {
+/**
+ * Campo "Sua cidade": acha qualquer um dos 5.570 municípios pelo nome e abre a página dele.
+ * Com `aoEscolher`, em vez de abrir a página, avisa quem usa o campo (comparar cidades).
+ */
+export function BuscaCidade({
+  titulo = "Sua cidade",
+  compacta = false,
+  inicial = "",
+  aoEscolher,
+}: {
+  titulo?: string;
+  compacta?: boolean;
+  inicial?: string;
+  aoEscolher?: (caminho: string) => void;
+}) {
   const id = useId();
   const router = useRouter();
   const [lista, setLista] = useState<Item[] | null>(null);
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(inicial);
   const [aberta, setAberta] = useState(false);
   const [ativo, setAtivo] = useState(0);
   const [ufPreferida, setUfPreferida] = useState<string | null>(null);
@@ -74,7 +87,8 @@ export function BuscaCidade({ titulo = "Sua cidade", compacta = false }: { titul
   const ir = (it: Item) => {
     setAberta(false);
     setTexto(it[0]);
-    router.push(it[2]);
+    if (aoEscolher) aoEscolher(it[2]);
+    else router.push(it[2]);
   };
 
   const preparar = () => {

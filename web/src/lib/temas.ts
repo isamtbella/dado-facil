@@ -69,6 +69,7 @@ export function nomePagina(caminho: string): string {
     { href: "/laboratorio/queimadas/", rotulo: "Laboratório: queimadas" },
     { href: "/laboratorio/atraso-de-voos/", rotulo: "Laboratório: atraso de voos" },
     { href: "/laboratorio/", rotulo: "Laboratório" },
+    { href: "/comparar/cidades/", rotulo: "Compare cidades" },
     { href: "/comparar/", rotulo: "Compare estados" },
     { href: "/cidade/", rotulo: "Sua cidade" },
     { href: "/o-que-mudou/", rotulo: "O que mudou este mês" },

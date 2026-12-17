@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PainelComparar } from "@/components/comparar/PainelComparar";
 import { lerComparacao } from "@/lib/dados";
 
@@ -19,6 +20,12 @@ export default async function PaginaComparar() {
           Escolha dois estados e veja, tema por tema, onde cada um fica entre os
           27. Os dados são os mesmos das páginas de cada tema.
         </p>
+        <Link
+          href="/comparar/cidades/"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-marca-700 bg-white px-4 py-2 text-base font-semibold text-marca-800 no-underline hover:bg-marca-50"
+        >
+          Comparar duas cidades →
+        </Link>
       </header>
 
       {dados ? (
