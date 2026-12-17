@@ -54,6 +54,27 @@ function valor(i: IndicadorComparacao, uf: string) {
         : n;
 }
 
+function Regua({ i, uf }: { i: IndicadorComparacao; uf: string }) {
+  const r = i.regua;
+  const v = i.valores[uf];
+  if (!r || v == null) return null;
+  const frente =
+    r.max == null
+      ? v >= r.min
+        ? "alcança a meta"
+        : `faltam ${numero(r.min - v, 0)} pontos`
+      : v < r.min
+        ? "abaixo da referência"
+        : v > r.max
+          ? "acima da referência"
+          : "dentro da referência";
+  return (
+    <span className="block text-sm text-suave" title={r.texto}>
+      {frente}
+    </span>
+  );
+}
+
 function Posicao({ i, uf }: { i: IndicadorComparacao; uf: string }) {
   const p = i.ranking.indexOf(uf);
   if (p < 0) return <span className="text-sm text-suave">sem dado</span>;
@@ -111,7 +132,8 @@ function Ranking({
       </ol>
       <p className="mt-3 text-sm text-suave">
         {i.unidade} · {i.referencia}
-        {i.nota ? ` · ${i.nota}` : ""} ·{" "}
+        {i.nota ? ` · ${i.nota}` : ""}
+        {i.regua ? ` · ${i.regua.texto}` : ""} ·{" "}
         <Link
           href={i.href}
           className="font-semibold text-marca-700 hover:underline"
@@ -261,6 +283,7 @@ export function PainelComparar({ dados }: { dados: ComparacaoEstados }) {
                               {valor(i, uf)}
                             </span>
                             <Posicao i={i} uf={uf} />
+                            <Regua i={i} uf={uf} />
                           </td>
                         ))}
                       </tr>
@@ -310,6 +333,7 @@ export function PainelComparar({ dados }: { dados: ComparacaoEstados }) {
                           {valor(i, uf)}
                         </span>
                         <Posicao i={i} uf={uf} />
+                        <Regua i={i} uf={uf} />
                       </div>
                     ))}
                   </div>

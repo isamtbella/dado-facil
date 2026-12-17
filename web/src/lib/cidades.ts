@@ -6,6 +6,14 @@ import path from "node:path";
 import { ESTADOS, CAPITAIS } from "@/lib/estados";
 import { numero } from "@/lib/formato";
 import { nomeClasse } from "@/lib/secas";
+import {
+  faltaParaMeta,
+  frenteFaixa,
+  META_AGUA_2033,
+  META_ESGOTO_2033,
+  REF_LEITOS_POR_MIL,
+  REF_UTI_POR_10MIL,
+} from "@/lib/referencias";
 
 const PASTA = path.join(process.cwd(), "public", "dados");
 const NOMES_UF: Record<string, string> = Object.fromEntries(ESTADOS);
@@ -280,7 +288,15 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
       href: "/saude/leitos/",
       titulo: "Leitos de internação",
       valor: numero(l),
-      detalhe: `${numero(num(lei.leitos_sus))} pelo SUS e ${numero(num(lei.uti))} de UTI${pop ? `; ${numero((1000 * l) / pop, 1)} por mil moradores` : ""}`,
+      detalhe: [
+        `${numero(num(lei.leitos_sus))} pelo SUS e ${numero(num(lei.uti))} de UTI`,
+        pop ? `${numero((1000 * l) / pop, 1)} por mil moradores (${frenteFaixa((1000 * l) / pop, REF_LEITOS_POR_MIL)} de 2,5 a 3)` : null,
+        pop && num(lei.uti) != null
+          ? `UTI: ${numero((10000 * num(lei.uti)!) / pop, 1)} por 10 mil (${frenteFaixa((10000 * num(lei.uti)!) / pop, REF_UTI_POR_10MIL)} de 1 a 3)`
+          : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
     });
   }
   const far = L("farmacia");
@@ -389,14 +405,14 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
   const san = L("saneamento");
   const ind = (san?.total ?? null) as (number | null)[] | null;
   if (ind) {
-    const [agua, , esgoto, lixo] = ind;
+    const [agua, esgotoRede, esgoto, lixo] = ind;
     add("ambiente", {
       id: "saneamento",
       tema: "Saneamento",
       href: "/saneamento/",
       titulo: "Moradores com esgoto em rede ou fossa séptica",
       valor: `${numero(esgoto, 0)}%`,
-      detalhe: `Água da rede: ${numero(agua, 0)}%; lixo coletado: ${numero(lixo, 0)}% (Censo 2022). ${textoPosicao(posicao(d.linhas.saneamento, esgoto, (l) => num((l.total as number[] | undefined)?.[2])), "cobertura", uf) ?? ""}`.trim(),
+      detalhe: `Água da rede: ${numero(agua, 0)}%; lixo coletado: ${numero(lixo, 0)}% (Censo 2022). Meta da lei para 2033: água 99% (${faltaParaMeta(agua, META_AGUA_2033)}) e esgoto 90% (em rede: ${numero(esgotoRede, 0)}%, ${faltaParaMeta(esgotoRede, META_ESGOTO_2033)}). ${textoPosicao(posicao(d.linhas.saneamento, esgoto, (l) => num((l.total as number[] | undefined)?.[2])), "cobertura", uf) ?? ""}`.trim(),
       curto: `${numero(esgoto, 0)}% com esgoto adequado`,
     });
   }

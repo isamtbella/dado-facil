@@ -57,7 +57,10 @@ def _r(v, casas: int = 1):
 def indicador(
     id: str, grupo: str, tema: str, rotulo: str, unidade: str, ordem: str, posicao: str, href: str,
     referencia: str, valores: dict[str, float | None], casas: int = 1, nota: str | None = None,
+    regua: dict | None = None,
 ) -> dict | None:  # fmt: skip
+    """`regua` (opcional): referência oficial {"min", "max" (None = meta mínima), "texto"} para o site dizer
+    se cada estado está abaixo, dentro ou acima."""
     """`posicao` completa "Xº ... de 27" para o 1º lugar do ranking (ex.: "mais cara", "maior")."""
     valores = {uf: _r(v, casas) for uf, v in valores.items() if uf in ESTADOS and v is not None}
     if len(valores) < 10:
@@ -66,7 +69,7 @@ def indicador(
     return {
         "id": id, "grupo": grupo, "tema": tema, "rotulo": rotulo, "unidade": unidade, "casas": casas,
         "posicao": posicao, "href": href, "referencia": referencia, "nota": nota,
-        "valores": valores, "ranking": ranking,
+        "valores": valores, "ranking": ranking, "regua": regua,
     }  # fmt: skip
 
 
@@ -124,6 +127,10 @@ def montar(destino: Path) -> dict | None:
     lei = _ler(destino, "leitos/resumo.json")
     if lei:
         quando = f"cadastro do CNES de {lei['ref'][5:]}/{lei['ref'][:4]}"
+        reguas = {
+            "leitos": {"min": 2.5, "max": 3, "texto": "Referência do Ministério da Saúde: 2,5 a 3 por mil"},
+            "uti": {"min": 1, "max": 3, "texto": "Referência: 1 a 3 por 10 mil (AMIB)"},
+        }
         for id_, rotulo, unidade, campo, posicao in (
             ("leitos", "Leitos de internação por mil moradores", "por mil", "por_mil", "com mais leitos"),
             ("uti", "Leitos de UTI por 10 mil moradores", "por 10 mil", "uti_por_10mil", "com mais leitos de UTI"),
@@ -142,6 +149,7 @@ def montar(destino: Path) -> dict | None:
                     {uf: b.get(campo) for uf, b in lei.get("ufs", {}).items()},
                     casas=2,
                     nota="Leitos que existem no cadastro (públicos e particulares), não os ocupados.",
+                    regua=reguas[id_],
                 )
             )
     farm = _ler(destino, "farmacia/resumo.json")
@@ -356,6 +364,7 @@ def montar(destino: Path) -> dict | None:
                 "/saneamento/",
                 f"Censo {san.get('ano', '')}",
                 san_esgoto,
+                regua={"min": 90, "max": None, "texto": "Meta da lei para 2033: 90% com coleta e tratamento"},
             )
         )
     des = _ler(destino, "desastres/resumo.json")

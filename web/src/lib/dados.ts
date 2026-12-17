@@ -438,6 +438,8 @@ export type IndicadorComparacao = {
   nota: string | null;
   valores: Record<string, number>;
   ranking: string[]; // siglas, do 1º ao último
+  // referência oficial (max null = meta mínima): o site diz abaixo, dentro ou acima
+  regua?: { min: number; max: number | null; texto: string } | null;
 };
 export type ComparacaoEstados = { estados: Record<string, string>; indicadores: IndicadorComparacao[] };
 export const lerComparacao = () => ler<ComparacaoEstados>("comparar/estados.json").catch(() => null);
