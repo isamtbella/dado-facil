@@ -1102,6 +1102,37 @@ export type ResumoPortos = {
 };
 export const lerPortos = () => ler<ResumoPortos>("portos/resumo.json").catch(() => null);
 
+// ---- Comércio exterior por porto e por via (Comex Stat) ----
+export type FluxoComex = { usd: number; t: number };
+export type ParComex = { exp: FluxoComex; imp: FluxoComex };
+export type AlfandegaComex = {
+  urf: string;
+  nome: string;
+  exp_usd: number;
+  imp_usd: number;
+  exp_t: number;
+  imp_t: number;
+  fluvial_pct: number | null;
+};
+export type BlocoComex = {
+  de: string;
+  ate: string;
+  agua: ParComex;
+  por_via: { maritima: ParComex; fluvial: ParComex; outras: ParComex };
+  serie: [string, number, number, number, number][]; // [mês, exp marítima t, exp fluvial t, imp marítima t, imp fluvial t]
+  alfandegas: AlfandegaComex[]; // em ordem alfabética
+};
+export type ComexUf = BlocoComex & { uf: string };
+export type ResumoComex = {
+  fonte: string;
+  baixado_em: string;
+  ano_inicio: number;
+  ate: string;
+  brasil: BlocoComex;
+  ufs: Record<string, { agua: ParComex; alfandegas: number }>;
+};
+export const lerComex = () => ler<ResumoComex>("comex/resumo.json").catch(() => null);
+
 // ---- Leitos de hospital (CNES) ----
 export type BlocoLeitos = {
   leitos: number; // internação (gerais)

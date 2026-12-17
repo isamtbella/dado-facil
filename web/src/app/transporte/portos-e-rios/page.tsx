@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
+import { PainelComex } from "@/components/portos/PainelComex";
 import { PainelPortos } from "@/components/portos/PainelPortos";
 import { CALCULOS } from "@/lib/calculos";
-import { lerPortos } from "@/lib/dados";
+import { lerComex, lerPortos } from "@/lib/dados";
 
 export const metadata: Metadata = {
   title: "Portos e transporte pelos rios: quanta carga passa no seu estado",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaPortos() {
-  const resumo = await lerPortos();
+  const [resumo, comex] = await Promise.all([lerPortos(), lerComex()]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
@@ -37,9 +38,13 @@ export default async function PaginaPortos() {
         <PainelPortos resumo={resumo} />
       ) : (
         <p className="rounded-2xl border border-borda bg-white p-6 text-lg">
-          Os dados desta página estão sendo preparados.
+          {comex
+            ? "A estatística de carga nos portos da ANTAQ está fora do ar desde julho de 2026. Enquanto isso, veja abaixo o comércio com outros países pela água."
+            : "Os dados desta página estão sendo preparados."}
         </p>
       )}
+
+      {comex && <PainelComex resumo={comex} />}
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
@@ -68,6 +73,12 @@ export default async function PaginaPortos() {
               .
             </li>
             <li>
+              No comércio com outros países, a <strong>via</strong> é a de saída
+              ou entrada no Brasil. A soja de Rondônia que desce o Rio Madeira
+              de barcaça e sai do país por Itacoatiara (AM) ou Santarém (PA)
+              conta como via marítima, na alfândega desses portos.
+            </li>
+            <li>
               Só entra a carga. O transporte de passageiros em barcos e balsas
               não tem estatística aberta mensal.
             </li>
@@ -83,6 +94,15 @@ export default async function PaginaPortos() {
               terminais declaram todo mês.
             </p>
             <p>Os meses mais recentes ainda podem ser corrigidos pela ANTAQ.</p>
+            {comex && (
+              <p>
+                <strong>Comex Stat</strong>, do Ministério do Desenvolvimento,
+                Indústria, Comércio e Serviços (MDIC/Secex): exportações e
+                importações por estado, via de transporte e alfândega, em dólar
+                (FOB) e em quilos. Dados até {comex.ate.slice(5, 7)}/
+                {comex.ate.slice(0, 4)}.
+              </p>
+            )}
           </div>
           <a
             href="https://www.gov.br/antaq/pt-br/central-de-conteudos/publicacoes-da-antaq/estatisticos-aquaviarios"
@@ -93,6 +113,16 @@ export default async function PaginaPortos() {
             Estatístico Aquaviário (ANTAQ){" "}
             <ExternalLink size={18} aria-hidden="true" />
           </a>
+          {comex && (
+            <a
+              href="https://comexstat.mdic.gov.br/pt/geral"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center gap-2 font-semibold text-marca-700 hover:underline"
+            >
+              Comex Stat (MDIC) <ExternalLink size={18} aria-hidden="true" />
+            </a>
+          )}
         </article>
       </section>
 

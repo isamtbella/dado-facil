@@ -2920,6 +2920,43 @@ def test_banco_mundial_pede_em_grupos(tmp_path, monkeypatch):
     assert not bm.tem_brasil([{"countryiso3code": "ARG"}])
 
 
+def test_comex_le_consulta_e_monta_sem_ranking(monkeypatch):
+    from dadofacil.coletores import comex_portos as cx
+
+    monkeypatch.setattr(cx, "ANO_INICIO", 2025)
+    vias = cx.tabela_codigos([{"coVia": "01", "noVia": "MARITIMA"}, {"coVia": "02", "noVia": "FLUVIAL"},
+                              {"coVia": "07", "noVia": "RODOVIARIA"}], 2)  # fmt: skip
+    urfs = cx.tabela_codigos([{"id": "0227600", "text": "0227600 - ALF - ITACOATIARA"},
+                              {"id": "0227700", "text": "0227700 - IRF - PORTO VELHO"}], 7)  # fmt: skip
+    assert vias["02"] == "FLUVIAL" and urfs["0227600"] == "ALF - ITACOATIARA"
+    lista = []
+    for m in range(1, 13):
+        lista += [
+            {"year": "2025", "monthNumber": f"{m:02d}", "state": "Rondônia", "via": "MARITIMA",
+             "urf": "0227600 - ALF - ITACOATIARA", "metricFOB": "1000", "metricKG": "2000000"},
+            {"year": "2025", "monthNumber": str(m), "state": "RO", "coVia": "02", "urf": "0227700",
+             "metricFOB": "10", "metricKG": "1000000"},
+            {"year": "2025", "monthNumber": m, "state": "Mato Grosso", "via": "RODOVIARIA",
+             "urf": "0227700", "metricFOB": "5", "metricKG": "500"},
+            {"year": "2025", "monthNumber": m, "state": "Não Declarada", "via": "MARITIMA",
+             "urf": "0227600", "metricFOB": "1", "metricKG": "1000"},
+        ]  # fmt: skip
+    df = cx.ler_consulta(lista, "exp", vias, urfs)
+    assert set(df["via"]) == {"01", "02", "07"} and set(df["uf"]) == {"RO", "MT", ""}
+    assert set(df["urf"]) == {"0227600", "0227700"}
+    # importação até novembro: o último mês é o que tem os dois fluxos
+    imp = cx.ler_consulta(lista, "imp", vias, urfs)
+    assert cx.meses_completos(pd.concat([df, imp[imp["mes"] < "2025-12"]]))[-1] == "2025-11"
+    resumo, por_uf = cx.montar(pd.concat([df, imp]), urfs)
+    assert resumo["ate"] == "2025-12" and set(por_uf) == {"RO", "MT"}
+    ro = por_uf["RO"]
+    assert ro["agua"]["exp"]["t"] == 36000 and ro["por_via"]["fluvial"]["exp"]["t"] == 12000
+    assert [a["nome"] for a in ro["alfandegas"]] == ["ALF - ITACOATIARA", "IRF - PORTO VELHO"]  # alfabética
+    assert ro["alfandegas"][1]["fluvial_pct"] == 100.0 and ro["serie"][0] == ["2025-01", 2000, 1000, 2000, 1000]
+    assert por_uf["MT"]["alfandegas"] == [] and por_uf["MT"]["por_via"]["outras"]["exp"]["usd"] == 60
+    assert resumo["brasil"]["agua"]["exp"]["t"] == 36012  # "não declarada" entra só no Brasil
+
+
 def test_transporte_passagem_acumula_meses():
     from dadofacil.coletores import transporte_publico as tp
 

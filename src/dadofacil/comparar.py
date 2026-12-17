@@ -34,6 +34,7 @@ FORA = {
     "ips": "o site não faz ranking do IPS, por escolha",
     "lgbt": "denúncias medem também o quanto se denuncia",
     "mundo": "compara países, não estados",
+    "comex": "mostra por onde a mercadoria do estado sai do país, não um indicador do estado",
     "rios": "estações de rio, não estados",
     "custo_vida": "junta preços que já estão no Compare (gasolina, luz)",
     "laboratorio": "modelos, não temas",
