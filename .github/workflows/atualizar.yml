@@ -51,6 +51,12 @@ jobs:
             echo "Nada mudou."
           else
             git commit -m "dados: atualização semanal"
-            git pull --rebase
+            # Enquanto a coleta roda (~1h), chegam outros commits (o robô do Comparar estados ou um push
+            # manual) que podem mexer nos mesmos JSON. No conflito, ficam os dados desta coleta (-X theirs:
+            # no rebase, "theirs" é o nosso commit) e o Comparar estados é refeito com o código mais novo.
+            git pull --rebase -X theirs
+            python -m dadofacil.comparar
+            git add web/public/dados/comparar
+            git diff --cached --quiet || git commit -m "dados: Compare estados com os temas novos"
             git push
           fi

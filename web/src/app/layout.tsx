@@ -20,7 +20,10 @@ export const metadata: Metadata = {
     siteName: "Dado Fácil",
     title: "Dado Fácil: dados públicos em linguagem simples",
     description: "Dados públicos do dia a dia, explicados em linguagem simples, com a fonte oficial de cada número.",
+    // imagem de prévia do link (WhatsApp, LinkedIn...): PNG fixo em public/, vale para todas as páginas
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Dado Fácil: dados públicos em linguagem simples" }],
   },
+  twitter: { card: "summary_large_image" },
   alternates: { canonical: "./" },
   // código de verificação do Google Search Console (Configurações > Verificação de propriedade > Tag HTML)
   verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICACAO || undefined },
