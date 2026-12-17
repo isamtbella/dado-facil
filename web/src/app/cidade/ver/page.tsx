@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: "Sua cidade em números",
   description:
     "Tudo o que o Dado Fácil tem sobre um município, numa página: saúde, dinheiro, meio ambiente, escolas e mais, com a fonte oficial de cada número.",
+  // sem endereço canônico fixo: esta página é servida no endereço de cada cidade, e o canônico certo
+  // (o da cidade) é posto no navegador por CidadeNoNavegador
+  alternates: { canonical: null },
 };
 
 /**

@@ -29,6 +29,11 @@ export function CidadeNoNavegador() {
       })
       .then((p) => {
         setPerfil(p);
+        // endereço canônico = o da própria cidade (para o Google não juntar todas em /cidade/ver/)
+        const canonico = document.querySelector<HTMLLinkElement>('link[rel="canonical"]') ?? document.createElement("link");
+        canonico.rel = "canonical";
+        canonico.href = new URL(p.caminho, window.location.origin).href;
+        document.head.appendChild(canonico);
         const temas = p.secoes.flatMap((s) => s.itens.map((i) => i.tema.toLowerCase())).slice(0, 4);
         document.title = `${p.nome} (${p.uf}) em números: ${temas.join(", ")} e mais · Dado Fácil`;
       })
