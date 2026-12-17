@@ -3168,3 +3168,21 @@ def test_inss_acha_municipio_pelo_nome_mesmo_com_uf_ou_grafia_diferente():
     assert inss.chave_municipio("18002-RN-ACU", "", pn) == "240100"
     assert inss.chave_municipio("99998-SP-INVÁLIDO", "", pn) is None
     assert inss.grupo_da_especie("096 - PENSAO ESPECIAL HANSENIASE") == inss.NOMES_GRUPOS.index(inss.OUTROS)
+
+
+def test_comparar_cobre_todo_tema_por_estado_ou_diz_por_que_nao():
+    """Tema novo com dado por estado (ufs no resumo.json) precisa entrar no Compare ou em comparar.FORA."""
+    import json as _json
+    import re as _re
+
+    from dadofacil import comparar, config
+
+    lidos = set(_re.findall(r'_ler\(destino, "([^/"]+)/', Path(comparar.__file__).read_text(encoding="utf-8")))
+    faltando = []
+    for arq in sorted(config.PUBLICADO_DIR.glob("*/resumo.json")):
+        tema = arq.parent.name
+        if tema in lidos or tema in comparar.FORA:
+            continue
+        if "ufs" in _json.loads(arq.read_text(encoding="utf-8")):
+            faltando.append(tema)
+    assert not faltando, f"Temas por estado fora do Compare (inclua em comparar.py ou em FORA): {faltando}"

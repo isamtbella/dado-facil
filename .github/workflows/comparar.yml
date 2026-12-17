@@ -1,0 +1,43 @@
+name: Comparar estados
+
+# Refaz web/public/dados/comparar/estados.json sempre que chegam dados novos (coletores rodados no
+# computador ou a atualização semanal), para o Compare estados acompanhar todos os temas. Só lê os
+# arquivos publicados: leva poucos segundos. O commit do robô não dispara este workflow de novo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/public/dados/**"
+      - "src/dadofacil/comparar.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: comparar-estados
+  cancel-in-progress: false
+
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Refazer o Compare estados
+        run: PYTHONPATH=src python -m dadofacil.comparar
+      - name: Publicar se mudou
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/public/dados/comparar/estados.json
+          if git diff --cached --quiet; then
+            echo "Compare sem mudança."
+          else
+            git commit -m "dados: Compare estados com os temas novos"
+            git pull --rebase
+            git push
+          fi

@@ -28,6 +28,18 @@ AREA_KM2 = {
 }  # fmt: skip
 
 
+# Temas com dado por estado que ficam FORA do Compare de propósito. Todo tema novo com "ufs" no resumo.json
+# precisa entrar no Compare (um indicador lido com _ler) ou nesta lista, com o motivo: um teste confere.
+FORA = {
+    "ips": "o site não faz ranking do IPS, por escolha",
+    "lgbt": "denúncias medem também o quanto se denuncia",
+    "mundo": "compara países, não estados",
+    "rios": "estações de rio, não estados",
+    "custo_vida": "junta preços que já estão no Compare (gasolina, luz)",
+    "laboratorio": "modelos, não temas",
+}
+
+
 def _ler(destino: Path, nome: str) -> dict | None:
     arquivo = destino / nome
     try:
@@ -610,8 +622,7 @@ def montar(destino: Path) -> dict | None:
         )
 
     # ---- Temas de dez/2026 (frota, Bolsa Família, vacinação, passagem)
-    # IPS (sem ranking, por escolha do site), Brasil no mundo (não é por estado), coleta seletiva (só por
-    # município) e LGBTQIA+ (denúncias medem também o quanto se denuncia) ficam de fora de propósito.
+    # Os que ficam de fora de propósito estão em FORA, no início do arquivo (coleta seletiva: só por município).
     fro = _ler(destino, "frota/resumo.json")
     if fro and fro.get("mes"):
         itens.append(
@@ -686,6 +697,80 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    # ---- Dinheiro público dos estados, INSS e portos
+    gas = _ler(destino, "gastos/resumo.json")
+    if gas and gas.get("estados"):
+        est = gas["estados"]
+        ano = gas.get("exercicio")
+        itens.append(
+            indicador(
+                "gasto_estado",
+                "Dinheiro e trabalho",
+                "Dinheiro público",
+                "Gasto do governo estadual por morador",
+                "R$",
+                "desc",
+                "que mais gasta por morador",
+                "/sociedade/dinheiro-publico/",
+                f"contas de {ano}",
+                {uf: (e["total"] / e["pop"] if e.get("pop") and e.get("total") else None) for uf, e in est.items()},
+                casas=0,
+            )
+        )
+        itens.append(
+            indicador(
+                "gasto_cultura",
+                "Sociedade",
+                "Dinheiro público",
+                "Gasto do governo estadual com cultura por morador",
+                "R$",
+                "desc",
+                "que mais gasta com cultura por morador",
+                "/sociedade/dinheiro-publico/",
+                f"contas de {ano}",
+                {
+                    uf: ((e.get("funcoes") or {}).get("13", 0) / e["pop"] if e.get("pop") else None)
+                    for uf, e in est.items()
+                },
+                casas=2,
+                nota="Só o governo do estado; o gasto das prefeituras está na página de cada cidade.",
+            )
+        )
+    inss = _ler(destino, "inss/resumo.json")
+    if inss and inss.get("mes"):
+        itens.append(
+            indicador(
+                "inss",
+                "Dinheiro e trabalho",
+                "Aposentadorias e INSS",
+                "Benefícios do INSS pagos no mês por 100 moradores",
+                "por 100",
+                "desc",
+                "com mais benefícios por morador",
+                "/sociedade/aposentadorias/",
+                f"{inss['mes'][5:]}/{inss['mes'][:4]}",
+                {uf: b.get("por100") for uf, b in inss.get("ufs", {}).items()},
+                nota="Aposentadorias, pensões, auxílios e BPC; uma pessoa pode receber mais de um.",
+            )
+        )
+    por = _ler(destino, "portos/resumo.json")
+    if por and por.get("ufs"):
+        itens.append(
+            indicador(
+                "portos",
+                "Transporte",
+                "Portos e rios",
+                "Carga movimentada nos portos em 12 meses",
+                "milhões de t",
+                "desc",
+                "que mais movimenta carga",
+                "/transporte/portos-e-rios/",
+                f"12 meses até {por['ate'][5:7]}/{por['ate'][:4]}" if por.get("ate") else "",
+                {uf: (u["total"] / 1e6 if u.get("total") else None) for uf, u in por["ufs"].items()},
+                nota="Só os estados com porto ou terminal registrado na ANTAQ.",
+            )
+        )
+
     itens = [i for i in itens if i]
     if not itens:
         return None
@@ -700,3 +785,11 @@ def gravar(destino: Path) -> None:
             json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
         )
         print(f"comparar/estados.json: {len(dados['indicadores'])} indicadores")
+
+
+if __name__ == "__main__":
+    # python -m dadofacil.comparar: refaz comparar/estados.json com os arquivos publicados agora
+    # (o workflow comparar.yml roda isto a cada push de dados, para o Compare acompanhar os coletores manuais)
+    from dadofacil import config
+
+    gravar(config.PUBLICADO_DIR)

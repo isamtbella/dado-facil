@@ -89,6 +89,11 @@ def _anual(chave: str, sai_em: tuple[int, int], defasagem: int):
     return ler
 
 
+def _publicado(d: dict) -> tuple[date, str]:
+    """Para temas sem data fixa de atualização: basta o arquivo existir e ser lido."""
+    return date.max - timedelta(days=36500), "publicado"
+
+
 def _cmd(modulo: str, pasta: str) -> str:
     return f"no computador: `python -m dadofacil.coletores.{modulo}` e `git add -A web/public/dados/{pasta}`"
 
@@ -112,6 +117,14 @@ TEMAS: list[Tema] = [
     Tema("Moradia (aluguel)", "metadados.json", _mod("moradia", mes), 75, SEMANAL),
     # mensais, rodados no computador
     Tema("Vacinação", "vacinacao/resumo.json", _campo("ate", conv=mes), 47, _cmd("pni_vacinacao", "vacinacao")),
+    Tema(
+        "Portos e rios",
+        "portos/resumo.json",
+        _campo("ate", conv=mes),
+        120,
+        _cmd("antaq_portos", "portos"),
+    ),
+    Tema("Brasil no mundo", "mundo/resumo.json", _publicado, 0, _cmd("banco_mundial", "mundo")),
     Tema(
         "Aposentadorias e INSS",
         "inss/resumo.json",
