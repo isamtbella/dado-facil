@@ -3167,6 +3167,8 @@ def test_inss_acha_municipio_pelo_nome_mesmo_com_uf_ou_grafia_diferente():
     assert inss.chave_municipio("8123-DF-LUZIANIA", "", pn) == "520143"  # UF da superintendência, não da cidade
     assert inss.chave_municipio("18002-RN-ACU", "", pn) == "240100"
     assert inss.chave_municipio("99998-SP-INVÁLIDO", "", pn) is None
+    pn2 = inss._por_nome({"410000": ("4100000", "Rio Negro", "PR"), "500000": ("5000000", "Rio Negro", "MS")})
+    assert inss.chave_municipio("14212-SC-RIO NEGRO", "", pn2) == "410000"  # nome em 2 estados: vale o apelido
     assert inss.grupo_da_especie("096 - PENSAO ESPECIAL HANSENIASE") == inss.NOMES_GRUPOS.index(inss.OUTROS)
 
 
@@ -3186,3 +3188,20 @@ def test_comparar_cobre_todo_tema_por_estado_ou_diz_por_que_nao():
         if "ufs" in _json.loads(arq.read_text(encoding="utf-8")):
             faltando.append(tema)
     assert not faltando, f"Temas por estado fora do Compare (inclua em comparar.py ou em FORA): {faltando}"
+
+
+def test_portos_tenta_os_dois_enderecos_e_usa_zip_guardado(tmp_path, monkeypatch):
+    from dadofacil.coletores import antaq_portos as ap
+
+    tentativas = []
+
+    def falha(url, destino):
+        tentativas.append(url)
+        raise SystemExit("A ANTAQ não entregou: Painel Indisponivel")
+
+    monkeypatch.setattr(ap, "_baixar", falha)
+    with pytest.raises(SystemExit, match="navegador"):
+        ap._obter(2025, tmp_path / "2025.zip")
+    assert len(tentativas) == len(ap.BASES) == 2
+    (tmp_path / "2025.zip").write_bytes(b"PK\x03\x04")  # baixado pelo navegador
+    ap._obter(2025, tmp_path / "2025.zip")  # não levanta: segue com o guardado

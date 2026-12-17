@@ -161,7 +161,24 @@ def linhas_do_zip(caminho: Path):
 
 
 # grafias do INSS que não batem com o Censo nem tirando acentos e sinais: (UF, nome do INSS) -> nome no Censo
-APELIDOS = {("RN", "acu"): "assu"}
+# "UF:nome" quando o nome existe em vários estados e a UF do INSS é a da superintendência (vale a vizinha)
+APELIDOS = {
+    ("RN", "acu"): "assu",
+    ("PE", "lagoadoitaenga"): "lagoadeitaenga",
+    ("PE", "belemdesaofrancisco"): "belemdosaofrancisco",
+    ("MT", "poxoreo"): "poxoreu",
+    ("MT", "santoantoniodoleverger"): "santoantoniodeleverger",
+    ("BA", "muquemdesaofrancisco"): "muquemdosaofrancisco",
+    ("MG", "saothomedasletras"): "saotomedasletras",
+    ("MG", "baraodemontealto"): "baraodomontealto",
+    ("RR", "saoluiz"): "saoluizdoanaua",
+    ("SC", "rionegro"): "PR:rionegro",
+    ("DF", "saodomingos"): "GO:saodomingos",
+    ("MA", "filadelfia"): "TO:filadelfia",
+    ("PE", "boavista"): "PB:boavista",
+    ("PE", "iguatu"): "CE:iguatu",
+    ("MT", "ipora"): "GO:ipora",
+}
 
 
 def chave_nome(nome: str) -> str:
@@ -172,6 +189,8 @@ def chave_nome(nome: str) -> str:
 def _busca(uf: str, nome: str, por_nome: dict[tuple[str, str], str]) -> str | None:
     k = chave_nome(nome)
     k = APELIDOS.get((uf, k), k)
+    if ":" in k:
+        uf, k = k.split(":", 1)
     # a UF do INSS às vezes é a da superintendência (Luziânia aparece como DF): vale o nome, se for único no país
     return por_nome.get((uf, k)) or por_nome.get(("*", k))
 

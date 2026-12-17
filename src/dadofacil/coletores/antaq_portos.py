@@ -41,6 +41,8 @@ log = logging.getLogger(__name__)
 # que parecem vir do navegador, a partir da página de download do painel
 BASE = "https://estatistica.antaq.gov.br/ea/txt/"
 PAGINA_DOWNLOAD = "https://estatistica.antaq.gov.br/ea/sense/download.html"
+# o painel ficou fora do ar em 2026; o endereço antigo fica como segunda tentativa
+BASES = [BASE, "https://web3.antaq.gov.br/ea/txt/"]
 ANO_INICIO = 2019
 TOP_PORTOS = 12
 TOP_MERCADORIAS = 8
@@ -251,6 +253,35 @@ def _baixar(url: str, destino: Path) -> None:
     parcial.replace(destino)
 
 
+def _obter(ano: int, zipado: Path) -> None:
+    """Baixa <ano>.zip do primeiro endereço que entregar. Se nenhum entregar e já houver um .zip desse ano em
+    data/cache/antaq (de uma execução anterior ou baixado pelo navegador), segue com ele."""
+    erros = []
+    for base in BASES:
+        try:
+            log.info("Baixando %s%d.zip (pode demorar)", base, ano)
+            _baixar(f"{base}{ano}.zip", zipado)
+            return
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and base == BASES[0]:
+                raise  # o ano ainda não foi publicado
+            erros.append(f"{base}: HTTP {e.code}")
+        except SystemExit as e:  # veio uma página no lugar do .zip (painel fora do ar)
+            erros.append(str(e))
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            erros.append(f"{base}: {e}")
+    if zipado.exists():
+        log.warning(
+            "%d: a ANTAQ não entregou o arquivo (%s); uso o %s que já estava guardado", ano, "; ".join(erros), zipado
+        )
+        return
+    raise SystemExit(
+        f"A ANTAQ não entregou {ano}.zip em nenhum endereço ({'; '.join(erros)}).\n"
+        f"Se o download funcionar pelo navegador em {PAGINA_DOWNLOAD}, salve o arquivo como {zipado} "
+        "e rode de novo. Senão, tente outro dia."
+    )
+
+
 def _arquivo(nomes: list[str], fim: str) -> str | None:
     """Acha no .zip a tabela principal ("2024Carga.txt", não "2024Carga_Conteinerizada.txt")."""
     return next((n for n in nomes if re.search(r"\d{4}" + fim + "$", _norm(Path(n).name))), None)
@@ -263,8 +294,7 @@ def processar_ano(ano: int, pasta: Path, refazer: bool) -> pd.DataFrame | None:
     zipado = pasta / f"{ano}.zip"
     try:
         if refazer or not zipado.exists():
-            log.info("Baixando %s%d.zip (pode demorar)", BASE, ano)
-            _baixar(f"{BASE}{ano}.zip", zipado)
+            _obter(ano, zipado)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             log.info("%d ainda não publicado", ano)
