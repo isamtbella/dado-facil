@@ -235,6 +235,16 @@ if __name__ == "__main__":
         except Exception as e:  # um indicador fora do ar não derruba os outros
             log.warning("%s (%s): %s; fica de fora", ind["nome"], ind["id"], e)
             continue
+        # resposta incompleta (a API às vezes informa menos páginas do que tem): sem nenhuma linha do Brasil, o
+        # cache desse indicador é apagado e ele fica de fora até a próxima execução baixar tudo de novo
+        if not any(str(r.get("countryiso3code") or "").upper() == "BRA" for r in itens):
+            for velho in CACHE.glob(f"{ind['id']}_*.json"):
+                velho.unlink()
+            log.warning(
+                "%s (%s): resposta sem o Brasil (%s registros, %s páginas); fica de fora, rode de novo",
+                ind["nome"], ind["id"], len(itens), meta.get("pages"),
+            )  # fmt: skip
+            continue
         metas.append(meta)
         series[ind["chave"]] = ler_serie(itens, ind["casas"])
         if args.teste:
