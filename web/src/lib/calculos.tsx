@@ -759,6 +759,16 @@ export const CALCULOS: Record<string, Tema> = {
           "CRAS: mínimo de 1 até 50 mil moradores, 2 de 50 a 100 mil, 4 de 100 a 900 mil e 8 acima de 900 mil (NOB-SUAS, Resolução CIT 4/2005). CREAS: 1 nas cidades com mais de 20 mil moradores e 1 a cada 200 mil nas de mais de 100 mil (Resolução CIT 9/2011). Abaixo da referência não quer dizer ilegal: são parâmetros de planejamento.",
       },
       {
+        titulo: "Equipe mínima",
+        texto:
+          "Do arquivo de recursos humanos do Censo SUAS (uma linha por trabalhador, sem nomes). Conta como nível superior quem tem profissão de nível superior e não é a coordenação. Referência da NOB-RH/SUAS (Resolução CNAS 269/2006), só a parte de nível superior e a coordenação: CRAS de até 2.500 famílias, 2 técnicos com 1 assistente social; até 3.500, 3 com 2 assistentes sociais; 5.000, 4 com 2 assistentes sociais e 1 psicóloga(o). CREAS, na menor capacidade (50 pessoas): coordenação, 1 assistente social, 1 psicóloga(o) e 1 advogada(o). A equipe de nível médio e a carga horária não entram.",
+      },
+      {
+        titulo: "Capacidade e Bolsa Família",
+        texto:
+          "A capacidade é o número de famílias referenciadas que cada CRAS informou (2.500, 3.500 ou 5.000). A comparação com as famílias no Bolsa Família (folha mais recente do MDS) é só uma ideia de escala: o CRAS atende todas as famílias do território, então a demanda real é maior.",
+      },
+      {
         titulo: "Endereço e mapa",
         texto:
           "Nome, endereço, telefone, e-mail e horário como a unidade informou. No arquivo do MDS a latitude e a longitude vêm sem a vírgula decimal; o Dado Fácil põe a vírgula onde o ponto cai perto das unidades de saúde da mesma cidade (CNES). Sem como conferir, o mapa busca pelo endereço.",

@@ -18,6 +18,7 @@ const TEMAS: Record<string, string> = {
   impostos: "ICMS e IPVA por estado",
   saneamento: "Água, esgoto e lixo",
   "bolsa familia": "Bolsa Família por município",
+  "assistencia social": "CRAS, CREAS e Centros POP",
   vacinacao: "Vacinação: doses aplicadas por município",
   "progresso social": "Índice de Progresso Social (IPS Brasil) por município",
   "brasil no mundo": "Brasil no mundo: indicadores do Banco Mundial",

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Clock, Mail, MapPin, Phone, Search } from "lucide-react";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
-import type { CidadeSuas, MunicipioSuas, ResumoSuas, SuasUf, TipoSuas, UnidadeSuas } from "@/lib/dados";
+import type { CidadeSuas, EquipeSuas, MunicipioSuas, ResumoSuas, SuasUf, TipoSuas, UnidadeSuas } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { CAPITAIS, ESTADOS } from "@/lib/estados";
 import { dataBR, numero } from "@/lib/formato";
@@ -58,6 +58,35 @@ function oferece(u: UnidadeSuas): string[] {
   return s;
 }
 
+const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
+
+/** "10 pessoas, 5 de nível superior (2 assistentes sociais, 2 psicólogas/os), com coordenação". */
+function textoEquipe(e: EquipeSuas): string {
+  const prof = [
+    plural(e.assistentes_sociais, "assistente social", "assistentes sociais"),
+    plural(e.psicologos, "psicóloga(o)", "psicólogas(os)"),
+    e.advogados != null ? plural(e.advogados, "advogada(o)", "advogadas(os)") : null,
+  ].filter(Boolean);
+  return `${plural(e.pessoas, "pessoa", "pessoas")}, ${numero(e.superior)} de nível superior (${prof.join(", ")}), ${
+    e.coordenador ? "com coordenação" : "sem coordenação"
+  }`;
+}
+
+/** O que falta para a equipe mínima da NOB-RH/SUAS ("1 psicóloga(o), coordenação"). */
+function faltaEquipe(e: EquipeSuas): string {
+  const f: string[] = [];
+  if (!e.coordenador) f.push("coordenação");
+  if (e.ref.superior != null && e.superior < e.ref.superior)
+    f.push(plural(e.ref.superior - e.superior, "técnico(a) de nível superior", "técnicos(as) de nível superior"));
+  if (e.assistentes_sociais < e.ref.assistentes_sociais)
+    f.push(plural(e.ref.assistentes_sociais - e.assistentes_sociais, "assistente social", "assistentes sociais"));
+  if (e.psicologos < e.ref.psicologos)
+    f.push(plural(e.ref.psicologos - e.psicologos, "psicóloga(o)", "psicólogas(os)"));
+  if (e.ref.advogados && (e.advogados ?? 0) < e.ref.advogados)
+    f.push(plural(e.ref.advogados - (e.advogados ?? 0), "advogada(o)", "advogadas(os)"));
+  return f.join(", ");
+}
+
 function Cartao({ u, cidade, uf }: { u: UnidadeSuas; cidade: string; uf: string }) {
   const lista = oferece(u);
   return (
@@ -78,6 +107,22 @@ function Cartao({ u, cidade, uf }: { u: UnidadeSuas; cidade: string; uf: string 
         <p className="mt-1 text-sm">
           <span className="text-suave">Diz oferecer: </span>
           {lista.join(", ")}
+        </p>
+      )}
+      {u.familias ? (
+        <p className="mt-1 text-sm">
+          <span className="text-suave">Capacidade: </span>até {numero(u.familias)} famílias referenciadas
+        </p>
+      ) : null}
+      {u.equipe && (
+        <p className="mt-1 text-sm">
+          <span className="text-suave">Equipe: </span>
+          {textoEquipe(u.equipe)}.{" "}
+          {u.equipe.minima ? (
+            <span className="text-green-700">Tem a equipe mínima da norma.</span>
+          ) : (
+            <span className="text-amber-900">Abaixo da equipe mínima da norma (falta: {faltaEquipe(u.equipe)}).</span>
+          )}
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
@@ -114,8 +159,9 @@ function Cartao({ u, cidade, uf }: { u: UnidadeSuas; cidade: string; uf: string 
 }
 
 /** Régua: quantos CRAS e CREAS a cidade tem perto da referência para o porte dela. */
-function Regua({ m }: { m: MunicipioSuas }) {
+function Regua({ m, bolsaFamilia }: { m: MunicipioSuas; bolsaFamilia: { familias: number; mes: string } | null }) {
   if (!m.ref || !m.porte) return null;
+  const eq = m.equipe_minima;
   const cras = m.contagem.cras ?? 0;
   const creas = m.contagem.creas ?? 0;
   const linha = (nome: string, tem: number, ref: number) =>
@@ -142,7 +188,33 @@ function Regua({ m }: { m: MunicipioSuas }) {
             CREAS: em cidades de até 20 mil moradores, a referência pode ser um CREAS regional ou o da cidade-polo.
           </li>
         )}
+        {eq?.cras && (
+          <li>
+            Equipe: {numero(eq.cras[0])} de {plural(eq.cras[1], "CRAS tem", "CRAS têm")} a equipe mínima da norma
+            {eq.creas ? `; ${numero(eq.creas[0])} de ${plural(eq.creas[1], "CREAS", "CREAS")}` : ""}.
+          </li>
+        )}
+        {m.capacidade_cras ? (
+          <li>
+            Os CRAS da cidade dizem poder referenciar até <strong>{numero(m.capacidade_cras)} famílias</strong>
+            {bolsaFamilia ? (
+              <>
+                . Só no Bolsa Família são {numero(bolsaFamilia.familias)} famílias ({bolsaFamilia.mes.slice(5)}/
+                {bolsaFamilia.mes.slice(0, 4)}),{" "}
+                <strong>{numero((100 * bolsaFamilia.familias) / m.capacidade_cras, 0)}%</strong> da capacidade.
+              </>
+            ) : (
+              "."
+            )}
+          </li>
+        ) : null}
       </ul>
+      {m.capacidade_cras && bolsaFamilia ? (
+        <p className="mt-2 text-sm text-suave">
+          A capacidade vale para todas as famílias do território do CRAS, não só as do Bolsa Família. Acima de 100%, só essas
+          famílias já passam da capacidade informada.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -154,6 +226,9 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
   const [cidade, setCidade] = useState<CidadeSuas | null>(null);
   const [tipo, setTipo] = useState<TipoSuas>("cras");
   const [busca, setBusca] = useState("");
+  const [bf, setBf] = useState<{ uf: string; mes: string; municipios: { codigo: string; familias: number }[] } | null>(
+    null,
+  );
   const salvar = useUfPreferida((u) => {
     if (resumo.ufs[u]) setUf(u);
   });
@@ -168,6 +243,13 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
         setEstado(d);
         setCodigo(CAPITAIS[uf] ?? d.municipios[0]?.codigo ?? "");
         setBusca("");
+      })
+      .catch(() => {});
+    // famílias no Bolsa Família, para comparar com a capacidade dos CRAS
+    fetch(`/dados/bolsa-familia/uf/${uf}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (ativo && d) setBf({ ...d, uf });
       })
       .catch(() => {});
     return () => {
@@ -198,6 +280,8 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
     return termo ? doTipo.filter((u) => normalizar(`${u.nome} ${u.endereco} ${u.bairro}`).includes(termo)) : doTipo;
   }, [doTipo, busca]);
   const atual = TIPOS_SUAS.find((c) => c.chave === tipo)!;
+  const bfCidade = bf?.uf === uf ? bf.municipios.find((m) => String(m.codigo) === codigo) : undefined;
+  const bolsaFamilia = bfCidade && bf ? { familias: bfCidade.familias, mes: bf.mes } : null;
   const est = uf ? resumo.ufs[uf] : null;
   const br = resumo.brasil;
   // cidades do estado com mais CRAS por morador (só as com mais de 20 mil moradores, para não premiar as minúsculas)
@@ -337,7 +421,7 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
             )}
             {busca && !lista.length && <p className="mt-4 text-base">Nenhuma unidade encontrada com “{busca}”.</p>}
 
-            <Regua m={municipio} />
+            <Regua m={municipio} bolsaFamilia={bolsaFamilia} />
           </>
         )}
         <p className="mt-5 text-left text-sm text-suave">
@@ -390,6 +474,14 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
                 CREAS próprio (Brasil: {numero(br.creas_acima_20mil_pct ?? 0, 1)}%).
               </li>
             )}
+            {est.cras_equipe_pct != null && (
+              <li>
+                <strong>{numero(est.cras_equipe_pct, 1)}%</strong> dos CRAS e{" "}
+                <strong>{numero(est.creas_equipe_pct ?? 0, 1)}%</strong> dos CREAS têm a equipe mínima de nível superior
+                e a coordenação da NOB-RH/SUAS (Brasil: {numero(br.cras_equipe_pct ?? 0, 1)}% e{" "}
+                {numero(br.creas_equipe_pct ?? 0, 1)}%).
+              </li>
+            )}
             <li>
               <strong>{numero(est.municipios_com.centro_pop)}</strong>{" "}
               {est.municipios_com.centro_pop === 1 ? "cidade tem" : "cidades têm"} Centro POP.
@@ -402,12 +494,13 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
                 Ver as cidades com mais de 20 mil moradores ({porMorador.length})
               </summary>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[32rem] text-left text-sm">
+                <table className="w-full min-w-[38rem] text-left text-sm">
                   <thead>
                     <tr className="border-b border-borda text-suave">
                       <th className="py-1.5 pr-3 font-medium">Cidade</th>
                       <th className="py-1.5 pr-3 text-right font-medium">CRAS</th>
                       <th className="py-1.5 pr-3 text-right font-medium">CRAS por 100 mil</th>
+                      <th className="py-1.5 pr-3 text-right font-medium">CRAS com equipe mínima</th>
                       <th className="py-1.5 pr-3 text-right font-medium">CREAS</th>
                       <th className="py-1.5 text-right font-medium">Centro POP</th>
                     </tr>
@@ -426,6 +519,9 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
                           )}
                         </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{numero(m.por_100mil?.cras ?? 0, 1)}</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">
+                          {m.equipe_minima?.cras ? `${m.equipe_minima.cras[0]} de ${m.equipe_minima.cras[1]}` : "–"}
+                        </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{numero(m.contagem.creas ?? 0)}</td>
                         <td className="py-1.5 text-right tabular-nums">{numero(m.contagem.centro_pop ?? 0)}</td>
                       </tr>
@@ -454,6 +550,17 @@ export function PainelSuas({ resumo }: { resumo: ResumoSuas }) {
                   { titulo: "E-mail", valor: (u) => u.email },
                   { titulo: "Horário", valor: (u) => u.horario },
                   { titulo: "Diz oferecer", valor: (u) => oferece(u).join("; ") },
+                  { titulo: "Capacidade (famílias referenciadas)", valor: (u) => u.familias ?? null },
+                  { titulo: "Equipe (pessoas)", valor: (u) => u.equipe?.pessoas ?? null },
+                  { titulo: "Nível superior", valor: (u) => u.equipe?.superior ?? null },
+                  { titulo: "Assistentes sociais", valor: (u) => u.equipe?.assistentes_sociais ?? null },
+                  { titulo: "Psicólogas(os)", valor: (u) => u.equipe?.psicologos ?? null },
+                  { titulo: "Advogadas(os)", valor: (u) => u.equipe?.advogados ?? null },
+                  { titulo: "Coordenação", valor: (u) => (u.equipe ? (u.equipe.coordenador ? "sim" : "não") : null) },
+                  {
+                    titulo: "Equipe mínima (NOB-RH/SUAS)",
+                    valor: (u) => (u.equipe ? (u.equipe.minima ? "sim" : `não (falta: ${faltaEquipe(u.equipe)})`) : null),
+                  },
                   { titulo: "Latitude", valor: (u) => u.lat },
                   { titulo: "Longitude", valor: (u) => u.lon },
                 ]}

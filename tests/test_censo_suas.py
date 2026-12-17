@@ -35,6 +35,30 @@ def test_referencia_por_porte():
     assert [cs.creas_referencia(p) for p in (8_000, 30_000, 150_000, 460_000)] == [0, 1, 1, 3]
 
 
+def test_equipe_minima_nob_rh():
+    rh = pd.DataFrame(
+        [
+            {"id": "1", "q65_10": " Assistente Social", "q65_12": " Técnico(a) de Nível Superior"},
+            {"id": "1", "q65_10": " Assistente Social", "q65_12": " Técnico(a) de Nível Superior"},
+            {"id": "1", "q65_10": " Psicóloga(o)", "q65_12": " Coordenador(a)"},  # coordenação não conta como técnico
+            {"id": "1", "q65_10": " Pedagoga(o)", "q65_12": " Técnico(a) de Nível Superior"},
+            {"id": "1", "q65_10": " Profissional de nível médio", "q65_12": " Educador(a) Social"},
+            {"id": "2", "q65_10": " Advogada(o)", "q65_12": " Outros"},
+        ]
+    )
+    eq = cs.ler_equipes(rh)
+    assert eq["1"] == {"pessoas": 5, "coordenador": 1, "superior": 3, "assistentes_sociais": 2, "psicologos": 0,
+                       "advogados": 0}  # fmt: skip
+    # CRAS de 3.500 famílias: 3 técnicos, 2 assistentes sociais, coordenação -> tem a mínima
+    assert cs.equipe_unidade("cras", eq["1"], 3500)["minima"]
+    # de 5.000: falta o técnico e a psicóloga(o)
+    e = cs.equipe_unidade("cras", eq["1"], 5000)
+    assert not e["minima"] and e["ref"] == {"superior": 4, "assistentes_sociais": 2, "psicologos": 1}
+    # CREAS sem coordenação nem assistente social
+    assert not cs.equipe_unidade("creas", eq["2"], None)["minima"]
+    assert cs.equipe_unidade("centro_pop", eq["1"], None) is None
+
+
 def test_montar_conta_por_cidade_e_estado():
     cras = pd.DataFrame(
         [

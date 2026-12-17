@@ -5,7 +5,10 @@ export type Grupo = "Saúde" | "Dinheiro e trabalho" | "Meio ambiente" | "Transp
 /** Grupos do menu, na ordem em que aparecem. */
 export const GRUPOS: Grupo[] = ["Saúde", "Dinheiro e trabalho", "Meio ambiente", "Transporte", "Sociedade"];
 
-export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo }[] = [
+type Tema = { href: string; rotulo: string; curto?: string; grupo: Grupo };
+
+// a lista pode ficar em qualquer ordem: TEMAS sai em ordem alfabética pelo rótulo
+const LISTA: Tema[] = [
   { href: "/alimentacao/precos/", rotulo: "Alimentos", grupo: "Dinheiro e trabalho" },
   { href: "/combustiveis/precos/", rotulo: "Combustíveis", grupo: "Dinheiro e trabalho" },
   { href: "/energia/reservatorios/", rotulo: "Conta de luz", grupo: "Dinheiro e trabalho" },
@@ -46,6 +49,9 @@ export const TEMAS: { href: string; rotulo: string; curto?: string; grupo: Grupo
   { href: "/saude/vacinacao/", rotulo: "Vacinação", curto: "Vacinas", grupo: "Saúde" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },
 ];
+
+/** Temas em ordem alfabética (pt-BR, sem diferenciar acento e maiúscula): vale para o menu e para os cards. */
+export const TEMAS: Tema[] = [...LISTA].sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR", { sensitivity: "base" }));
 
 /** Posição do tema na ordem do menu (temas desconhecidos vão para o fim). */
 /** Grupo do menu de um tema, pelo endereço (os cards da página inicial seguem os mesmos grupos). */

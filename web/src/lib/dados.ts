@@ -1555,6 +1555,18 @@ export type UnidadeSuas = {
   // Centro POP
   refeicao?: boolean;
   banho?: boolean;
+  /** Equipe informada no Censo SUAS (CRAS e CREAS) e se tem a equipe mínima de nível superior da NOB-RH/SUAS. */
+  equipe?: EquipeSuas | null;
+};
+export type EquipeSuas = {
+  pessoas: number;
+  coordenador: boolean;
+  superior: number; // técnicos de nível superior (sem contar a coordenação)
+  assistentes_sociais: number;
+  psicologos: number;
+  advogados?: number; // CREAS
+  ref: { superior?: number; assistentes_sociais: number; psicologos: number; advogados?: number };
+  minima: boolean;
 };
 /** Referência de quantidade para o porte da cidade (CRAS: Res. CIT 4/2005; CREAS: Res. CIT 9/2011). */
 export type RefSuas = { cras: number; creas: number };
@@ -1566,6 +1578,8 @@ export type MunicipioSuas = {
   por_100mil?: Partial<Record<TipoSuas, number>>;
   porte?: string;
   ref?: RefSuas;
+  capacidade_cras?: number; // famílias que os CRAS da cidade dizem poder referenciar
+  equipe_minima?: Partial<Record<"cras" | "creas", [number, number]>>; // [com a equipe mínima, com equipe informada]
 };
 export type SuasUf = { uf: string; ano: number; baixado_em: string; municipios: MunicipioSuas[] };
 export type CidadeSuas = {
@@ -1576,6 +1590,7 @@ export type CidadeSuas = {
   pop?: number | null;
   porte?: string;
   ref?: RefSuas;
+  capacidade_cras?: number;
   unidades: UnidadeSuas[];
 };
 export type BlocoSuas = Record<TipoSuas, number> & {
@@ -1585,6 +1600,8 @@ export type BlocoSuas = Record<TipoSuas, number> & {
   municipios_com: Record<TipoSuas, number>;
   cras_no_minimo_pct: number | null; // % das cidades com o mínimo de CRAS para o porte
   creas_acima_20mil_pct: number | null; // % das cidades com mais de 20 mil moradores que têm CREAS
+  cras_equipe_pct?: number | null; // % dos CRAS com a equipe mínima da NOB-RH/SUAS
+  creas_equipe_pct?: number | null; // % dos CREAS com a equipe mínima da NOB-RH/SUAS
 };
 export type ResumoSuas = { fonte: string; ano: number; baixado_em: string; brasil: BlocoSuas; ufs: Record<string, BlocoSuas> };
 /** Volta null enquanto o Censo SUAS ainda não foi baixado (o coletor roda à mão, uma vez por ano). */

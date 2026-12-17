@@ -82,6 +82,13 @@ export default async function PaginaSuas() {
               cidades com mais de 20 mil moradores e 1 a cada 200 mil nas grandes (Resolução CIT 9/2011). São
               referências mínimas, não um teto: a necessidade depende de quantas famílias vulneráveis há.
             </p>
+            <p>
+              <strong>E a equipe?</strong> A NOB-RH/SUAS (2006) define a equipe mínima de cada unidade. No CRAS, depende de
+              quantas famílias ele referencia: até 2.500, 2 técnicos de nível superior (1 assistente social e, de
+              preferência, 1 psicóloga/o); até 3.500, 3 (2 assistentes sociais); a cada 5.000, 4 (2 assistentes sociais
+              e 1 psicóloga/o). No CREAS, pelo menos 1 assistente social, 1 psicóloga/o e 1 advogada/o. Os dois sempre
+              com coordenação. A página compara isso com a equipe que cada unidade informou no Censo.
+            </p>
           </div>
           <a
             href="https://aplicacoes.mds.gov.br/snas/vigilancia/index2.php"

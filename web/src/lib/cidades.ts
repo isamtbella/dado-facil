@@ -568,6 +568,9 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
     const cras = k.cras ?? 0;
     const p100 = (sua.por_100mil ?? {}) as Record<string, number>;
     const ufP100 = d.arquivos.suas?.por_100mil as Record<string, number> | undefined;
+    const eqm = sua.equipe_minima as Record<string, [number, number]> | undefined;
+    const cap = num(sua.capacidade_cras);
+    const bfFam = num(L("bolsa-familia")?.familias);
     add("sociedade", {
       id: "suas",
       tema: "Assistência social (CRAS)",
@@ -584,6 +587,12 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
               ref.creas ? ` e ${numero(ref.creas)} CREAS (${(k.creas ?? 0) >= ref.creas ? "dentro" : "abaixo"})` : ""
             }`
           : null,
+        eqm?.cras ? `Com a equipe mínima da NOB-RH/SUAS: ${numero(eqm.cras[0])} de ${numero(eqm.cras[1])} CRAS` : null,
+        cap && bfFam != null
+          ? `Capacidade dos CRAS: ${numero(cap)} famílias; só no Bolsa Família são ${numero(bfFam)} (${numero((100 * bfFam) / cap, 0)}%)`
+          : cap
+            ? `Capacidade dos CRAS: ${numero(cap)} famílias`
+            : null,
       ]
         .filter(Boolean)
         .join("\n"),

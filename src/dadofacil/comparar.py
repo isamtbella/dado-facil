@@ -477,6 +477,14 @@ def montar(destino: Path) -> dict | None:
             ("creas_20mil", "Cidades com mais de 20 mil moradores que têm CREAS", "%",
              {uf: b.get("creas_acima_20mil_pct") for uf, b in sua.get("ufs", {}).items()}, 0,
              "com mais cidades médias e grandes com CREAS", "Referência da Resolução CIT 9/2011."),
+            ("cras_equipe", "CRAS com a equipe mínima da NOB-RH/SUAS", "%",
+             {uf: b.get("cras_equipe_pct") for uf, b in sua.get("ufs", {}).items()}, 0,
+             "com mais CRAS com a equipe mínima",
+             "Coordenação e técnicos de nível superior conforme a capacidade do CRAS."),
+            ("creas_equipe", "CREAS com a equipe mínima da NOB-RH/SUAS", "%",
+             {uf: b.get("creas_equipe_pct") for uf, b in sua.get("ufs", {}).items()}, 0,
+             "com mais CREAS com a equipe mínima",
+             "Coordenação, assistente social, psicóloga(o) e advogada(o)."),
         ):  # fmt: skip
             itens.append(
                 indicador(
