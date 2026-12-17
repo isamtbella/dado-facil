@@ -13,6 +13,11 @@ export function frenteFaixa(valor: number | null | undefined, faixa: { min: numb
   return "dentro da referência";
 }
 
+/** Versão curta ("acima", "dentro", "abaixo"), para quando a régua já foi dita na mesma linha. */
+export function frenteCurta(valor: number | null | undefined, faixa: { min: number; max: number }): string {
+  return frenteFaixa(valor, faixa).replace(" da referência", "");
+}
+
 export function faltaParaMeta(valor: number | null | undefined, meta: number): string {
   if (valor == null) return "";
   if (valor >= meta) return "já alcança a meta";

@@ -134,7 +134,7 @@ export function CardsTemas({ cards, nomesUf }: { cards: CardTema[]; nomesUf: Rec
                       </div>
                       <p className="mt-4 text-sm font-medium text-marca-800">{r.onde}</p>
                       <p className="mt-1 text-xl font-semibold leading-snug">{r.destaque}</p>
-                      {r.detalhe && <p className="mt-1 text-base text-suave">{r.detalhe}</p>}
+                      {r.detalhe && <p className="mt-1 whitespace-pre-line text-base text-suave">{r.detalhe}</p>}
                       <span className="mt-auto flex items-center justify-between gap-2 pt-5 text-sm">
                         <span className="text-suave">Dados: {c.dataDados}</span>
                         <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-marca-700 group-hover:gap-2">

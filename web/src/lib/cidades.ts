@@ -8,6 +8,7 @@ import { numero } from "@/lib/formato";
 import { nomeClasse } from "@/lib/secas";
 import {
   faltaParaMeta,
+  frenteCurta,
   frenteFaixa,
   META_AGUA_2033,
   META_ESGOTO_2033,
@@ -288,22 +289,23 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
       href: "/saude/leitos/",
       titulo: "Leitos de internação",
       valor: numero(l),
+      // uma informação por linha (os cartões mostram as quebras de linha)
       detalhe: [
         `${numero(num(lei.leitos_sus))} pelo SUS e ${numero(num(lei.uti))} de UTI`,
-        pop ? `${numero((1000 * l) / pop, 1)} por mil moradores (${frenteFaixa((1000 * l) / pop, REF_LEITOS_POR_MIL)} de 2,5 a 3)` : null,
+        pop ? `Por mil moradores: ${numero((1000 * l) / pop, 1)} (${frenteFaixa((1000 * l) / pop, REF_LEITOS_POR_MIL)} de 2,5 a 3)` : null,
         pop && num(lei.uti) != null
-          ? `UTI: ${numero((10000 * num(lei.uti)!) / pop, 1)} por 10 mil (${frenteFaixa((10000 * num(lei.uti)!) / pop, REF_UTI_POR_10MIL)} de 1 a 3)`
+          ? `UTI por 10 mil: ${numero((10000 * num(lei.uti)!) / pop, 1)} (${frenteFaixa((10000 * num(lei.uti)!) / pop, REF_UTI_POR_10MIL)} de 1 a 3)`
           : null,
         pop && num(lei.leitos_sus) != null
-          ? `só do SUS: ${numero((1000 * num(lei.leitos_sus)!) / pop, 1)} por mil (${frenteFaixa((1000 * num(lei.leitos_sus)!) / pop, REF_LEITOS_POR_MIL)})${
+          ? `Só do SUS: ${numero((1000 * num(lei.leitos_sus)!) / pop, 1)} por mil (${frenteCurta((1000 * num(lei.leitos_sus)!) / pop, REF_LEITOS_POR_MIL)})${
               num(lei.uti_sus) != null
-                ? ` e ${numero((10000 * num(lei.uti_sus)!) / pop, 1)} de UTI por 10 mil (${frenteFaixa((10000 * num(lei.uti_sus)!) / pop, REF_UTI_POR_10MIL)})`
+                ? ` e ${numero((10000 * num(lei.uti_sus)!) / pop, 1)} de UTI por 10 mil (${frenteCurta((10000 * num(lei.uti_sus)!) / pop, REF_UTI_POR_10MIL)})`
                 : ""
             }`
           : null,
       ]
         .filter(Boolean)
-        .join("; "),
+        .join("\n"),
     });
   }
   const far = L("farmacia");
@@ -419,7 +421,7 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
       href: "/saneamento/",
       titulo: "Moradores com esgoto em rede ou fossa séptica",
       valor: `${numero(esgoto, 0)}%`,
-      detalhe: `Água da rede: ${numero(agua, 0)}%; lixo coletado: ${numero(lixo, 0)}% (Censo 2022). Meta da lei para 2033: água 99% (${faltaParaMeta(agua, META_AGUA_2033)}) e esgoto 90% (em rede: ${numero(esgotoRede, 0)}%, ${faltaParaMeta(esgotoRede, META_ESGOTO_2033)}). ${textoPosicao(posicao(d.linhas.saneamento, esgoto, (l) => num((l.total as number[] | undefined)?.[2])), "cobertura", uf) ?? ""}`.trim(),
+      detalhe: `Água da rede: ${numero(agua, 0)}%; lixo coletado: ${numero(lixo, 0)}% (Censo 2022).\nMeta da lei para 2033: água 99% (${faltaParaMeta(agua, META_AGUA_2033)}); esgoto em rede 90% (hoje ${numero(esgotoRede, 0)}%, ${faltaParaMeta(esgotoRede, META_ESGOTO_2033)}).\n${textoPosicao(posicao(d.linhas.saneamento, esgoto, (l) => num((l.total as number[] | undefined)?.[2])), "cobertura", uf) ?? ""}`.trim(),
       curto: `${numero(esgoto, 0)}% com esgoto adequado`,
     });
   }

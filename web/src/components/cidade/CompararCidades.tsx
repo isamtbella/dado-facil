@@ -48,7 +48,7 @@ function Celula({ i, comTitulo = false }: { i: Indicador | undefined; comTitulo?
     <div className="min-w-0">
       {comTitulo && <p className="text-left text-sm font-semibold">{i.titulo}</p>}
       <p className="text-2xl font-bold tabular-nums text-marca-800 sm:text-3xl">{i.valor}</p>
-      {i.detalhe && <p className="mt-1 text-left text-sm text-suave sm:text-base">{i.detalhe}</p>}
+      {i.detalhe && <p className="mt-1 whitespace-pre-line text-left text-sm text-suave sm:text-base">{i.detalhe}</p>}
     </div>
   );
 }

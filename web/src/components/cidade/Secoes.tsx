@@ -34,7 +34,7 @@ export function BlocoSecao({ secao, alvo, compacto = false }: { secao: Secao; al
             <dt className="text-left text-base text-suave">{i.titulo}</dt>
             <dd className="mt-1">
               <span className="text-3xl font-bold tabular-nums text-marca-800">{i.valor}</span>
-              {i.detalhe && <p className="mt-1 text-left text-base">{i.detalhe}</p>}
+              {i.detalhe && <p className="mt-1 whitespace-pre-line text-left text-base">{i.detalhe}</p>}
               <Link
                 href={i.href}
                 target={alvo}
