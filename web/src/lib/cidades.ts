@@ -63,6 +63,16 @@ export const TITULOS_SECAO: Record<IdSecao, string> = {
   transporte: "Transporte",
 };
 
+/** "equivale a 1,8 vez o FPM da prefeitura (média de R$ 2,3 milhões por mês, dez/25 a nov/26)". */
+function fpmTexto(fpm: Linha | undefined, inss: number | null | undefined): string | null {
+  const porMes = fpm ? Number(fpm.fpm_mes) : NaN;
+  if (!inss || !Number.isFinite(porMes) || porMes <= 0) return null;
+  const r = Math.round((10 * inss) / porMes) / 10;
+  const vezes = r === 1 ? "o mesmo que" : `${numero(r, 1)} ${r < 2 ? "vez" : "vezes"}`;
+  const valor = porMes >= 1e6 ? `R$ ${numero(porMes / 1e6, 1)} milhões` : `R$ ${numero(porMes / 1e3)} mil`;
+  return `o total pago pelo INSS equivale a ${vezes} o FPM que a prefeitura recebe (média de ${valor} por mês nos últimos 12 meses)`;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Leitura (cada arquivo de estado é lido uma vez por processo do build)
 
@@ -91,6 +101,7 @@ const TEMAS_UF = [
   "educacao",
   "entorno",
   "farmacia",
+  "fpm",
   "frota",
   "gastos",
   "inss",
@@ -318,6 +329,7 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         num(inss.por100) != null ? `${numero(num(inss.por100), 1)} por 100 moradores` : null,
         `${numero(num(inss.aposentadorias))} aposentadorias e ${numero(num(inss.bpc))} BPC`,
         num(inss.medio) != null ? `valor médio de ${reais(num(inss.medio))}` : null,
+        fpmTexto(L("fpm"), num(inss.valor)),
       ]
         .filter(Boolean)
         .join("; "),

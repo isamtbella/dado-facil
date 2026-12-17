@@ -3274,3 +3274,26 @@ def test_nomes_publicados_sem_cpf():
     assert sem_cpf("Saulo da Silva Macedo Cpf-593.138.206-25 - ME") == "Saulo da Silva Macedo - ME"
     assert sem_cpf("Posto Bom Lugar Ltda") == "Posto Bom Lugar Ltda"
     assert sem_cpf(None) is None
+
+
+def test_fpm_codigos_linhas_e_media_de_12_meses():
+    from dadofacil.coletores import tesouro_fpm as fpm
+
+    estados = fpm.codigos_estados([{"codigo": 22, "nome": "Rondônia"}, {"codigo": 25, "nome": "São Paulo"}])
+    assert estados == {"RO": "22", "SP": "25"}
+    tipos = fpm.codigos_fpm([{"codigo": 1, "nome": "FPM"}, {"codigo": 2, "nome": "FPE"},
+                             {"codigo": 3, "nome": "FPM 1% (julho)"}, {"codigo": 4, "nome": "AJUSTE FPM"}])  # fmt: skip
+    assert tipos == ["1", "3"]
+    linhas = []
+    for a, m in [(2025, m) for m in range(11, 13)] + [(2026, m) for m in range(1, 12)]:
+        bruto = [{"co_ibge": "1100205", "municipio": "Porto Velho", "mes": m, "ano": a, "valor": "1000.0"},
+                 {"CO_IBGE": 1100015.0, "MUNICIPIO": "Alta Floresta D'Oeste", "MES": f"{m:02d}",
+                  "VALOR": 120}]  # fmt: skip
+        linhas += fpm.ler_linhas(bruto, a)
+    assert linhas[1] == ("1100015", "Alta Floresta D'Oeste", "2025-11", 120.0)
+    # mês pedido sem o campo mês na linha
+    assert fpm.ler_linhas([{"co_ibge": "1100205", "valor": 5}], 2026, 3) == [("1100205", "", "2026-03", 5.0)]
+    resumo, arquivos = fpm.montar({"RO": linhas})
+    assert (resumo["de"], resumo["ate"]) == ("2025-12", "2026-11")  # os 12 meses mais recentes
+    pvh = next(m for m in arquivos["RO"]["municipios"] if m["codigo"] == "1100205")
+    assert pvh == {"codigo": "1100205", "nome": "Porto Velho", "fpm_12m": 12000, "fpm_mes": 1000}
