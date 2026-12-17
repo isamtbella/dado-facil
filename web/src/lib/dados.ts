@@ -1443,3 +1443,28 @@ export type LinhaFrota = {
 export type ResumoFrota = { fonte: string; mes: string; brasil: LinhaFrota; ufs: Record<string, LinhaFrota> };
 export type FrotaUf = { uf: string; mes: string; municipios: LinhaFrota[] };
 export const lerFrota = () => ler<ResumoFrota>("frota/resumo.json").catch(() => null);
+
+// ---- Aposentadorias e INSS (benefícios emitidos no mês) ----
+// grupos: [nome, quantidade, valor no mês em R$]
+export type LinhaInss = {
+  codigo?: string;
+  nome?: string;
+  beneficios: number;
+  valor: number;
+  por100: number | null;
+  valor_por_morador: number | null;
+  medio: number | null;
+  aposentadorias: number;
+  bpc: number;
+  grupos: [string, number, number][];
+};
+export type ResumoInss = {
+  fonte: string;
+  mes: string;
+  base: "residencia" | "pagamento";
+  grupos: string[];
+  brasil: LinhaInss;
+  ufs: Record<string, LinhaInss>;
+};
+export type InssUf = { uf: string; mes: string; municipios: LinhaInss[] };
+export const lerInss = () => ler<ResumoInss>("inss/resumo.json").catch(() => null);

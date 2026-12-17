@@ -3077,3 +3077,33 @@ def test_vigia_acusa_tema_atrasado_e_arquivo_faltando(tmp_path):
     assert por_nome["Bolsa Família"].erro  # arquivo não existe
     texto, atrasado = vigia.relatorio(list(por_nome.values()), date(2027, 1, 10))
     assert atrasado and "Bolsa Família" in texto and "Vacinação" not in texto
+
+
+def test_inss_agrega_por_municipio_de_residencia_e_especie():
+    import csv as _csv
+    import io as _io
+
+    from dadofacil.coletores import inss_beneficios as inss
+
+    texto = (
+        "Competência;Espécie;UF;Município de Residência;Município de Pagamento;Valor Líquido\n"
+        "202610;42 - Aposentadoria por Tempo de Contribuição;RO;1100205;1100205;3.000,50\n"
+        "202610;88 - Amparo Social ao Idoso;RO;110020;1100122;1.518,00\n"
+        "202610;21 - Pensão por Morte Previdenciária;RO;PORTO VELHO;1100205;1.518,00\n"
+        "202610;41 - Aposentadoria por Idade;RO;;1100205;1.518,00\n"
+    )
+    leitor = _csv.reader(_io.StringIO(texto), delimiter=";")
+    cab = [c.lower() for c in next(leitor)]
+    censo = {"110020": ("1100205", "Porto Velho", "RO")}
+    d = {"mes": "2026-10"} | inss.agregar(cab, leitor, inss._por_nome(censo))
+    assert d["base"] == "residencia" and d["sem_municipio"] == 1  # linha sem município de residência fica de fora
+    pv = d["municipios"]["110020"]
+    assert pv[0] == 3 and abs(pv[1] - 6036.5) < 0.01
+    resumo, detalhe, sem_par = inss.montar(d, censo, {"1100205": 100})
+    m = detalhe["RO"]["municipios"][0]
+    assert m["aposentadorias"] == 1 and m["bpc"] == 1 and m["por100"] == 3.0
+    assert {g[0] for g in m["grupos"]} == {
+        "Aposentadoria por tempo de contribuição", "BPC para pessoa idosa", "Pensão por morte"
+    }  # fmt: skip
+    assert inss.valor("R$ 1.234,56") == 1234.56 and inss.valor("1234.56") == 1234.56
+    assert inss.grupo_da_especie("87") == inss.NOMES_GRUPOS.index("BPC para pessoa com deficiência")

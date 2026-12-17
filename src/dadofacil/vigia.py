@@ -113,6 +113,13 @@ TEMAS: list[Tema] = [
     # mensais, rodados no computador
     Tema("Vacinação", "vacinacao/resumo.json", _campo("ate", conv=mes), 47, _cmd("pni_vacinacao", "vacinacao")),
     Tema(
+        "Aposentadorias e INSS",
+        "inss/resumo.json",
+        _campo("mes", conv=mes),
+        45,
+        _cmd("inss_beneficios", "inss"),
+    ),
+    Tema(
         "Bolsa Família",
         "bolsa-familia/resumo.json",
         _campo("mes", conv=mes),

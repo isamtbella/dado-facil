@@ -93,6 +93,7 @@ const TEMAS_UF = [
   "farmacia",
   "frota",
   "gastos",
+  "inss",
   "internet",
   "ips",
   "leitos",
@@ -290,6 +291,24 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         .filter(Boolean)
         .join("; "),
       curto: num(bf.por100) != null ? `${numero(num(bf.por100), 0)} de cada 100 moradores no Bolsa Família` : undefined,
+    });
+  }
+  const inss = L("inss");
+  if (inss && num(inss.beneficios)) {
+    add("dinheiro", {
+      id: "inss",
+      tema: "Aposentadorias e INSS",
+      href: "/sociedade/aposentadorias/",
+      titulo: `Pago pelo INSS no mês (${mes(String(d.arquivos.inss!.mes))})`,
+      valor: reais(num(inss.valor)),
+      detalhe: [
+        `${numero(num(inss.beneficios))} benefícios`,
+        num(inss.por100) != null ? `${numero(num(inss.por100), 1)} por 100 moradores` : null,
+        `${numero(num(inss.aposentadorias))} aposentadorias e ${numero(num(inss.bpc))} BPC`,
+        num(inss.medio) != null ? `valor médio de ${reais(num(inss.medio))}` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
     });
   }
   const gas = L("gastos");
