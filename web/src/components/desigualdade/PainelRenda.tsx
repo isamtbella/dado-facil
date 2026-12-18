@@ -174,7 +174,8 @@ function Serie({ local, nome, br, inicio, fim }: {
 }
 
 function PorCor({ l, base, nomeRef }: { l: LinhaRenda; base: LinhaRenda | null; nomeRef: string }) {
-  const cores = CORES_RENDA.filter((c) => l.cor?.[c.id] != null);
+  // da maior para a menor renda
+  const cores = CORES_RENDA.filter((c) => l.cor?.[c.id] != null).sort((a, b) => l.cor![b.id]! - l.cor![a.id]!);
   if (cores.length < 2) return null;
   const max = Math.max(...cores.map((c) => l.cor![c.id]!), l.rdpc ?? 0, 1);
   return (
@@ -241,6 +242,12 @@ export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
   const b: BlocoRenda | undefined = uf === BRASIL ? resumo.brasil : resumo.ufs[uf];
   if (!b) return null;
   const br = resumo.brasil;
+  // planilhas: da maior para a menor renda por pessoa (as listas de escolha continuam em ordem alfabética)
+  const porRenda = [...municipios].sort((x, y) => (y.rdpc ?? -1) - (x.rdpc ?? -1));
+  const estadosPorRenda = ufs
+    .map(([s, n]) => [n, resumo.ufs[s]] as [string, BlocoRenda])
+    .sort((x, y) => (y[1].censo.rdpc ?? -1) - (x[1].censo.rdpc ?? -1));
+  const coresPorRenda = [...CORES_RENDA].sort((a, b) => (br.censo.cor?.[b.id] ?? -1) - (br.censo.cor?.[a.id] ?? -1));
   const l: LinhaRenda = m ?? b.censo;
   const sm = resumo.salario_minimo;
   // referências: município -> estado e Brasil; estado -> Brasil; Brasil -> nenhuma
@@ -380,7 +387,7 @@ export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
         {uf !== BRASIL && municipios.length > 0 && (
           <BotaoBaixar<LinhaRenda>
             arquivo={["renda e desigualdade", nomeUf]}
-            linhas={municipios}
+            linhas={porRenda}
             fonte={resumo.fonte_censo}
             rotulo={`Municípios de ${nomeUf} (CSV)`}
             colunas={[
@@ -390,13 +397,13 @@ export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
               { titulo: "Renda por pessoa, média (R$)", valor: (x) => x.rdpc ?? null },
               { titulo: "Renda por pessoa, mediana (R$)", valor: (x) => x.mediana ?? null },
               { titulo: "Até 1/4 de salário mínimo por pessoa (%)", valor: (x) => x.quarto ?? null },
-              ...CORES_RENDA.map((c) => ({ titulo: `Renda por pessoa, cor ${c.nome.toLowerCase()} (R$)`, valor: (x: LinhaRenda) => x.cor?.[c.id] ?? null })),
+              ...coresPorRenda.map((c) => ({ titulo: `Renda por pessoa, cor ${c.nome.toLowerCase()} (R$)`, valor: (x: LinhaRenda) => x.cor?.[c.id] ?? null })),
             ]}
           />
         )}
         <BotaoBaixar<[string, BlocoRenda]>
           arquivo={["renda e desigualdade", "estados"]}
-          linhas={[["Brasil", br], ...ufs.map(([s, n]) => [n, resumo.ufs[s]] as [string, BlocoRenda])]}
+          linhas={[["Brasil", br], ...estadosPorRenda]}
           fonte={`${resumo.fonte_censo}; ${resumo.fonte_pnad}`}
           rotulo="Brasil e estados (CSV)"
           colunas={[
