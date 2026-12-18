@@ -1642,3 +1642,27 @@ export type ResumoRenda = {
 export type RendaUf = { uf: string; ano: number; municipios: LinhaRenda[] };
 /** Volta null enquanto o coletor (manual) não rodou. */
 export const lerRenda = () => ler<ResumoRenda>("desigualdade/resumo.json").catch(() => null);
+
+// ---- Economia da cidade (PIB dos Municípios, IBGE; bloco da página Renda e desigualdade) ----
+export type SetorPib = "agro" | "industria" | "servicos" | "adm";
+/** pib em mil reais; pc = PIB per capita em reais por ano; setores = % do valor adicionado (ano_setores) */
+export type LinhaPib = {
+  codigo?: string;
+  nome?: string;
+  pib?: number;
+  pop?: number;
+  pc?: number;
+  setores?: Record<SetorPib, number>;
+};
+export type ResumoPib = {
+  fonte: string;
+  ano: number;
+  ano_setores: number | null;
+  pop_fonte: string;
+  brasil: LinhaPib;
+  ufs: Record<string, LinhaPib>;
+};
+/** Municípios em ordem alfabética (nunca pelo PIB) */
+export type PibUf = { uf: string; ano: number; ano_setores: number | null; municipios: LinhaPib[] };
+/** Volta null enquanto o coletor (manual) não rodou. */
+export const lerPib = () => ler<ResumoPib>("pib/resumo.json").catch(() => null);

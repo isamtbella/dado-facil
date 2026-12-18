@@ -833,6 +833,26 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    # ---- Economia (PIB dos Municípios, IBGE): sempre com o aviso de que não é renda
+    pib = _ler(destino, "pib/resumo.json")
+    if pib and pib.get("ufs"):
+        itens.append(
+            indicador(
+                "pib_pc",
+                "Dinheiro e trabalho",
+                "Renda e desigualdade",
+                "PIB per capita (por ano)",
+                "R$",
+                "desc",
+                "com o maior PIB per capita",
+                "/sociedade/renda-e-desigualdade/",
+                f"PIB dos Municípios {pib.get('ano')}",
+                {uf: b.get("pc") for uf, b in pib["ufs"].items()},
+                casas=0,
+                nota="Mede o que é produzido no estado, não o que os moradores ganham.",
+            )
+        )
+
     # ---- Dinheiro público dos estados, INSS e portos
     gas = _ler(destino, "gastos/resumo.json")
     if gas and gas.get("estados"):

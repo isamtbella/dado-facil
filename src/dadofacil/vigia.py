@@ -173,6 +173,8 @@ TEMAS: list[Tema] = [
         30,
         "no computador: `python -m dadofacil.coletores.ibge_renda --novo` e `git add -A web/public/dados/desigualdade`",
     ),
+    # PIB dos Municípios do ano V sai em dezembro do ano V + 2 (o de 2023 saiu em dez/2025)
+    Tema("Economia da cidade (PIB)", "pib/resumo.json", _anual("ano", (12, 20), 2), 30, _cmd("ibge_pib", "pib")),
     # Censo SUAS do ano V sai no GitHub do MDS ao longo do ano V + 1 (o de 2024 saiu em 2025-2026)
     Tema(
         "Assistência social (Censo SUAS)",

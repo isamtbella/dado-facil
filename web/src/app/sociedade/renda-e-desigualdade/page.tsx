@@ -4,16 +4,16 @@ import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { PainelRenda } from "@/components/desigualdade/PainelRenda";
 import { CALCULOS } from "@/lib/calculos";
-import { lerRenda } from "@/lib/dados";
+import { lerPib, lerRenda } from "@/lib/dados";
 
 export const metadata: Metadata = {
   title: "Renda e desigualdade no seu município e no seu estado",
   description:
-    "Renda por pessoa (média e mediana), moradores com até 1/4 de salário mínimo, renda por cor ou raça e índice de Gini, por município (Censo 2022) e a série da PNAD Contínua desde 2012, comparados com o estado e o Brasil.",
+    "Renda por pessoa (média e mediana), moradores com até 1/4 de salário mínimo, renda por cor ou raça e índice de Gini, por município (Censo 2022), a série da PNAD Contínua desde 2012 e a economia da cidade (PIB per capita e peso de cada setor), comparados com o estado e o Brasil.",
 };
 
 export default async function PaginaRenda() {
-  const resumo = await lerRenda();
+  const [resumo, pib] = await Promise.all([lerRenda(), lerPib()]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
@@ -28,7 +28,7 @@ export default async function PaginaRenda() {
       </header>
 
       {resumo ? (
-        <PainelRenda resumo={resumo} />
+        <PainelRenda resumo={resumo} pib={pib} />
       ) : (
         <p className="rounded-2xl border border-borda bg-white p-6 text-lg">Os dados desta página estão sendo preparados.</p>
       )}
@@ -74,6 +74,10 @@ export default async function PaginaRenda() {
             </li>
             <li>
               Censo e PNAD perguntam a renda de jeitos diferentes. Por isso os valores não batem e aparecem separados.
+            </li>
+            <li>
+              PIB per capita não é renda: mede o que é produzido no lugar (inclusive por empresas de fora), não o que
+              os moradores recebem. Por isso aparece ao lado da renda, sem entrar na mesma conta.
             </li>
             <li>
               Aqui não há ranking: cada lugar aparece comparado com o seu estado e com o Brasil, e as listas seguem a

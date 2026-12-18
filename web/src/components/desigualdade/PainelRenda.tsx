@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BotaoBaixar } from "@/components/BotaoBaixar";
-import type { BlocoRenda, CorRenda, LinhaRenda, PontoPnad, RendaUf, ResumoRenda } from "@/lib/dados";
+import { EconomiaCidade } from "@/components/desigualdade/EconomiaCidade";
+import type { BlocoRenda, CorRenda, LinhaRenda, PontoPnad, RendaUf, ResumoPib, ResumoRenda } from "@/lib/dados";
 import { useUfPreferida } from "@/lib/estado";
 import { ESTADOS } from "@/lib/estados";
 import { numero } from "@/lib/formato";
@@ -213,7 +214,7 @@ function PorCor({ l, base, nomeRef }: { l: LinhaRenda; base: LinhaRenda | null; 
   );
 }
 
-export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
+export function PainelRenda({ resumo, pib }: { resumo: ResumoRenda; pib?: ResumoPib | null }) {
   const ufs = ESTADOS.filter(([s]) => resumo.ufs[s]);
   const [uf, setUf] = useState(resumo.ufs.RO ? "RO" : BRASIL);
   const [dados, setDados] = useState<RendaUf | null>(null);
@@ -261,6 +262,7 @@ export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
       : [[br.censo, "Brasil"]];
 
   return (
+    <>
     <section aria-labelledby="renda" className="rounded-2xl border border-borda bg-white p-6 sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 id="renda" className="text-2xl font-semibold">
@@ -419,5 +421,7 @@ export function PainelRenda({ resumo }: { resumo: ResumoRenda }) {
         />
       </div>
     </section>
+    {pib && <EconomiaCidade resumo={pib} uf={uf} codigo={codigo} rendaMes={l.rdpc} censoAno={resumo.censo_ano} />}
+    </>
   );
 }

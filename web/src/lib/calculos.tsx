@@ -892,7 +892,7 @@ export const CALCULOS: Record<string, Tema> = {
     ],
   },
   renda: {
-    fonte: "IBGE: Censo Demográfico 2022, Trabalho e Rendimento, resultados preliminares da amostra (SIDRA, tabelas 10295, 10296 e 10301); PNAD Contínua anual, Rendimento de todas as fontes (SIDRA, tabelas 7435, 7533 e 7534).",
+    fonte: "IBGE: Censo Demográfico 2022, Trabalho e Rendimento, resultados preliminares da amostra (SIDRA, tabelas 10295, 10296 e 10301); PNAD Contínua anual, Rendimento de todas as fontes (SIDRA, tabelas 7435, 7533 e 7534); Produto Interno Bruto dos Municípios (SIDRA, tabela 5938), com a população do Censo 2022 (tabela 4709) ou a estimativa de população do ano (tabela 6579).",
     itens: [
       {
         titulo: "Renda por pessoa (Censo)",
@@ -915,9 +915,19 @@ export const CALCULOS: Record<string, Tema> = {
           "Gini, renda média por pessoa e a média dos 10% com mais renda e dos 40% com menos renda vêm prontos do IBGE, de 2012 até o último ano publicado, para o Brasil e cada estado. Os valores em reais são do IBGE já corrigidos pela inflação, a preços do último ano, para os anos poderem ser comparados. A razão 10/40 é a divisão das duas médias.",
       },
       {
+        titulo: "Economia da cidade: PIB per capita",
+        texto:
+          "PIB do município, do estado ou do Brasil (pronto do IBGE, a preços do ano) dividido pelos moradores, como faz o IBGE: para 2022 e 2023, a população do Censo 2022; para outros anos, a estimativa de população do IBGE para o ano. Mostramos o último ano publicado. O PIB mede o que é produzido no lugar, não o que os moradores ganham: por isso aparece ao lado da renda por pessoa do Censo, sem entrar na mesma conta.",
+      },
+      {
+        titulo: "Economia da cidade: peso de cada setor",
+        texto:
+          "Valor adicionado da agropecuária, da indústria, dos serviços (sem a administração pública) e da administração pública (escolas, saúde, segurança e previdência públicas), prontos do IBGE, cada um dividido pela soma dos quatro. Usamos o último ano em que o IBGE publicou os setores: para 2022 e 2023 ele publicou só o PIB total, por causa da mudança do ano-base das Contas Nacionais. O ano de cada parte aparece ao lado do número.",
+      },
+      {
         titulo: "Comparação com o estado e o Brasil",
         texto:
-          "Renda: diferença em porcentagem; até 1/4 de salário mínimo: diferença em pontos percentuais; Gini: diferença no índice. Diferenças muito pequenas aparecem como \"perto\". Não mostramos ranking nem listas de maiores e menores.",
+          "PIB per capita: diferença em porcentagem; setores: o valor do estado (ou do Brasil) aparece ao lado. Renda: diferença em porcentagem; até 1/4 de salário mínimo: diferença em pontos percentuais; Gini: diferença no índice. Diferenças muito pequenas aparecem como \"perto\". Não mostramos ranking nem listas de maiores e menores.",
       },
     ],
   },

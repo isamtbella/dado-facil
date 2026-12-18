@@ -120,6 +120,7 @@ const TEMAS_UF = [
   "ips",
   "leitos",
   "pcd",
+  "pib",
   "secas",
   "seguranca",
   "solar",
@@ -356,6 +357,52 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
         .filter(Boolean)
         .join("; "),
       curto: `R$ ${numero(rdpc)} de renda por pessoa por mês`,
+    });
+  }
+  const pibL = L("pib");
+  const pc = pibL ? num(pibL.pc) : null;
+  if (pibL && pc != null) {
+    const resumo = await ler<{ ano: number; ano_setores: number | null; brasil: Linha; ufs: Record<string, Linha> }>(
+      "pib/resumo.json",
+    );
+    // sem ranking: só a comparação com o estado e o Brasil
+    const contra = (ref: unknown, nomeRef: string) => {
+      const r = num(ref);
+      if (r == null || !r) return null;
+      const p = (100 * (pc - r)) / r;
+      return Math.abs(p) < 1
+        ? `perto ${nomeRef} (R$ ${numero(r)})`
+        : `${numero(Math.abs(p))}% ${p > 0 ? "acima" : "abaixo"} ${nomeRef} (R$ ${numero(r)})`;
+    };
+    const set = pibL.setores as Record<string, number> | undefined;
+    const NOMES_SETOR: Record<string, string> = {
+      agro: "agropecuária",
+      industria: "indústria",
+      servicos: "serviços",
+      adm: "administração pública",
+    };
+    const setores = set
+      ? Object.entries(set)
+          .filter(([k, v]) => NOMES_SETOR[k] && typeof v === "number")
+          .sort((x, y) => y[1] - x[1])
+          .map(([k, v]) => `${NOMES_SETOR[k]} ${numero(v, 1)}%`)
+          .join(", ")
+      : "";
+    add("dinheiro", {
+      id: "pib",
+      tema: "Renda e desigualdade",
+      href: "/sociedade/renda-e-desigualdade/",
+      titulo: `PIB per capita por ano (IBGE, ${resumo?.ano ?? ""})`,
+      valor: `R$ ${numero(pc)}`,
+      detalhe: [
+        "mede o que é produzido na cidade, não o que os moradores ganham",
+        contra(resumo?.ufs?.[uf]?.pc, `do PIB per capita de ${NOMES_UF[uf]}`),
+        contra(resumo?.brasil?.pc, "do Brasil"),
+        setores ? `peso dos setores em ${resumo?.ano_setores}: ${setores}` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
+      curto: `R$ ${numero(pc)} de PIB per capita (não é renda)`,
     });
   }
   const bf = L("bolsa-familia");

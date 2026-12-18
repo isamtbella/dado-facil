@@ -22,6 +22,7 @@ const TEMAS: Record<string, string> = {
   vacinacao: "Vacinação: doses aplicadas por município",
   "progresso social": "Índice de Progresso Social (IPS Brasil) por município",
   "renda e desigualdade": "Renda e desigualdade (IBGE)",
+  "economia da cidade": "Economia da cidade: PIB dos Municípios (IBGE)",
   "brasil no mundo": "Brasil no mundo: indicadores do Banco Mundial",
   "transporte publico": "Transporte público",
 };
