@@ -779,6 +779,60 @@ def montar(destino: Path) -> dict | None:
             )
         )
 
+    # ---- Renda e desigualdade (IBGE): sem ranking de "piores" no texto; a posição é só a ordem do número
+    ren = _ler(destino, "desigualdade/resumo.json")
+    if ren and ren.get("ufs"):
+        cen = {uf: b.get("censo") or {} for uf, b in ren["ufs"].items()}
+        ano = ren.get("censo_ano", 2022)
+        itens.append(
+            indicador(
+                "renda",
+                "Dinheiro e trabalho",
+                "Renda e desigualdade",
+                "Renda por pessoa por mês (média)",
+                "R$",
+                "desc",
+                "com a maior renda por pessoa",
+                "/sociedade/renda-e-desigualdade/",
+                f"Censo {ano} (julho)",
+                {uf: c.get("rdpc") for uf, c in cen.items()},
+                casas=0,
+                nota="Renda de todas as fontes da casa dividida pelos moradores; não considera o custo de vida.",
+            )
+        )
+        itens.append(
+            indicador(
+                "renda_quarto",
+                "Dinheiro e trabalho",
+                "Renda e desigualdade",
+                "Moradores com até 1/4 de salário mínimo por pessoa",
+                "%",
+                "desc",
+                "com a maior parte dos moradores nessa faixa",
+                "/sociedade/renda-e-desigualdade/",
+                f"Censo {ano} (até R$ 303 por pessoa)",
+                {uf: c.get("quarto") for uf, c in cen.items()},
+                nota="Inclui quem mora em casa sem renda, como no informativo do IBGE.",
+            )
+        )
+        pn = {uf: b.get("pnad") or {} for uf, b in ren["ufs"].items()}
+        itens.append(
+            indicador(
+                "gini",
+                "Dinheiro e trabalho",
+                "Renda e desigualdade",
+                "Índice de Gini da renda por pessoa (0 a 1)",
+                "índice",
+                "desc",
+                "com o maior índice de Gini",
+                "/sociedade/renda-e-desigualdade/",
+                f"PNAD Contínua {ren.get('pnad_ano')}",
+                {uf: p.get("gini") for uf, p in pn.items()},
+                casas=3,
+                nota="Quanto mais perto de 1, mais a renda se concentra em poucas pessoas.",
+            )
+        )
+
     # ---- Dinheiro público dos estados, INSS e portos
     gas = _ler(destino, "gastos/resumo.json")
     if gas and gas.get("estados"):

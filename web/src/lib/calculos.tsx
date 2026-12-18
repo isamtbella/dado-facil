@@ -891,6 +891,36 @@ export const CALCULOS: Record<string, Tema> = {
       },
     ],
   },
+  renda: {
+    fonte: "IBGE: Censo Demográfico 2022, Trabalho e Rendimento, resultados preliminares da amostra (SIDRA, tabelas 10295, 10296 e 10301); PNAD Contínua anual, Rendimento de todas as fontes (SIDRA, tabelas 7435, 7533 e 7534).",
+    itens: [
+      {
+        titulo: "Renda por pessoa (Censo)",
+        texto:
+          "Vem pronta do IBGE, sem mudança: soma de todas as rendas dos moradores da casa em julho de 2022, dividida pelo número de moradores, em domicílios particulares permanentes (pensionistas, empregados domésticos e parentes deles ficam fora da conta, como faz o IBGE). Média e mediana por município, estado e Brasil; a média por cor ou raça usa a cor declarada de cada morador.",
+      },
+      {
+        titulo: "Até 1/4 de salário mínimo",
+        texto:
+          "Moradores com renda por pessoa de até R$ 303 (1/4 do salário mínimo de R$ 1.212 em 2022), somados aos que moram em casa sem renda nenhuma, divididos por todos os moradores. É a mesma conta do informativo do IBGE (13,3% no Brasil).",
+      },
+      {
+        titulo: "Índice de Gini",
+        texto:
+          "Vem pronto do IBGE. No Censo 2022 ele foi publicado só para o Brasil, as regiões e os estados; não existe o Gini por município nesta divulgação, e o site não calcula um por conta própria.",
+      },
+      {
+        titulo: "Série da PNAD Contínua",
+        texto:
+          "Gini, renda média por pessoa e a média dos 10% com mais renda e dos 40% com menos renda vêm prontos do IBGE, de 2012 até o último ano publicado, para o Brasil e cada estado. Os valores em reais são do IBGE já corrigidos pela inflação, a preços do último ano, para os anos poderem ser comparados. A razão 10/40 é a divisão das duas médias.",
+      },
+      {
+        titulo: "Comparação com o estado e o Brasil",
+        texto:
+          "Renda: diferença em porcentagem; até 1/4 de salário mínimo: diferença em pontos percentuais; Gini: diferença no índice. Diferenças muito pequenas aparecem como \"perto\". Não mostramos ranking nem listas de maiores e menores.",
+      },
+    ],
+  },
   mundo: {
     fonte: "Banco Mundial, World Development Indicators (api.worldbank.org), que reúne dados dos institutos de estatística dos países e de órgãos como ONU, OIT e OMS.",
     itens: [

@@ -33,6 +33,7 @@ import {
   lerFrota,
   lerVacinacao,
   lerIps,
+  lerRenda,
   lerMundo,
   lerTransportePublico,
   lerSecas,
@@ -63,7 +64,7 @@ function Situacao({ m }: { m: Modulo | undefined }) {
 }
 
 export default async function Sobre() {
-  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas] =
+  const [meta, situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, ar, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, desmat, moradia, prisoes, gastos, pcd, portos, leitos, lgbt, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas, renda] =
     await Promise.all([
       lerMetadados(),
       lerSituacao(),
@@ -104,6 +105,7 @@ export default async function Sobre() {
       lerTransportePublico(),
       lerSecas(),
       lerResumoSuas(),
+      lerRenda(),
     ]);
   const modulos = meta.modulos as Record<string, Modulo>;
 
@@ -266,6 +268,19 @@ export default async function Sobre() {
             dados: mundo.atualizado ? `atualizados pelo Banco Mundial em ${dataBR(mundo.atualizado)}` : `baixados em ${dataBR(mundo.baixado_em)}`,
             modulo: "mundo",
             fixo: "Coleta manual",
+          },
+        ]
+      : []),
+    ...(renda
+      ? [
+          {
+            tema: "Renda e desigualdade",
+            href: "/sociedade/renda-e-desigualdade/",
+            fonte: "IBGE: Censo 2022 (Trabalho e Rendimento, amostra) e PNAD Contínua anual (Rendimento de todas as fontes)",
+            ritmo: "anual (PNAD, em maio); Censo fixo",
+            dados: `Censo ${renda.censo_ano}; PNAD de ${renda.pnad_inicio} a ${renda.pnad_ano}`,
+            modulo: "desigualdade",
+            fixo: "Anual, coleta manual",
           },
         ]
       : []),

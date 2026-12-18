@@ -21,6 +21,7 @@ const TEMAS: Record<string, string> = {
   "assistencia social": "CRAS, CREAS e Centros POP",
   vacinacao: "Vacinação: doses aplicadas por município",
   "progresso social": "Índice de Progresso Social (IPS Brasil) por município",
+  "renda e desigualdade": "Renda e desigualdade (IBGE)",
   "brasil no mundo": "Brasil no mundo: indicadores do Banco Mundial",
   "transporte publico": "Transporte público",
 };

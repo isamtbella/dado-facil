@@ -107,6 +107,7 @@ const TEMAS_UF = [
   "vacinacao",
   "bolsa-familia",
   "desastres",
+  "desigualdade",
   "desmatamento",
   "educacao",
   "entorno",
@@ -324,6 +325,39 @@ export async function perfilCidade(c: CidadeIndice): Promise<PerfilCidade> {
   });
 
   // ---- Dinheiro e trabalho ----
+  const ren = L("desigualdade");
+  const rdpc = ren ? num(ren.rdpc) : null;
+  if (ren && rdpc != null) {
+    const resumo = await ler<{ censo_ano: number; brasil: { censo: Linha }; ufs: Record<string, { censo: Linha }> }>(
+      "desigualdade/resumo.json",
+    );
+    // sem ranking: só a comparação com o estado e o Brasil (mesmo Censo, mesma conta)
+    const contra = (ref: unknown, nomeRef: string) => {
+      const r = num(ref);
+      if (r == null || !r) return null;
+      const p = (100 * (rdpc - r)) / r;
+      return Math.abs(p) < 1
+        ? `perto ${nomeRef} (R$ ${numero(r)})`
+        : `${numero(Math.abs(p))}% ${p > 0 ? "acima" : "abaixo"} ${nomeRef} (R$ ${numero(r)})`;
+    };
+    const quarto = num(ren.quarto);
+    add("dinheiro", {
+      id: "renda",
+      tema: "Renda e desigualdade",
+      href: "/sociedade/renda-e-desigualdade/",
+      titulo: `Renda por pessoa por mês (Censo ${resumo?.censo_ano ?? 2022})`,
+      valor: `R$ ${numero(rdpc)}`,
+      detalhe: [
+        contra(resumo?.ufs?.[uf]?.censo?.rdpc, `da média de ${NOMES_UF[uf]}`),
+        contra(resumo?.brasil?.censo?.rdpc, "da média do Brasil"),
+        num(ren.mediana) != null ? `metade dos moradores tem até R$ ${numero(num(ren.mediana))}` : null,
+        quarto != null ? `${numero(quarto, 1)}% com até 1/4 de salário mínimo por pessoa` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
+      curto: `R$ ${numero(rdpc)} de renda por pessoa por mês`,
+    });
+  }
   const bf = L("bolsa-familia");
   if (bf && num(bf.familias) != null) {
     const v12 = num(bf.variacao12);

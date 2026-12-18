@@ -35,6 +35,7 @@ import {
   lerFrota,
   lerVacinacao,
   lerIps,
+  lerRenda,
   lerMundo,
   lerTransportePublico,
   lerSecas,
@@ -74,6 +75,7 @@ import type {
   ResumoFrota,
   ResumoVacinacao,
   ResumoIps,
+  ResumoRenda,
   ResumoMundo,
   ResumoTransportePublico,
   ResumoEducacao,
@@ -228,6 +230,22 @@ function resumoIps(onde: string, d: ResumoIps, uf: string | null): Resumo | null
     onde,
     destaque: `${numero(b.ips, 1)} de 100 no Índice de Progresso Social (média dos municípios)`,
     detalhe: uf && d.brasil.ips != null ? `Brasil: ${numero(d.brasil.ips, 1)}` : "quanto maior, melhor",
+  };
+}
+
+function resumoRenda(onde: string, d: ResumoRenda, uf: string | null): Resumo | null {
+  const b = uf ? d.ufs[uf] : d.brasil;
+  const c = b?.censo;
+  if (c?.rdpc == null) return null;
+  return {
+    onde,
+    destaque: `R$ ${numero(c.rdpc)} de renda por pessoa por mês (Censo ${d.censo_ano})`,
+    detalhe:
+      uf && d.brasil.censo.rdpc != null
+        ? `Brasil: R$ ${numero(d.brasil.censo.rdpc)}${c.gini != null ? `; Gini ${numero(c.gini, 3)} (Brasil: ${numero(d.brasil.censo.gini ?? 0, 3)})` : ""}`
+        : c.quarto != null
+          ? `${numero(c.quarto, 1)}% dos moradores com até 1/4 de salário mínimo por pessoa`
+          : undefined,
   };
 }
 
@@ -423,7 +441,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas, renda] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -467,6 +485,7 @@ export default async function Inicio() {
       lerTransportePublico(),
       lerSecas(),
       lerResumoSuas(),
+      lerRenda(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -783,6 +802,19 @@ export default async function Inicio() {
             dataDados: `${bolsaFamilia.mes.slice(5)}/${bolsaFamilia.mes.slice(0, 4)}`,
             brasil: resumoBolsaFamilia("Brasil", bolsaFamilia, null)!,
             porUf: porUf((uf) => resumoBolsaFamilia(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, bolsaFamilia, uf)),
+          },
+        ]
+      : []),
+    ...(renda
+      ? [
+          {
+            href: "/sociedade/renda-e-desigualdade/",
+            categoria: "Sociedade",
+            titulo: "Renda e desigualdade",
+            icone: "renda" as const,
+            dataDados: `Censo ${renda.censo_ano} e PNAD ${renda.pnad_ano}`,
+            brasil: resumoRenda("Brasil", renda, null)!,
+            porUf: porUf((uf) => resumoRenda(ESTADOS.find(([s]) => s === uf)?.[1] ?? uf, renda, uf)),
           },
         ]
       : []),

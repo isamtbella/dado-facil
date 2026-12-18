@@ -45,6 +45,7 @@ const LISTA: Tema[] = [
   { href: "/sociedade/seguranca-publica/", rotulo: "Segurança pública", curto: "Segurança", grupo: "Sociedade" },
   { href: "/sociedade/brasil-no-mundo/", rotulo: "Brasil no mundo", curto: "Outros países", grupo: "Sociedade" },
   { href: "/sociedade/progresso-social/", rotulo: "Progresso social (IPS)", curto: "Qualidade de vida", grupo: "Sociedade" },
+  { href: "/sociedade/renda-e-desigualdade/", rotulo: "Renda e desigualdade", curto: "Renda", grupo: "Sociedade" },
   { href: "/meio-ambiente/temperatura/", rotulo: "Temperatura", curto: "Calor e frio", grupo: "Meio ambiente" },
   { href: "/saude/vacinacao/", rotulo: "Vacinação", curto: "Vacinas", grupo: "Saúde" },
   { href: "/transporte/voos/", rotulo: "Voos", grupo: "Transporte" },

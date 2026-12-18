@@ -165,6 +165,14 @@ TEMAS: list[Tema] = [
         "Dinheiro público", "gastos/resumo.json", _anual("exercicio", (5, 15), 1), 30, _cmd("siconfi_gastos", "gastos")
     ),
     Tema("Progresso social (IPS)", "ips/resumo.json", _anual("edicao", (6, 15), 0), 30, _cmd("ips_brasil", "ips")),
+    # PNAD Contínua do ano V (Rendimento de todas as fontes) sai em maio do ano V + 1
+    Tema(
+        "Renda e desigualdade (PNAD)",
+        "desigualdade/resumo.json",
+        _anual("pnad_ano", (5, 15), 1),
+        30,
+        "no computador: `python -m dadofacil.coletores.ibge_renda --novo` e `git add -A web/public/dados/desigualdade`",
+    ),
     # Censo SUAS do ano V sai no GitHub do MDS ao longo do ano V + 1 (o de 2024 saiu em 2025-2026)
     Tema(
         "Assistência social (Censo SUAS)",

@@ -1606,3 +1606,39 @@ export type BlocoSuas = Record<TipoSuas, number> & {
 export type ResumoSuas = { fonte: string; ano: number; baixado_em: string; brasil: BlocoSuas; ufs: Record<string, BlocoSuas> };
 /** Volta null enquanto o Censo SUAS ainda não foi baixado (o coletor roda à mão, uma vez por ano). */
 export const lerResumoSuas = () => ler<ResumoSuas>("suas/resumo.json").catch(() => null);
+
+// ---- Renda e desigualdade (Censo 2022 por município + PNAD Contínua anual) ----
+export type CorRenda = "branca" | "preta" | "parda" | "amarela" | "indigena";
+/** Censo 2022 (R$ de jul/2022): renda por pessoa média e mediana, % até 1/4 de salário mínimo (com quem não tem
+ * renda), Gini (só Brasil e estados) e renda média por cor ou raça. */
+export type LinhaRenda = {
+  codigo?: string;
+  nome?: string;
+  pop?: number;
+  rdpc?: number;
+  mediana?: number;
+  quarto?: number;
+  gini?: number;
+  cor?: Partial<Record<CorRenda, number>>;
+};
+/** PNAD Contínua: [ano, Gini, renda por pessoa (R$ do último ano), razão 10% com mais / 40% com menos renda] */
+export type PontoPnad = [number, number | null, number | null, number | null];
+export type BlocoRenda = {
+  censo: LinhaRenda;
+  pnad?: { ano: number; gini: number | null; rdpc: number | null; razao: number | null };
+  serie?: PontoPnad[];
+};
+export type ResumoRenda = {
+  fonte_censo: string;
+  fonte_pnad: string;
+  censo_ano: number;
+  salario_minimo: number;
+  pnad_inicio: number;
+  pnad_ano: number;
+  brasil: BlocoRenda;
+  ufs: Record<string, BlocoRenda>;
+};
+/** Municípios em ordem alfabética (nunca pela renda) */
+export type RendaUf = { uf: string; ano: number; municipios: LinhaRenda[] };
+/** Volta null enquanto o coletor (manual) não rodou. */
+export const lerRenda = () => ler<ResumoRenda>("desigualdade/resumo.json").catch(() => null);
