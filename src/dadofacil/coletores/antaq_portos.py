@@ -109,7 +109,9 @@ NAVEGACAO = {"interior": "interior", "cabotagem": "cabotagem", "longo": "longo_c
 MESES = {m: i for i, m in enumerate("jan fev mar abr mai jun jul ago set out nov dez".split(), 1)}
 
 
-def _norm(texto: str) -> str:
+def _norm(texto: object) -> str:
+    if not isinstance(texto, str):  # célula vazia vem do pandas como NaN (float)
+        return ""
     sem = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]", "", sem)
 
