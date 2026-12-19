@@ -28,6 +28,7 @@ from dadofacil.modelos import (
     cidades_parecidas,
     dengue_previsao,
     estados_lab,
+    gasolina_previsao,
     gravidade_acidentes,
     monitor,
     queimadas_previsao,
@@ -957,6 +958,7 @@ def main() -> None:
             "desmatamento": lambda: desmatamento.exportar(con),
             "moradia": lambda: moradia.exportar(con),
             "laboratorio_calor": lambda: calor_tendencia.exportar(con),
+            "laboratorio_gasolina": gasolina_previsao.exportar,
         }
         for modulo, exportar_modulo in exportadores.items():
             fonte = origem.get(modulo, "oficial")
@@ -969,6 +971,7 @@ def main() -> None:
                 "laboratorio_acidentes": "rodovias",
                 "laboratorio_rios": "rios",
                 "laboratorio_calor": "calor",
+                "laboratorio_gasolina": "combustiveis",
             }.get(modulo)
             if base_do_modelo and origem.get(base_do_modelo, "oficial") != "oficial":
                 continue

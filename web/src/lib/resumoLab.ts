@@ -4,6 +4,7 @@ import type {
   ModeloBandeira,
   ModeloCalor,
   ModeloDengue,
+  ModeloGasolina,
   ModeloQueimadas,
   ModeloRios,
   TendenciaCalor,
@@ -112,12 +113,29 @@ function calor(m: ModeloCalor | null, uf: string): LinhaLab | null {
   };
 }
 
+const reais = (v: number) => `R$\u00a0${numero(v, 2)}`;
+const FRASE_GASOLINA = { sobe: "tende a subir", estavel: "deve ficar parecida", desce: "tende a cair" };
+
+function gasolina(m: ModeloGasolina | null, uf: string): LinhaLab | null {
+  // só quando o modelo erra menos que dizer "fica igual"
+  if (!m || m.validacao.erro_modelo_rs >= m.validacao.erro_fica_igual_rs) return null;
+  const e = m.estados[uf];
+  if (!e) return null;
+  const p = e.previsao;
+  return {
+    href: "/laboratorio/gasolina/",
+    tema: "Gasolina",
+    texto: `${e.nome}: ${FRASE_GASOLINA[p.tendencia]} até ${diaMes(p.semana)} (${reais(p.baixo)} a ${reais(p.alto)})`,
+  };
+}
+
 export function montarResumoLab(modelos: {
   bandeira: ModeloBandeira | null;
   rios: ModeloRios | null;
   dengue: ModeloDengue | null;
   queimadas: ModeloQueimadas | null;
   calor: ModeloCalor | null;
+  gasolina: ModeloGasolina | null;
 }): { brasil: LinhaLab[]; porUf: Record<string, LinhaLab[]> } {
   const nacional = bandeira(modelos.bandeira);
   const porUf: Record<string, LinhaLab[]> = {};
@@ -127,6 +145,7 @@ export function montarResumoLab(modelos: {
       dengue(modelos.dengue, uf),
       queimadas(modelos.queimadas, uf),
       calor(modelos.calor, uf),
+      gasolina(modelos.gasolina, uf),
       nacional,
     ].filter((l): l is LinhaLab => l != null);
   }

@@ -11,6 +11,7 @@ export const SITE = "https://dado-facil.vercel.app";
 const OUTRAS = [
   "/",
   "/laboratorio/",
+  "/laboratorio/gasolina/",
   "/laboratorio/rios/",
   "/laboratorio/temperatura/",
   "/laboratorio/o-que-anda-junto/",

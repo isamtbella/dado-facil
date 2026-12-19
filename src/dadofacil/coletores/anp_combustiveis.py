@@ -24,6 +24,7 @@ from datetime import date
 import pandas as pd
 
 from dadofacil import config
+from dadofacil.coletores import anp_semanal
 from dadofacil.http import abrir
 
 log = logging.getLogger(__name__)
@@ -215,6 +216,9 @@ def coletar(hoje: date | None = None) -> dict[str, pd.DataFrame]:
             mais_baratos(coletas, rotulo).to_csv(destino_postos, index=False, compression="gzip")
             acima_do_normal(coletas, rotulo).to_csv(destino_acima, index=False, compression="gzip")
         log.info("ANP %s: %d coletas", mes, len(coletas))
+
+    # séries longas do Laboratório da gasolina (falha aqui não derruba o tema)
+    anp_semanal.atualizar()
 
     arquivos = sorted(pasta.glob("2*.csv.gz"))[-MESES:]
     precos = pd.concat([pd.read_csv(a, dtype={"mes": str}) for a in arquivos], ignore_index=True)

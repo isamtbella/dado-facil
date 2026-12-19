@@ -12,6 +12,7 @@ const SITE = "https://dado-facil.vercel.app";
 const EXEMPLOS = [
   "A dengue está subindo em Porto Velho?",
   "Quanto está a gasolina em Cuiabá?",
+  "A gasolina vai subir em Rondônia?",
   "Vem bandeira vermelha na conta de luz?",
   "Teve enchente em Ariquemes nos últimos anos?",
   "Quanto está o dólar?",

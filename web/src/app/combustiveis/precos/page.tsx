@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, FlaskConical } from "lucide-react";
 import { AvisoAmostra } from "@/components/AvisoAmostra";
 import { PainelCombustiveis } from "@/components/combustiveis/PainelCombustiveis";
 import { lerResumoCombustiveis } from "@/lib/dados";
@@ -27,6 +28,16 @@ export default async function PaginaCombustiveis() {
         </p>
         <BotaoRelatorio />
       </header>
+
+      <Link
+        href="/laboratorio/gasolina/"
+        className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-marca-600 bg-white p-4 no-underline hover:bg-marca-50 print:hidden"
+      >
+        <FlaskConical size={22} className="text-marca-700" aria-hidden="true" />
+        <span className="font-semibold text-marca-800">A gasolina vai subir?</span>
+        <span className="text-suave">Veja a tendência das próximas 4 semanas no Laboratório.</span>
+        <ArrowRight size={18} className="ml-auto text-marca-700" aria-hidden="true" />
+      </Link>
 
       <PainelCombustiveis resumo={resumo} />
 

@@ -68,6 +68,7 @@ export function nomePagina(caminho: string): string {
   const c = caminho.endsWith("/") ? caminho : `${caminho}/`;
   if (c === "/") return "Página inicial";
   const extras = [
+    { href: "/laboratorio/gasolina/", rotulo: "Laboratório: preço da gasolina" },
     { href: "/laboratorio/rios/", rotulo: "Laboratório: nível dos rios" },
     { href: "/laboratorio/temperatura/", rotulo: "Laboratório: temperatura nas capitais" },
     { href: "/laboratorio/o-que-anda-junto/", rotulo: "Laboratório: o que anda junto" },

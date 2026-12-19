@@ -44,6 +44,7 @@ import {
   lerModeloCalor,
   lerModeloDengue,
   lerModeloQueimadas,
+  lerModeloGasolina,
   lerModeloRios,
   lerResumoSaneamento,
   lerResumoVoos,
@@ -441,7 +442,7 @@ export default async function Inicio() {
   const lab = recentes();
   const temNovo = lab.some((e) => ehNovo(e));
   const nomesLab = lab.map((e) => e.curto).join(", ").replace(/, ([^,]*)$/, " e $1");
-  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas, renda] =
+  const [situacao, queimadas, voos, energia, emprego, alimentos, tarifas, combustiveis, rodovias, saneamento, farmacia, ubs, economia, desastres, rios, calor, labBandeira, labRios, labDengue, labQueimadas, labCalor, desmat, moradia, custo, prisoes, gastos, pcd, portos, leitos, educacao, seguranca, entorno, solar, internet, bolsaFamilia, frota, vacinacao, ips, mundo, transporte, secas, suas, renda, labGasolina] =
     await Promise.all([
       lerSituacao(),
       lerResumoQueimadas(),
@@ -486,6 +487,7 @@ export default async function Inicio() {
       lerSecas(),
       lerResumoSuas(),
       lerRenda(),
+      lerModeloGasolina(),
     ]);
   const resumoLab = montarResumoLab({
     bandeira: labBandeira,
@@ -493,6 +495,7 @@ export default async function Inicio() {
     dengue: labDengue,
     queimadas: labQueimadas,
     calor: labCalor,
+    gasolina: labGasolina,
   });
   const ufs = ESTADOS.map(([sigla]) => sigla);
   const porUf = (f: (uf: string) => Resumo | null) =>

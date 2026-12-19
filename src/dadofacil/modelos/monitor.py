@@ -102,6 +102,17 @@ def _medidas(destino: Path) -> dict[str, dict]:
             "estacoes_com_previsao_14": v14.get("publicadas"),
         }
 
+    d = _ler(destino, "laboratorio/gasolina.json")
+    if d and d.get("validacao"):
+        v = d["validacao"]
+        saida["gasolina"] = {
+            "referencia": v["semanas_teste"][1],
+            "erro_modelo_rs": v["erro_modelo_rs"],
+            "erro_fica_igual_rs": v["erro_fica_igual_rs"],
+            "acerto_direcao": v["acerto_direcao"],
+            "cobertura_faixa": v["cobertura_faixa"],
+        }
+
     d = _ler(destino, "laboratorio/cidades/resumo.json")
     if d:
         saida["cidades"] = {
@@ -126,6 +137,8 @@ MODELOS = {
                   "margem": 0.02, "href": "/laboratorio/acidentes/", "escala": 100, "sufixo": "%"},
     "rios": {"titulo": "Nível dos rios (7 dias)", "metrica": "erro_7_dias_cm", "rotulo": "Erro", "maior_melhor": False,
              "margem": 5.0, "href": "/laboratorio/rios/", "escala": 1, "sufixo": " cm"},
+    "gasolina": {"titulo": "Preço da gasolina (4 semanas)", "metrica": "erro_modelo_rs", "rotulo": "Erro (R$/litro)",
+                 "maior_melhor": False, "margem": 0.03, "href": "/laboratorio/gasolina/", "escala": 1, "sufixo": ""},
     "cidades": {"titulo": "Cidades parecidas", "metrica": "estabilidade", "rotulo": "Estabilidade",
                 "maior_melhor": True, "margem": 0.1, "href": "/laboratorio/cidades/", "escala": 1, "sufixo": ""},
 }  # fmt: skip

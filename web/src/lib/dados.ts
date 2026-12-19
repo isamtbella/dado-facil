@@ -841,6 +841,58 @@ export type ModeloQueimadas = {
 /** Volta null enquanto o modelo ainda não foi treinado. */
 export const lerModeloQueimadas = () => ler<ModeloQueimadas>("laboratorio/queimadas.json").catch(() => null);
 
+export type TendenciaGasolina = "desce" | "estavel" | "sobe";
+export type ContagemGasolina = { n: number } & Record<TendenciaGasolina, number | null>;
+export type PrevisaoGasolinaUf = {
+  nome: string;
+  atual: { semana: string; preco: number };
+  previsao: {
+    semana: string;
+    variacao_pct: number;
+    preco: number;
+    baixo: number;
+    alto: number;
+    tendencia: TendenciaGasolina;
+  };
+  sinais: { var4_pct: number; var12_pct: number; relativo_pct: number };
+  // [semana, preço real, previsto 4 semanas antes, faixa baixa, faixa alta]
+  serie: [string, number | null, number | null, number | null, number | null][];
+};
+export type ModeloGasolina = {
+  data_ref: string;
+  modelo: string;
+  horizonte_semanas: number;
+  usa_petroleo: boolean;
+  variaveis: string[];
+  importancia: Record<string, number>;
+  semanas: [string, string];
+  linhas_treino: number;
+  faixa_pct: [number, number];
+  sinais_brasil: {
+    media4_pct: number;
+    brent4_pct?: number;
+    brent12_pct?: number;
+    dolar4_pct?: number;
+    defasagem_pct?: number;
+  };
+  estados: Record<string, PrevisaoGasolinaUf>;
+  validacao: {
+    semanas_teste: [string, string];
+    previsoes_teste: number;
+    erro_modelo_rs: number;
+    erro_fica_igual_rs: number;
+    erro_modelo_pct: number;
+    erro_fica_igual_pct: number;
+    acerto_direcao: number;
+    semanas_com_mudanca: number;
+    cobertura_faixa: number;
+    quando_disse: Record<TendenciaGasolina, ContagemGasolina>;
+    geral: ContagemGasolina;
+  };
+};
+/** Volta null enquanto o modelo ainda não foi treinado (precisa da série semanal da ANP). */
+export const lerModeloGasolina = () => ler<ModeloGasolina>("laboratorio/gasolina.json").catch(() => null);
+
 // ---- Dólar e inflação ----
 export type DolarInflacao = {
   data_ref: string;
