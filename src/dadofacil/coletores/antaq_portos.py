@@ -44,6 +44,8 @@ PAGINA_DOWNLOAD = "https://estatistica.antaq.gov.br/ea/sense/download.html"
 # o painel ficou fora do ar em 2026; o endereço antigo fica como segunda tentativa
 BASES = [BASE, "https://web3.antaq.gov.br/ea/txt/"]
 ANO_INICIO = 2019
+# .zip baixado à mão (painel Aquarela da ANTAQ, aba "Base de Dados") há menos que isto é usado sem tentar baixar
+DIAS_ZIP_RECENTE = 7
 TOP_PORTOS = 12
 TOP_MERCADORIAS = 8
 MIN_COMPLETO = 0.6  # um mês com menos de 60% do mesmo mês do ano anterior ainda está sendo declarado
@@ -279,7 +281,8 @@ def _obter(ano: int, zipado: Path) -> None:
         return
     raise SystemExit(
         f"A ANTAQ não entregou {ano}.zip em nenhum endereço ({'; '.join(erros)}).\n"
-        f"Se o download funcionar pelo navegador em {PAGINA_DOWNLOAD}, salve o arquivo como {zipado} "
+        f'Baixe pelo navegador (painel Aquarela da ANTAQ, aba "Base de Dados", ou {PAGINA_DOWNLOAD}), '
+        f"salve como {zipado} "
         "e rode de novo. Senão, tente outro dia."
     )
 
@@ -295,7 +298,11 @@ def processar_ano(ano: int, pasta: Path, refazer: bool) -> pd.DataFrame | None:
         return pd.read_pickle(cache)
     zipado = pasta / f"{ano}.zip"
     try:
-        if refazer or not zipado.exists():
+        idade = dt.datetime.now().timestamp() - zipado.stat().st_mtime if zipado.exists() else None
+        recente = idade is not None and idade < DIAS_ZIP_RECENTE * 86400
+        if recente:
+            log.info("%d: uso o %s baixado há menos de %d dias", ano, zipado.name, DIAS_ZIP_RECENTE)
+        elif refazer or not zipado.exists():
             _obter(ano, zipado)
     except urllib.error.HTTPError as e:
         if e.code == 404:
