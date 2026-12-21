@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MetadataRoute } from "next";
 import { TEMAS } from "@/lib/temas";
-import { caminhoCidade, listarCidades } from "@/lib/cidades";
+import { caminhoCidade, listarCidadesProntas } from "@/lib/cidades";
 
 export const dynamic = "force-static";
 
@@ -31,7 +31,7 @@ const OUTRAS = [
   "/contato/",
 ];
 
-/** Mapa do site para o Google: todos os temas, o Laboratório, as páginas fixas e a página de cada cidade. */
+/** Mapa do site para o Google: todos os temas, o Laboratório, as páginas fixas e as páginas prontas das cidades. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // data da última atualização dos dados (não a do build): o Google confia mais num lastmod que só muda
   // quando o conteúdo muda de verdade
@@ -44,7 +44,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {
     // sem metadados: fica a data do build
   }
-  const cidades = (await listarCidades()).map((c) => caminhoCidade(c.uf, c.nome));
+  // só as cidades com página pronta no build (HTML com o conteúdo); as menores abrem por /cidade/ver/,
+  // que fica fora do Google (ver cidade/ver/page.tsx)
+  const cidades = (await listarCidadesProntas()).map((c) => caminhoCidade(c.uf, c.nome));
   return [...OUTRAS, ...TEMAS.map((t) => t.href), ...cidades].map((caminho) => ({
     url: `${SITE}${caminho}`,
     lastModified: agora,

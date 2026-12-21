@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   // sem endereço canônico fixo: esta página é servida no endereço de cada cidade, e o canônico certo
   // (o da cidade) é posto no navegador por CidadeNoNavegador
   alternates: { canonical: null },
+  // fora do Google: o HTML desta página é igual para as ~3.900 cidades menores (os números entram depois, no
+  // navegador), e o Google tratava todas como cópias sem canônico ("Cópia sem página canônica selecionada
+  // pelo usuário"). Os links continuam sendo seguidos.
+  robots: { index: false, follow: true },
 };
 
 /**
