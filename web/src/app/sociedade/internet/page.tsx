@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { BotaoRelatorio } from "@/components/BotaoRelatorio";
 import { ComoCalculamos } from "@/components/ComoCalculamos";
 import { PainelInternet } from "@/components/internet/PainelInternet";
+import { UsoInternet, lerUsoInternet } from "@/components/internet/UsoInternet";
 import { CALCULOS } from "@/lib/calculos";
 import { lerInternet } from "@/lib/dados";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaInternet() {
-  const resumo = await lerInternet();
+  const [resumo, uso] = await Promise.all([lerInternet(), lerUsoInternet()]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
@@ -35,6 +36,8 @@ export default async function PaginaInternet() {
         </p>
       )}
 
+      {uso && <UsoInternet uso={uso} />}
+
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">Seus direitos</h2>
@@ -52,7 +55,7 @@ export default async function PaginaInternet() {
         <article className="rounded-2xl border border-borda bg-white p-6 sm:p-7">
           <h2 className="text-2xl font-semibold">O que os números não mostram</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-base">
-            <li>Quem usa internet só pelo celular não aparece nos acessos de internet fixa.</li>
+            <li>Quem usa internet só pelo celular não aparece nos acessos de internet fixa (mas entra em “Quem usa a internet”).</li>
             <li>Uma assinatura pode atender uma casa inteira, com várias pessoas.</li>
           </ul>
           <a

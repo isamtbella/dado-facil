@@ -445,6 +445,23 @@ def montar(destino: Path) -> dict | None:
                     nota="Assinaturas de internet fixa informadas pelas empresas à Anatel.",
                 )
             )
+    uso = _ler(destino, "internet/uso.json")
+    if uso and uso.get("ufs"):
+        itens.append(
+            indicador(
+                "internet_uso",
+                "Sociedade",
+                "Internet e celular",
+                "Pessoas de 10 anos ou mais que usaram a internet",
+                "%",
+                "desc",
+                "com mais pessoas usando a internet",
+                "/sociedade/internet/",
+                f"PNAD Contínua {uso.get('ano')}",
+                {uf: b.get("pct") for uf, b in uso["ufs"].items()},
+                nota="Uso nos últimos 3 meses, por qualquer aparelho (inclui quem só usa pelo celular).",
+            )
+        )
     sol = _ler(destino, "solar/resumo.json")
     if sol:
         itens.append(
